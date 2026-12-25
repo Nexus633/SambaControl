@@ -1,0 +1,377 @@
+export namespace applog {
+	
+	export class Entry {
+	    // Go type: time
+	    timestamp: any;
+	    level: string;
+	    message: string;
+	    detail?: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new Entry(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.timestamp = this.convertValues(source["timestamp"], null);
+	        this.level = source["level"];
+	        this.message = source["message"];
+	        this.detail = source["detail"];
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+
+}
+
+export namespace hostprobe {
+	
+	export class ServiceStatus {
+	    name: string;
+	    active: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new ServiceStatus(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.name = source["name"];
+	        this.active = source["active"];
+	    }
+	}
+	export class Facts {
+	    osName: string;
+	    osVersion: string;
+	    osFamily: string;
+	    initSystem: string;
+	    sambaVersion: string;
+	    configPath: string;
+	    smbdPath: string;
+	    testparmPath: string;
+	    binaries: Record<string, string>;
+	    serviceNames: string[];
+	    configValid: boolean;
+	    preflightPassed: boolean;
+	    ready: boolean;
+	    packageManager: string;
+	    missingPackages: string[];
+	    missingCommands: string[];
+	    installCommands: string[];
+	    serviceCommands: string[];
+	    services: ServiceStatus[];
+	    aclStatus: string;
+	    issues: string[];
+	    warnings: string[];
+	
+	    static createFrom(source: any = {}) {
+	        return new Facts(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.osName = source["osName"];
+	        this.osVersion = source["osVersion"];
+	        this.osFamily = source["osFamily"];
+	        this.initSystem = source["initSystem"];
+	        this.sambaVersion = source["sambaVersion"];
+	        this.configPath = source["configPath"];
+	        this.smbdPath = source["smbdPath"];
+	        this.testparmPath = source["testparmPath"];
+	        this.binaries = source["binaries"];
+	        this.serviceNames = source["serviceNames"];
+	        this.configValid = source["configValid"];
+	        this.preflightPassed = source["preflightPassed"];
+	        this.ready = source["ready"];
+	        this.packageManager = source["packageManager"];
+	        this.missingPackages = source["missingPackages"];
+	        this.missingCommands = source["missingCommands"];
+	        this.installCommands = source["installCommands"];
+	        this.serviceCommands = source["serviceCommands"];
+	        this.services = this.convertValues(source["services"], ServiceStatus);
+	        this.aclStatus = source["aclStatus"];
+	        this.issues = source["issues"];
+	        this.warnings = source["warnings"];
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+
+}
+
+export namespace sambagroups {
+	
+	export class Group {
+	    name: string;
+	    gid: string;
+	    members: string[];
+	
+	    static createFrom(source: any = {}) {
+	        return new Group(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.name = source["name"];
+	        this.gid = source["gid"];
+	        this.members = source["members"];
+	    }
+	}
+
+}
+
+export namespace sambalogs {
+	
+	export class Result {
+	    source: string;
+	    entries: string[];
+	    truncated: boolean;
+	    warning?: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new Result(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.source = source["source"];
+	        this.entries = source["entries"];
+	        this.truncated = source["truncated"];
+	        this.warning = source["warning"];
+	    }
+	}
+
+}
+
+export namespace sambashares {
+	
+	export class DirectoryAccessIssue {
+	    principal: string;
+	    reason: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new DirectoryAccessIssue(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.principal = source["principal"];
+	        this.reason = source["reason"];
+	    }
+	}
+	export class DirectoryEntry {
+	    name: string;
+	    path: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new DirectoryEntry(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.name = source["name"];
+	        this.path = source["path"];
+	    }
+	}
+	export class Share {
+	    name: string;
+	    path: string;
+	    comment: string;
+	    readOnly: boolean;
+	    validUsers: string;
+	    special: boolean;
+	    available: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new Share(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.name = source["name"];
+	        this.path = source["path"];
+	        this.comment = source["comment"];
+	        this.readOnly = source["readOnly"];
+	        this.validUsers = source["validUsers"];
+	        this.special = source["special"];
+	        this.available = source["available"];
+	    }
+	}
+
+}
+
+export namespace sambausers {
+	
+	export class User {
+	    name: string;
+	    uid: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new User(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.name = source["name"];
+	        this.uid = source["uid"];
+	    }
+	}
+
+}
+
+export namespace serverprofile {
+	
+	export class Profile {
+	    id: string;
+	    name: string;
+	    host: string;
+	    port: number;
+	    username: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new Profile(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.name = source["name"];
+	        this.host = source["host"];
+	        this.port = source["port"];
+	        this.username = source["username"];
+	    }
+	}
+
+}
+
+export namespace serversettings {
+	
+	export class Preset {
+	    id: string;
+	    name: string;
+	    description: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new Preset(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.name = source["name"];
+	        this.description = source["description"];
+	    }
+	}
+	export class Settings {
+	    profileId: string;
+	    logLines: number;
+	    presets: Preset[];
+	    // Go type: time
+	    updatedAt: any;
+	
+	    static createFrom(source: any = {}) {
+	        return new Settings(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.profileId = source["profileId"];
+	        this.logLines = source["logLines"];
+	        this.presets = this.convertValues(source["presets"], Preset);
+	        this.updatedAt = this.convertValues(source["updatedAt"], null);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+
+}
+
+export namespace sshclient {
+	
+	export class Auth {
+	    method: string;
+	    password?: string;
+	    privateKeyPath?: string;
+	    privateKeyPassphrase?: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new Auth(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.method = source["method"];
+	        this.password = source["password"];
+	        this.privateKeyPath = source["privateKeyPath"];
+	        this.privateKeyPassphrase = source["privateKeyPassphrase"];
+	    }
+	}
+	export class ConnectResult {
+	    connected: boolean;
+	    requiresTrust: boolean;
+	    fingerprint?: string;
+	    publicKey?: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new ConnectResult(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.connected = source["connected"];
+	        this.requiresTrust = source["requiresTrust"];
+	        this.fingerprint = source["fingerprint"];
+	        this.publicKey = source["publicKey"];
+	    }
+	}
+
+}
+

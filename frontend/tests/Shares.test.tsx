@@ -1,0 +1,62 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import App from '../src/App';
+import { installBackend } from './fixtures';
+
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+  Object.defineProperty(window, 'go', { configurable: true, value: undefined });
+});
+
+describe('Samba-Freigaben', () => {
+  it('lists Samba shares over the active SSH session and refreshes them', async () => {
+    const backend = installBackend();
+    backend.ConnectServer.mockResolvedValue({ connected: true, requiresTrust: false });
+    backend.ListShares.mockResolvedValue([
+      { name: 'public', path: '/srv/samba/public', comment: 'Shared files', readOnly: false, validUsers: 'samba-test', special: false, available: true },
+      { name: 'archive', path: '/srv/archive', comment: 'Long term files', readOnly: true, validUsers: '', special: false, available: true },
+      { name: 'homes', path: '/home', comment: 'Home Directories', readOnly: false, validUsers: '%users', special: true, available: true },
+    ]);
+    render(<App />);
+    await waitFor(() => expect(screen.getByRole('button', { name: /^NAS Zuhause/ })).toBeTruthy());
+
+    fireEvent.click(screen.getByRole('button', { name: 'SSH verbinden' }));
+    fireEvent.change(screen.getByLabelText('SSH-Passwort'), { target: { value: 'ephemeral-secret' } });
+    fireEvent.click(screen.getByRole('button', { name: 'SSH-Verbindung starten' }));
+    await within(screen.getByRole('banner')).findByText('Verbunden');
+
+    expect(backend.ListShares).toHaveBeenCalledWith('srv-1');
+    expect(await screen.findByText('/srv/samba/public')).toBeTruthy();
+    expect(screen.getByText('/srv/archive')).toBeTruthy();
+    expect(screen.getAllByText('Lesen + Schreiben')).toHaveLength(2);
+    expect(screen.getAllByText('Lesen').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText('Benutzer: samba-test')).toBeTruthy();
+    expect(screen.getByText('Benutzer: %users')).toBeTruthy();
+    expect(screen.getByText('Alle Benutzer')).toBeTruthy();
+    expect(screen.getByText('Sonderfreigabe')).toBeTruthy();
+
+    backend.ListShares.mockResolvedValue([
+      { name: 'archive', path: '/srv/archive', comment: 'Long term files', readOnly: true, validUsers: '', special: false, available: true },
+    ]);
+    fireEvent.click(within(screen.getByRole('region', { name: /Freigaben/ })).getByRole('button', { name: 'Aktualisieren' }));
+    await waitFor(() => expect(screen.queryByText('/srv/samba/public')).toBeNull());
+    expect(backend.ListShares).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows an error when Samba shares cannot be read', async () => {
+    const backend = installBackend();
+    backend.ConnectServer.mockResolvedValue({ connected: true, requiresTrust: false });
+    backend.ListShares.mockRejectedValue(new Error('testparm failed'));
+    render(<App />);
+    await waitFor(() => expect(screen.getByRole('button', { name: /^NAS Zuhause/ })).toBeTruthy());
+
+    fireEvent.click(screen.getByRole('button', { name: 'SSH verbinden' }));
+    fireEvent.change(screen.getByLabelText('SSH-Passwort'), { target: { value: 'ephemeral-secret' } });
+    fireEvent.click(screen.getByRole('button', { name: 'SSH-Verbindung starten' }));
+
+    expect(await screen.findByText(/testparm failed/)).toBeTruthy();
+    expect(within(screen.getByRole('region', { name: /Freigaben/ })).getByRole('button', { name: 'Aktualisieren' })).toBeTruthy();
+  });
+});

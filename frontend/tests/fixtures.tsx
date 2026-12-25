@@ -1,0 +1,83 @@
+import { vi } from 'vitest';
+import type { AppLogEntry, ServerProfile, ServerSettings, SambaLogResult } from '../src/models/serverProfile';
+
+export const STORAGE_KEY = 'samba-client.server-profiles';
+
+export const readyHostFacts = {
+  osName: 'Debian GNU/Linux', osVersion: '12', osFamily: 'debian', initSystem: 'systemd',
+  sambaVersion: '4.17.12', configPath: '/etc/samba/smb.conf',
+  smbdPath: '/usr/sbin/smbd', testparmPath: '/usr/bin/testparm',
+  binaries: { smbd: '/usr/sbin/smbd', testparm: '/usr/bin/testparm' },
+  serviceNames: ['smbd', 'nmbd'], configValid: true, preflightPassed: true, ready: true,
+  packageManager: 'apt-get', missingPackages: [], missingCommands: [], installCommands: [],
+  serviceCommands: [], services: [], aclStatus: 'ok', issues: [], warnings: [],
+};
+
+export const savedProfile = {
+  id: 'srv-1', name: 'NAS Zuhause', host: '192.168.1.20', port: 22, username: 'samba-admin',
+};
+
+export function installBackend() {
+  const profiles: ServerProfile[] = [savedProfile];
+  const backend = {
+    ListServerProfiles: vi.fn(async () => profiles.map((profile) => ({ ...profile }))),
+    CreateServerProfile: vi.fn(async (profile: ServerProfile) => {
+      const saved = { ...profile, id: profile.id || `srv-${profiles.length + 1}` };
+      const index = profiles.findIndex((item) => item.id === saved.id);
+      if (index >= 0) profiles[index] = saved; else profiles.push(saved);
+      return saved;
+    }),
+    DeleteServerProfile: vi.fn(async (profileID: string) => {
+      const index = profiles.findIndex((profile) => profile.id === profileID);
+      if (index >= 0) profiles.splice(index, 1);
+    }),
+    GetServerSettings: vi.fn(async (profileID: string): Promise<ServerSettings> => ({
+      profileId: profileID,
+      logLines: 200,
+      presets: [],
+      updatedAt: new Date(0).toISOString(),
+    })),
+    SaveServerSettings: vi.fn(async (profileID: string, settings: ServerSettings): Promise<ServerSettings> => ({
+      ...settings,
+      profileId: profileID,
+    })),
+    GetSambaLogs: vi.fn(async (): Promise<SambaLogResult> => ({
+      source: 'systemd-journald',
+      entries: ['2026-12-25INFO smbd test log'],
+      truncated: false,
+    })),
+    GetAppLogs: vi.fn(async (): Promise<AppLogEntry[]> => []),
+    ClearAppLogs: vi.fn(async () => undefined),
+    RecordAppEvent: vi.fn(async () => undefined),
+    ConnectServer: vi.fn(),
+    ConnectServerWithSavedPassword: vi.fn(),
+    SaveServerPassword: vi.fn().mockResolvedValue(undefined),
+    GetServerPassword: vi.fn().mockResolvedValue(''),
+    DeleteServerPassword: vi.fn().mockResolvedValue(undefined),
+    TrustServerHostKey: vi.fn().mockResolvedValue(undefined),
+    DisconnectServer: vi.fn().mockResolvedValue(undefined),
+    ProbeServer: vi.fn().mockResolvedValue(readyHostFacts),
+    PrepareServer: vi.fn().mockResolvedValue(readyHostFacts),
+    ListShares: vi.fn().mockResolvedValue([]),
+    ListSambaUsers: vi.fn().mockResolvedValue([]),
+    CreateSambaUser: vi.fn().mockResolvedValue(undefined),
+    ChangeSambaUserPassword: vi.fn().mockResolvedValue(undefined),
+    DeleteSambaUser: vi.fn().mockResolvedValue(undefined),
+    ListSambaGroups: vi.fn().mockResolvedValue([]),
+    CreateSambaGroup: vi.fn().mockResolvedValue(undefined),
+    AddSambaGroupMember: vi.fn().mockResolvedValue(undefined),
+    RemoveSambaGroupMember: vi.fn().mockResolvedValue(undefined),
+    DeleteSambaGroup: vi.fn().mockResolvedValue(undefined),
+    ListSambaDirectories: vi.fn().mockResolvedValue([]),
+    CreateSambaDirectory: vi.fn().mockResolvedValue(undefined),
+    CheckDirectoryAccess: vi.fn().mockResolvedValue([]),
+    CreateSambaShare: vi.fn().mockResolvedValue(undefined),
+    UpdateSambaShare: vi.fn().mockResolvedValue(undefined),
+    SelectPrivateKeyFile: vi.fn().mockResolvedValue(''),
+  };
+  Object.defineProperty(window, 'go', {
+    configurable: true,
+    value: { main: { App: backend } },
+  });
+  return backend;
+}

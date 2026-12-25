@@ -1,0 +1,600 @@
+package main
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"time"
+
+	"SambaClient/internal/applog"
+	"SambaClient/internal/apppaths"
+	"SambaClient/internal/hostprobe"
+	"SambaClient/internal/sambagroups"
+	"SambaClient/internal/sambalogs"
+	"SambaClient/internal/sambashares"
+	"SambaClient/internal/sambausers"
+	"SambaClient/internal/serverprofile"
+	"SambaClient/internal/serversettings"
+	"SambaClient/internal/sshclient"
+	"SambaClient/internal/credential"
+	wailsruntime "github.com/wailsapp/wails/v2/pkg/runtime"
+	"golang.org/x/crypto/ssh"
+)
+
+// App exposes Wails methods and owns active SSH sessions for the app lifetime.
+type App struct {
+	ctx       context.Context
+	connector *sshclient.Connector
+	mu        sync.Mutex
+	sessions  map[string]*ssh.Client
+	logs      *applog.Logger
+	profiles  *serverprofile.Store
+	settings  *serversettings.Store
+	credentials *credential.Store
+}
+
+// NewApp creates the application service and its SSH connector.
+func NewApp() *App {
+	dataDir, err := apppaths.DefaultDir()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Samba Control: cannot determine data directory: %v\n", err)
+		dataDir = os.TempDir()
+	}
+	return NewAppWithDataDir(dataDir)
+}
+
+// NewAppWithDataDir is the constructor used by tests and custom installs.
+func NewAppWithDataDir(dataDir string) *App {
+	knownHostsPath, _ := sshclient.DefaultKnownHostsPath()
+	logger, err := applog.New(filepath.Join(dataDir, "logs"), 1024*1024, 20)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Samba Control: cannot initialize app log: %v\n", err)
+	}
+	profiles, err := serverprofile.NewStore(filepath.Join(dataDir, "profiles.json"))
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Samba Control: cannot initialize profile store: %v\n", err)
+	}
+	settings, err := serversettings.NewStore(filepath.Join(dataDir, "settings.json"))
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Samba Control: cannot initialize server settings: %v\n", err)
+	}
+	credentials, err := credential.New(filepath.Join(dataDir, "credentials.bin"))
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Samba Control: cannot initialize credential store: %v\n", err)
+	}
+	return &App{
+		connector: sshclient.NewConnector(knownHostsPath),
+		sessions:  make(map[string]*ssh.Client),
+		logs:      logger,
+		profiles:  profiles,
+		settings:  settings,
+		credentials: credentials,
+	}
+}
+
+// startup stores the Wails context used to cancel connection attempts.
+func (a *App) startup(ctx context.Context) {
+	a.ctx = ctx
+}
+
+// ConnectServer opens an SSH session after strict host-key verification.
+// Unknown host keys are returned for explicit confirmation and must be retried.
+func (a *App) ConnectServer(profileID string, profile serverprofile.Profile, auth sshclient.Auth) (sshclient.ConnectResult, error) {
+	profileID = strings.TrimSpace(profileID)
+	if profileID == "" || len(profileID) > 128 {
+		return sshclient.ConnectResult{}, fmt.Errorf("server profile ID is invalid")
+	}
+	if err := profile.Validate(); err != nil {
+		return sshclient.ConnectResult{}, err
+	}
+
+	ctx := a.ctx
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	result, client, err := a.connector.Connect(ctx, profile, auth)
+	if err != nil || client == nil {
+		if a.logs != nil {
+			a.logs.Error("SSH connection failed", profileID+": "+err.Error())
+		}
+		return result, err
+	}
+
+	a.mu.Lock()
+	if previous := a.sessions[profileID]; previous != nil {
+		_ = previous.Close()
+	}
+	a.sessions[profileID] = client
+	a.mu.Unlock()
+	if a.logs != nil {
+		a.logs.Info("SSH connection established", profileID)
+	}
+	return result, nil
+}
+
+// ListServerProfiles returns profiles stored in the JSON profile file.
+func (a *App) ListServerProfiles() ([]serverprofile.Profile, error) {
+	if a.profiles == nil {
+		return []serverprofile.Profile{}, fmt.Errorf("profile store is unavailable")
+	}
+	return a.profiles.List()
+}
+
+// CreateServerProfile stores a new non-secret profile and returns it with its ID.
+func (a *App) CreateServerProfile(profile serverprofile.Profile) (serverprofile.Profile, error) {
+	saved, err := a.profiles.Upsert(profile)
+	if err != nil {
+		if a.logs != nil {
+			a.logs.Error("Server profile could not be saved", err.Error())
+		}
+		return serverprofile.Profile{}, err
+	}
+	if a.logs != nil {
+		a.logs.Info("Server profile saved", saved.ID)
+	}
+	return saved, nil
+}
+
+// DeleteServerProfile removes a profile from the JSON store.
+func (a *App) DeleteServerProfile(profileID string) error {
+	if err := a.profiles.Delete(profileID); err != nil {
+		if a.logs != nil {
+			a.logs.Error("Server profile could not be deleted", profileID+": "+err.Error())
+		}
+		return err
+	}
+	if a.logs != nil {
+		a.logs.Info("Server profile deleted", profileID)
+	}
+	return nil
+}
+
+// GetServerSettings returns per-server preferences, creating defaults if needed.
+func (a *App) GetServerSettings(profileID string) (serversettings.Settings, error) {
+	if a.settings == nil {
+		return serversettings.Default(profileID), fmt.Errorf("server settings store is unavailable")
+	}
+	return a.settings.Get(profileID)
+}
+
+// SaveServerSettings persists per-server preferences.
+func (a *App) SaveServerSettings(profileID string, settings serversettings.Settings) (serversettings.Settings, error) {
+	settings.ProfileID = profileID
+	saved, err := a.settings.Save(settings)
+	if err != nil {
+		if a.logs != nil {
+			a.logs.Error("Server settings could not be saved", profileID+": "+err.Error())
+		}
+		return serversettings.Settings{}, err
+	}
+	if a.logs != nil {
+		a.logs.Info("Server settings saved", profileID)
+	}
+	return saved, nil
+}
+
+// GetSambaLogs reads recent Samba service logs through the active SSH session.
+func (a *App) GetSambaLogs(profileID string, lines int) (sambalogs.Result, error) {
+	client, err := a.activeSession(profileID)
+	if err != nil {
+		return sambalogs.Result{}, err
+	}
+	if lines < 1 {
+		lines = 200
+	}
+	if lines > 2000 {
+		lines = 2000
+	}
+	ctx, cancel := a.commandContext()
+	defer cancel()
+	runner := hostprobe.NewSSHRunner(client)
+	result, err := sambalogs.Fetch(ctx, runner, lines)
+	if err != nil {
+		if a.logs != nil {
+			a.logs.Error("Samba logs could not be read", profileID+": "+err.Error())
+		}
+		return result, err
+	}
+	if result.Warning != "" && a.logs != nil {
+		a.logs.Info("Samba logs unavailable", profileID+": "+result.Warning)
+	}
+	return result, nil
+}
+
+// RecordAppEvent writes a frontend action to the persistent JSONL app log.
+func (a *App) RecordAppEvent(level, message, detail string) error {
+	if a.logs == nil {
+		return fmt.Errorf("app log is unavailable")
+	}
+	switch level {
+	case "error":
+		a.logs.Error(message, detail)
+	case "info":
+		a.logs.Info(message, detail)
+	default:
+		a.logs.Info(message, detail)
+	}
+	return nil
+}
+
+// GetAppLogs returns the newest persistent app log entries.
+func (a *App) GetAppLogs(limit int) ([]applog.Entry, error) {
+	if a.logs == nil {
+		return []applog.Entry{}, fmt.Errorf("app log is unavailable")
+	}
+	if limit <= 0 || limit > 1000 {
+		limit = 200
+	}
+	return a.logs.Read(limit)
+}
+
+// ClearAppLogs removes all persistent app log files.
+func (a *App) ClearAppLogs() error {
+	if a.logs == nil {
+		return fmt.Errorf("app log is unavailable")
+	}
+	return a.logs.Clear()
+}
+
+// TrustServerHostKey stores the fingerprint selected by the user for this host and port.
+func (a *App) TrustServerHostKey(profile serverprofile.Profile, publicKey string) error {
+	if a.connector == nil {
+		return fmt.Errorf("SSH connector is unavailable")
+	}
+	return a.connector.TrustHostKey(profile, publicKey)
+}
+
+// ProbeServer runs read-only OS and Samba checks through an active SSH session.
+func (a *App) ProbeServer(profileID string) (hostprobe.Facts, error) {
+	profileID = strings.TrimSpace(profileID)
+	if profileID == "" || len(profileID) > 128 {
+		return hostprobe.Facts{}, fmt.Errorf("server profile ID is invalid")
+	}
+	a.mu.Lock()
+	client := a.sessions[profileID]
+	a.mu.Unlock()
+	if client == nil {
+		return hostprobe.Facts{}, fmt.Errorf("no active SSH connection for this server profile")
+	}
+
+	ctx := a.ctx
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	ctx, cancel := context.WithTimeout(ctx, 25*time.Second)
+	defer cancel()
+	return hostprobe.Probe(ctx, hostprobe.NewSSHRunner(client))
+}
+
+// ListShares returns read-only summaries of the shares configured on the server.
+// It runs `testparm -s` over the active SSH session; the server is not modified.
+func (a *App) ListShares(profileID string) ([]sambashares.Share, error) {
+	profileID = strings.TrimSpace(profileID)
+	if profileID == "" || len(profileID) > 128 {
+		return []sambashares.Share{}, fmt.Errorf("server profile ID is invalid")
+	}
+	a.mu.Lock()
+	client := a.sessions[profileID]
+	a.mu.Unlock()
+	if client == nil {
+		return []sambashares.Share{}, fmt.Errorf("no active SSH connection for this server profile")
+	}
+
+	ctx := a.ctx
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	ctx, cancel := context.WithTimeout(ctx, 25*time.Second)
+	defer cancel()
+	return sambashares.List(ctx, hostprobe.NewSSHRunner(client))
+}
+
+// ListSambaUsers returns the accounts from the Samba SAM database.
+func (a *App) ListSambaUsers(profileID string) ([]sambausers.User, error) {
+	client, err := a.activeSession(profileID)
+	if err != nil {
+		return []sambausers.User{}, err
+	}
+	ctx, cancel := a.commandContext()
+	defer cancel()
+	return sambausers.List(ctx, hostprobe.NewSSHRunner(client))
+}
+
+// CreateSambaUser adds an existing Linux account to the Samba database and sets its password.
+// The password is only written to the command's stdin, never to the command line.
+func (a *App) CreateSambaUser(profileID, username, password string) error {
+	client, err := a.activeSession(profileID)
+	if err != nil {
+		return err
+	}
+	ctx, cancel := a.commandContext()
+	defer cancel()
+	return sambausers.Create(ctx, hostprobe.NewSSHRunner(client), username, password)
+}
+
+// ChangeSambaUserPassword sets a new password for an existing Samba account.
+func (a *App) ChangeSambaUserPassword(profileID, username, newPassword string) error {
+	client, err := a.activeSession(profileID)
+	if err != nil {
+		return err
+	}
+	ctx, cancel := a.commandContext()
+	defer cancel()
+	return sambausers.ChangePassword(ctx, hostprobe.NewSSHRunner(client), username, newPassword)
+}
+
+// DeleteSambaUser removes the Samba account, leaving the Linux account untouched.
+func (a *App) DeleteSambaUser(profileID, username string) error {
+	client, err := a.activeSession(profileID)
+	if err != nil {
+		return err
+	}
+	ctx, cancel := a.commandContext()
+	defer cancel()
+	return sambausers.Delete(ctx, hostprobe.NewSSHRunner(client), username)
+}
+
+// ListSambaGroups returns regular local groups with their members.
+func (a *App) ListSambaGroups(profileID string) ([]sambagroups.Group, error) {
+	client, err := a.activeSession(profileID)
+	if err != nil {
+		return nil, err
+	}
+	ctx, cancel := a.commandContext()
+	defer cancel()
+	return sambagroups.List(ctx, hostprobe.NewSSHRunner(client))
+}
+
+// CreateSambaGroup creates an empty local group.
+func (a *App) CreateSambaGroup(profileID, name string) error {
+	client, err := a.activeSession(profileID)
+	if err != nil {
+		return err
+	}
+	ctx, cancel := a.commandContext()
+	defer cancel()
+	return sambagroups.Create(ctx, hostprobe.NewSSHRunner(client), name)
+}
+
+// AddSambaGroupMember adds an existing Linux user to a group.
+func (a *App) AddSambaGroupMember(profileID, group, user string) error {
+	client, err := a.activeSession(profileID)
+	if err != nil {
+		return err
+	}
+	ctx, cancel := a.commandContext()
+	defer cancel()
+	return sambagroups.AddMember(ctx, hostprobe.NewSSHRunner(client), group, user)
+}
+
+// RemoveSambaGroupMember removes a supplementary group membership.
+func (a *App) RemoveSambaGroupMember(profileID, group, user string) error {
+	client, err := a.activeSession(profileID)
+	if err != nil {
+		return err
+	}
+	ctx, cancel := a.commandContext()
+	defer cancel()
+	return sambagroups.RemoveMember(ctx, hostprobe.NewSSHRunner(client), group, user)
+}
+
+// DeleteSambaGroup removes an empty group that is not a primary group.
+func (a *App) DeleteSambaGroup(profileID, group string) error {
+	client, err := a.activeSession(profileID)
+	if err != nil {
+		return err
+	}
+	ctx, cancel := a.commandContext()
+	defer cancel()
+	return sambagroups.Delete(ctx, hostprobe.NewSSHRunner(client), group)
+}
+
+// ListSambaDirectories lists subdirectories below a path.
+func (a *App) ListSambaDirectories(profileID, path string) ([]sambashares.DirectoryEntry, error) {
+	client, err := a.activeSession(profileID)
+	if err != nil {
+		return nil, err
+	}
+	ctx, cancel := a.commandContext()
+	defer cancel()
+	return sambashares.ListDirectories(ctx, hostprobe.NewSSHRunner(client), path)
+}
+
+// CreateSambaDirectory creates one directory below an existing parent.
+func (a *App) CreateSambaDirectory(profileID, path string) error {
+	client, err := a.activeSession(profileID)
+	if err != nil {
+		return err
+	}
+	ctx, cancel := a.commandContext()
+	defer cancel()
+	return sambashares.CreateDirectory(ctx, hostprobe.NewSSHRunner(client), path)
+}
+
+// CreateSambaShare appends a share section after backing up, validating and
+// reloading the Samba configuration.
+func (a *App) CreateSambaShare(profileID, name, path, comment string, readOnly bool, validUsers string) error {
+	client, err := a.activeSession(profileID)
+	if err != nil {
+		return err
+	}
+	ctx, cancel := a.commandContext()
+	defer cancel()
+	return sambashares.Create(ctx, hostprobe.NewSSHRunner(client), sambashares.ShareInput{
+		Name: name, Path: path, Comment: comment, ReadOnly: readOnly, ValidUsers: validUsers,
+	})
+}
+
+// UpdateSambaShare changes an existing share section with backup, validation
+// and rollback.
+func (a *App) UpdateSambaShare(profileID, name, path, comment string, readOnly bool, validUsers string) error {
+	client, err := a.activeSession(profileID)
+	if err != nil {
+		return err
+	}
+	ctx, cancel := a.commandContext()
+	defer cancel()
+	return sambashares.Update(ctx, hostprobe.NewSSHRunner(client), name, sambashares.ShareInput{
+		Name: name, Path: path, Comment: comment, ReadOnly: readOnly, ValidUsers: validUsers,
+	})
+}
+
+// CheckDirectoryAccess reports Unix write-access problems for the configured
+// users/groups without changing anything.
+func (a *App) CheckDirectoryAccess(profileID, path, validUsers string) ([]sambashares.DirectoryAccessIssue, error) {
+	client, err := a.activeSession(profileID)
+	if err != nil {
+		return nil, err
+	}
+	ctx, cancel := a.commandContext()
+	defer cancel()
+	return sambashares.CheckDirectoryAccess(ctx, hostprobe.NewSSHRunner(client), path, validUsers)
+}
+
+func (a *App) activeSession(profileID string) (*ssh.Client, error) {
+	profileID = strings.TrimSpace(profileID)
+	if profileID == "" || len(profileID) > 128 {
+		return nil, fmt.Errorf("server profile ID is invalid")
+	}
+	a.mu.Lock()
+	client := a.sessions[profileID]
+	a.mu.Unlock()
+	if client == nil {
+		return nil, fmt.Errorf("no active SSH connection for this server profile")
+	}
+	return client, nil
+}
+
+func (a *App) commandContext() (context.Context, context.CancelFunc) {
+	ctx := a.ctx
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	return context.WithTimeout(ctx, 25*time.Second)
+}
+
+// SelectPrivateKeyFile opens the native file picker without storing key contents.
+func (a *App) SelectPrivateKeyFile() (string, error) {
+	if a.ctx == nil {
+		return "", fmt.Errorf("desktop file picker is not ready")
+	}
+	defaultDirectory, err := os.UserHomeDir()
+	if err != nil {
+		defaultDirectory = ""
+	}
+	if defaultDirectory != "" {
+		sshDirectory := filepath.Join(defaultDirectory, ".ssh")
+		if info, statErr := os.Stat(sshDirectory); statErr == nil && info.IsDir() {
+			defaultDirectory = sshDirectory
+		}
+	}
+	return wailsruntime.OpenFileDialog(a.ctx, wailsruntime.OpenDialogOptions{
+		Title:            "Privaten SSH-Schlüssel auswählen",
+		DefaultDirectory: defaultDirectory,
+		Filters: []wailsruntime.FileFilter{
+			{DisplayName: "OpenSSH-/PEM-Schlüssel", Pattern: "id_*;*.pem;*.key"},
+			{DisplayName: "Alle Dateien", Pattern: "*"},
+		},
+	})
+}
+
+// ConnectServerWithSavedPassword opens a password connection using the DPAPI-protected
+// password stored for the profile. It is used by quick connect and never writes the
+// plaintext to disk.
+func (a *App) ConnectServerWithSavedPassword(profileID string, profile serverprofile.Profile, auth sshclient.Auth) (sshclient.ConnectResult, error) {
+	profileID = strings.TrimSpace(profileID)
+	if auth.Method != sshclient.PasswordAuth {
+		return sshclient.ConnectResult{}, fmt.Errorf("quick connect requires password authentication")
+	}
+	if strings.TrimSpace(auth.Password) != "" {
+		return a.ConnectServer(profileID, profile, auth)
+	}
+	if a.credentials == nil {
+		return sshclient.ConnectResult{}, fmt.Errorf("credential store is unavailable")
+	}
+	saved, err := a.credentials.Get(profileID)
+	if err != nil {
+		return sshclient.ConnectResult{}, err
+	}
+	if saved == "" {
+		return sshclient.ConnectResult{}, fmt.Errorf("no stored password for this server")
+	}
+	auth.Password = saved
+	return a.ConnectServer(profileID, profile, auth)
+}
+
+// SaveServerPassword stores a password in the OS-protected credential store.
+// The profile file and server settings never contain the plaintext.
+func (a *App) SaveServerPassword(profileID, password string) error {
+	profileID = strings.TrimSpace(profileID)
+	if profileID == "" || len(profileID) > 128 {
+		return fmt.Errorf("server profile ID is invalid")
+	}
+	if password == "" {
+		return fmt.Errorf("password is required")
+	}
+	if a.credentials == nil {
+		return fmt.Errorf("credential store is unavailable")
+	}
+	return a.credentials.Set(profileID, password)
+}
+
+// GetServerPassword returns a stored password. A missing entry is not an error;
+// the caller uses the empty string to show that quick connect is unavailable.
+func (a *App) GetServerPassword(profileID string) (string, error) {
+	profileID = strings.TrimSpace(profileID)
+	if a.credentials == nil {
+		return "", fmt.Errorf("credential store is unavailable")
+	}
+	return a.credentials.Get(profileID)
+}
+
+// DeleteServerPassword removes the stored password for a profile.
+func (a *App) DeleteServerPassword(profileID string) error {
+	profileID = strings.TrimSpace(profileID)
+	if a.credentials == nil {
+		return fmt.Errorf("credential store is unavailable")
+	}
+	return a.credentials.Delete(profileID)
+}
+
+// DisconnectServer closes the active session for a saved profile.
+func (a *App) DisconnectServer(profileID string) error {
+	a.mu.Lock()
+	client := a.sessions[profileID]
+	delete(a.sessions, profileID)
+	a.mu.Unlock()
+	if client == nil {
+		if a.logs != nil {
+			a.logs.Info("SSH connection already closed", profileID)
+		}
+		return nil
+	}
+	if err := client.Close(); err != nil {
+		if a.logs != nil {
+			a.logs.Error("SSH connection could not be closed", profileID+": "+err.Error())
+		}
+		return fmt.Errorf("close SSH connection: %w", err)
+	}
+	if a.logs != nil {
+		a.logs.Info("SSH connection closed", profileID)
+	}
+	return nil
+}
+
+// shutdown closes all active SSH sessions when the desktop application exits.
+func (a *App) shutdown(context.Context) {
+	a.mu.Lock()
+	clients := make([]*ssh.Client, 0, len(a.sessions))
+	for _, client := range a.sessions {
+		clients = append(clients, client)
+	}
+	a.sessions = make(map[string]*ssh.Client)
+	a.mu.Unlock()
+	for _, client := range clients {
+		_ = client.Close()
+	}
+}

@@ -1,0 +1,8 @@
+node_modules/
+frontend/dist/
+build/bin/
+installer/dist/
+*.exe
+*.msi
+.DS_Store
+Thumbs.db
