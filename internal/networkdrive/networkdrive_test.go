@@ -110,9 +110,42 @@ func TestWindowsDriverBuildsNetUseCommand(t *testing.T) {
 		t.Fatalf("read capture: %v", err)
 	}
 	args := strings.Split(strings.TrimSpace(string(data)), "\n")
-	want := []string{"use", "Z:", "\\\\nas\\share", "/user:user", "secret", "/persistent:yes", "/savecred"}
+	want := []string{"use", "Z:", "\\\\nas\\share", "secret", "/persistent:yes", "/user:user"}
 	if !reflect.DeepEqual(args, want) {
 		t.Errorf("net args = %q, want %q", args, want)
+	}
+}
+
+func TestWindowsDriverPersistentNoWithoutSaveCred(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("net is the Windows binary in this environment")
+	}
+	dir := t.TempDir()
+	capture := filepath.Join(dir, "args")
+	script := filepath.Join(dir, "net")
+	content := "#!/bin/sh\nprintf '%s\\n' \"$@\" > \"$NET_CAPTURE\"\n"
+	if err := os.WriteFile(script, []byte(content), 0755); err != nil {
+		t.Fatalf("write fake net: %v", err)
+	}
+	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
+	t.Setenv("NET_CAPTURE", capture)
+
+	if err := (windowsDriver{}).MapDrive("Z:", "\\\\nas\\share", "user", "secret", false); err != nil {
+		t.Fatalf("MapDrive() error = %v", err)
+	}
+	data, err := os.ReadFile(capture)
+	if err != nil {
+		t.Fatalf("read capture: %v", err)
+	}
+	args := strings.Split(strings.TrimSpace(string(data)), "\n")
+	want := []string{"use", "Z:", "\\\\nas\\share", "secret", "/persistent:no", "/user:user"}
+	if !reflect.DeepEqual(args, want) {
+		t.Errorf("net args = %q, want %q", args, want)
+	}
+	for _, arg := range args {
+		if arg == "/savecred" {
+			t.Error("net args contain /savecred with inline credentials")
+		}
 	}
 }
 

@@ -42,8 +42,9 @@ func (m *Manager) ListDrives() ([]string, error) {
 }
 
 // MapDrive connects a share to a drive. The password is passed to the local
-// Windows net command and never logged; /savecred only stores it when the
-// caller explicitly asked Windows to remember it.
+// Windows net command and never logged. savePassword enables /persistent:yes
+// so the mapping is restored at sign-in; /savecred is deliberately not used
+// with inline credentials because Windows rejects that combination (3510).
 func (m *Manager) MapDrive(drive, unc, username, password string, savePassword bool) error {
 	if m == nil || m.driver == nil {
 		return fmt.Errorf("Netzwerklaufwerk wird nicht unterstützt")
@@ -123,10 +124,10 @@ func (windowsDriver) MapDrive(drive, unc, username, password string, savePasswor
 	if savePassword {
 		persistent = "yes"
 	}
-	args := []string{"use", drive, unc, "/user:" + username, password, "/persistent:" + persistent}
-	if savePassword {
-		args = append(args, "/savecred")
-	}
+	// Inline credentials and /savecred are mutually exclusive in Windows
+	// (NET HELPMSG 3510). Keep the credentials inline and use /persistent to
+	// restore the mapping at sign-in.
+	args := []string{"use", drive, unc, password, "/persistent:" + persistent, "/user:" + username}
 	command := exec.Command("net", args...)
 	hideCommandWindow(command)
 	output, err := command.CombinedOutput()
