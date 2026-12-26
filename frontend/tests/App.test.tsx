@@ -356,12 +356,34 @@ describe('server profile workspace', () => {
     expect(await screen.findByText('Samba-Benutzer "alice" angelegt.')).toBeTruthy();
   });
 
-  it('checks GitHub updates from the configured repository', async () => {
+  it('leaves app settings when a server is selected and returns with the back button', async () => {
+    const backend = installBackend();
+    await renderWithProfile();
+
+    fireEvent.click(screen.getByRole('button', { name: /App-Einstellungen/ }));
+    expect(screen.getByRole('heading', { name: 'App-Einstellungen' })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: /^NAS Zuhause/ }));
+    expect(screen.getByRole('heading', { name: 'Freigaben', level: 1 })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: /App-Einstellungen/ }));
+    fireEvent.click(screen.getByRole('button', { name: /App-Einstellungen/ }));
+    expect(screen.getByRole('heading', { name: 'Freigaben', level: 1 })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: /App-Einstellungen/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Zurück' }));
+    expect(screen.getByRole('heading', { name: 'Freigaben', level: 1 })).toBeTruthy();
+    expect(backend.ListServerProfiles).toHaveBeenCalled();
+  });
+
+  it('checks GitHub updates for the built-in repository without an input field', async () => {
     const backend = installBackend();
     await renderWithProfile();
     fireEvent.click(screen.getByRole('button', { name: /App-Einstellungen/ }));
 
-    fireEvent.change(screen.getByLabelText('GitHub-Seite'), { target: { value: 'https://github.com/example/samba-control' } });
+    expect(screen.queryByRole('textbox', { name: 'GitHub-Seite' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'https://github.com/Nexus633/SambaControl' })).toBeTruthy();
+
     const originalFetch = global.fetch;
     global.fetch = vi.fn().mockResolvedValue({
       ok: true,
@@ -372,13 +394,24 @@ describe('server profile workspace', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Update prüfen' }));
       expect(await screen.findByText(/Neue Version verfügbar: v0.2.0/)).toBeTruthy();
       expect(global.fetch).toHaveBeenCalledWith(
-        'https://api.github.com/repos/example/samba-control/releases/latest',
+        'https://api.github.com/repos/Nexus633/SambaControl/releases/latest',
         expect.objectContaining({ headers: expect.objectContaining({ Accept: 'application/vnd.github+json' }) }),
       );
     } finally {
       global.fetch = originalFetch;
     }
     expect(backend.GetAppLogs).toBeTruthy();
+  });
+
+  it('switches the interface language from the language selector', async () => {
+    const backend = installBackend();
+    await renderWithProfile();
+    fireEvent.click(screen.getByRole('button', { name: /App-Einstellungen/ }));
+
+    fireEvent.change(screen.getByLabelText('Sprache'), { target: { value: 'en' } });
+
+    expect(screen.getByRole('heading', { name: 'App settings' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'https://github.com/Nexus633/SambaControl' })).toBeTruthy();
   });
 
   it('imports a JSON backup with server profiles', async () => {

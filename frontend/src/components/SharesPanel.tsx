@@ -8,6 +8,7 @@ type Props = {
   onRefresh: () => void;
   onCreateShare: () => void;
   onEdit: (share: Share) => void;
+  onDelete: (share: Share) => void;
 };
 
 function accessLabel(share: Share, t: (key: string) => string) {
@@ -15,7 +16,7 @@ function accessLabel(share: Share, t: (key: string) => string) {
   return share.readOnly ? t('app.shareReadOnlyShort') : t('app.shareReadWrite');
 }
 
-export default function SharesPanel({ shares, loading, error, onRefresh, onCreateShare, onEdit }: Props) {
+export default function SharesPanel({ shares, loading, error, onRefresh, onCreateShare, onEdit, onDelete }: Props) {
   const { t } = useLanguage();
   return (
     <div>
@@ -39,7 +40,7 @@ export default function SharesPanel({ shares, loading, error, onRefresh, onCreat
       </div>
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="table-header" role="row">
-        <span>{t('app.shareName')}</span><span>{t('app.sharePath')}</span><span>{t('app.shareComment')}</span><span>{t('app.shareReadOnly')}</span><span>{t('app.sharesEdit')}</span>
+        <span>{t('app.shareName')}</span><span>{t('app.sharePath')}</span><span>{t('app.shareComment')}</span><span>{t('app.shareReadOnly')}</span><span>{t('app.sharesEdit')}</span><span>{t('app.sharesDelete')}</span>
       </div>
       {!error && shares.length === 0 && (
         <div className="table-empty">
@@ -76,6 +77,15 @@ export default function SharesPanel({ shares, loading, error, onRefresh, onCreat
               <span role="cell" className="row-actions">
                 <button className="table-action" type="button" onClick={() => onEdit(share)}>
                   {t('app.sharesEdit')}
+                </button>
+                <button
+                  className="table-action danger"
+                  type="button"
+                  disabled={share.special}
+                  title={share.special ? t('app.shareSpecialDeleteHint') : undefined}
+                  onClick={() => onDelete(share)}
+                >
+                  {t('app.sharesDelete')}
                 </button>
               </span>
             </div>

@@ -66,7 +66,7 @@ func Create(ctx context.Context, runner EditorRunner, input ShareInput) error {
 	}
 	return applyConfig(ctx, runner, path, updated, input.Name, func() error {
 		return verifyShare(ctx, runner, input.Name, input)
-	})
+	}, true)
 }
 
 // Update changes an existing share section. The share name stays unchanged.
@@ -108,7 +108,7 @@ func Update(ctx context.Context, runner EditorRunner, name string, input ShareIn
 	}
 	return applyConfig(ctx, runner, path, updated, input.Name, func() error {
 		return verifyShare(ctx, runner, input.Name, input)
-	})
+	}, true)
 }
 
 func validateShare(input ShareInput, checkName bool) error {

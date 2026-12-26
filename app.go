@@ -11,6 +11,7 @@ import (
 
 	"SambaClient/internal/applog"
 	"SambaClient/internal/apppaths"
+	"SambaClient/internal/credential"
 	"SambaClient/internal/hostprobe"
 	"SambaClient/internal/sambagroups"
 	"SambaClient/internal/sambalogs"
@@ -19,20 +20,19 @@ import (
 	"SambaClient/internal/serverprofile"
 	"SambaClient/internal/serversettings"
 	"SambaClient/internal/sshclient"
-	"SambaClient/internal/credential"
 	wailsruntime "github.com/wailsapp/wails/v2/pkg/runtime"
 	"golang.org/x/crypto/ssh"
 )
 
 // App exposes Wails methods and owns active SSH sessions for the app lifetime.
 type App struct {
-	ctx       context.Context
-	connector *sshclient.Connector
-	mu        sync.Mutex
-	sessions  map[string]*ssh.Client
-	logs      *applog.Logger
-	profiles  *serverprofile.Store
-	settings  *serversettings.Store
+	ctx         context.Context
+	connector   *sshclient.Connector
+	mu          sync.Mutex
+	sessions    map[string]*ssh.Client
+	logs        *applog.Logger
+	profiles    *serverprofile.Store
+	settings    *serversettings.Store
 	credentials *credential.Store
 }
 
@@ -66,11 +66,11 @@ func NewAppWithDataDir(dataDir string) *App {
 		fmt.Fprintf(os.Stderr, "Samba Control: cannot initialize credential store: %v\n", err)
 	}
 	return &App{
-		connector: sshclient.NewConnector(knownHostsPath),
-		sessions:  make(map[string]*ssh.Client),
-		logs:      logger,
-		profiles:  profiles,
-		settings:  settings,
+		connector:   sshclient.NewConnector(knownHostsPath),
+		sessions:    make(map[string]*ssh.Client),
+		logs:        logger,
+		profiles:    profiles,
+		settings:    settings,
 		credentials: credentials,
 	}
 }
@@ -440,6 +440,18 @@ func (a *App) UpdateSambaShare(profileID, name, path, comment string, readOnly b
 	return sambashares.Update(ctx, hostprobe.NewSSHRunner(client), name, sambashares.ShareInput{
 		Name: name, Path: path, Comment: comment, ReadOnly: readOnly, ValidUsers: validUsers,
 	})
+}
+
+// DeleteSambaShare removes a share section. The share directory is kept,
+// so deleting a share never deletes user data.
+func (a *App) DeleteSambaShare(profileID, name string) error {
+	client, err := a.activeSession(profileID)
+	if err != nil {
+		return err
+	}
+	ctx, cancel := a.commandContext()
+	defer cancel()
+	return sambashares.Delete(ctx, hostprobe.NewSSHRunner(client), name)
 }
 
 // CheckDirectoryAccess reports Unix write-access problems for the configured

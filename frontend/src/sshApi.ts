@@ -110,6 +110,7 @@ type WailsApp = {
   CreateSambaDirectory(profileID: string, path: string): Promise<void>;
   CreateSambaShare(profileID: string, name: string, path: string, comment: string, readOnly: boolean, validUsers: string): Promise<void>;
   UpdateSambaShare(profileID: string, name: string, path: string, comment: string, readOnly: boolean, validUsers: string): Promise<void>;
+  DeleteSambaShare(profileID: string, name: string): Promise<void>;
   CheckDirectoryAccess(profileID: string, path: string, validUsers: string): Promise<DirectoryAccessIssue[]>;
   SelectPrivateKeyFile(): Promise<string>;
 };
@@ -214,6 +215,10 @@ export function createSambaShare(profileID: string, name: string, path: string, 
 
 export function updateSambaShare(profileID: string, name: string, path: string, comment: string, readOnly: boolean, validUsers: string) {
   return getWailsApp().UpdateSambaShare(profileID, name, path, comment, readOnly, validUsers);
+}
+
+export function deleteSambaShare(profileID: string, name: string) {
+  return getWailsApp().DeleteSambaShare(profileID, name);
 }
 
 export function checkDirectoryAccess(profileID: string, path: string, validUsers: string) {

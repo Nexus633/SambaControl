@@ -73,6 +73,7 @@ export function installBackend() {
     CheckDirectoryAccess: vi.fn().mockResolvedValue([]),
     CreateSambaShare: vi.fn().mockResolvedValue(undefined),
     UpdateSambaShare: vi.fn().mockResolvedValue(undefined),
+    DeleteSambaShare: vi.fn().mockResolvedValue(undefined),
     SelectPrivateKeyFile: vi.fn().mockResolvedValue(''),
   };
   Object.defineProperty(window, 'go', {

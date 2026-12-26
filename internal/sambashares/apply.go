@@ -66,7 +66,7 @@ func ensureDirectory(ctx context.Context, runner EditorRunner, path string) erro
 
 // applyConfig writes the updated config, validates it and reloads Samba. Any
 // failure after the backup restores the previous configuration.
-func applyConfig(ctx context.Context, runner EditorRunner, path, content, shareName string, verify func() error) error {
+func applyConfig(ctx context.Context, runner EditorRunner, path, content, shareName string, verify func() error, closeShare bool) error {
 	timestamp := time.Now().UTC().Format("20060102T150405")
 	backup := fmt.Sprintf("%s.bak-%s", path, timestamp)
 	temp := fmt.Sprintf("%s.tmp-%s", path, timestamp)
@@ -103,12 +103,14 @@ func applyConfig(ctx context.Context, runner EditorRunner, path, content, shareN
 		}
 		return fmt.Errorf("Änderung wurde nicht wirksam, ursprüngliche Konfiguration wurde wiederhergestellt: %s", err)
 	}
-	if _, err := runner.Execute(ctx, "smbcontrol all close-share "+shellQuote(shareName), ""); err != nil {
-		restore()
-		if _, reloadErr := runner.Execute(ctx, "smbcontrol all reload-config", ""); reloadErr != nil {
-			return fmt.Errorf("Verbindungen zu %s konnten nicht geschlossen werden, Rollback und Reload fehlgeschlagen: %s", shareName, remoteerr.Clean(reloadErr.Error()))
+	if closeShare {
+		if _, err := runner.Execute(ctx, "smbcontrol all close-share "+shellQuote(shareName), ""); err != nil {
+			restore()
+			if _, reloadErr := runner.Execute(ctx, "smbcontrol all reload-config", ""); reloadErr != nil {
+				return fmt.Errorf("Verbindungen zu %s konnten nicht geschlossen werden, Rollback und Reload fehlgeschlagen: %s", shareName, remoteerr.Clean(reloadErr.Error()))
+			}
+			return fmt.Errorf("Änderung wurde wirksam, aber bestehende Verbindungen zu %s konnten nicht geschlossen werden, ursprüngliche Konfiguration wiederhergestellt: %s", shareName, remoteerr.Clean(err.Error()))
 		}
-		return fmt.Errorf("Änderung wurde wirksam, aber bestehende Verbindungen zu %s konnten nicht geschlossen werden, ursprüngliche Konfiguration wiederhergestellt: %s", shareName, remoteerr.Clean(err.Error()))
 	}
 	return nil
 }

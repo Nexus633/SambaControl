@@ -34,6 +34,8 @@ export function CreateServerProfile(arg1:serverprofile.Profile):Promise<serverpr
 
 export function DeleteSambaGroup(arg1:string,arg2:string):Promise<void>;
 
+export function DeleteSambaShare(arg1:string,arg2:string):Promise<void>;
+
 export function DeleteSambaUser(arg1:string,arg2:string):Promise<void>;
 
 export function DeleteServerPassword(arg1:string):Promise<void>;

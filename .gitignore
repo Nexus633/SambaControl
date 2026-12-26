@@ -6,3 +6,4 @@ installer/dist/
 *.msi
 .DS_Store
 Thumbs.db
+build/windows/icon.ico

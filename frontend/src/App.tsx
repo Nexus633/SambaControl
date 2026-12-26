@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { LanguageProvider, useLanguage } from './i18n';
-import { listShares, probeServer, createSambaShare, updateSambaShare, type HostFacts, type Share } from './sshApi';
+import { listShares, probeServer, createSambaShare, updateSambaShare, deleteSambaShare, type HostFacts, type Share } from './sshApi';
 import ServerProfileDialog from './components/ServerProfileDialog';
 import ConfirmDialog from './components/ConfirmDialog';
 import HostPreflightPanel from './components/HostPreflightPanel';
@@ -19,11 +19,13 @@ import AppSettingsPanel from './components/AppSettingsPanel';
 import ServerSettingsPanel from './components/ServerSettingsPanel';
 import { ToastProvider, useToast } from './components/Toast';
 import { listServerProfiles } from './sshApi';
+import appIcon from './assets/images/app-icon.png';
 import type { ServerProfile } from './models/serverProfile';
 import './App.css';
 type ConfirmationAction =
   | { kind: 'delete-profile'; profileID: string }
-  | { kind: 'disconnect'; profileID: string };
+  | { kind: 'disconnect'; profileID: string }
+  | { kind: 'delete-share'; profileID: string; shareName: string };
 function AppWorkspace() {
   const { t } = useLanguage();
   const [profiles, setProfiles] = useState<ServerProfile[]>([]);
@@ -37,6 +39,7 @@ function AppWorkspace() {
   const [connectionError, setConnectionError] = useState('');
   const [confirmation, setConfirmation] = useState<ConfirmationAction | null>(null);
   const [confirmationBusy, setConfirmationBusy] = useState(false);
+  const [confirmationError, setConfirmationError] = useState('');
   const [hostFactsById, setHostFactsById] = useState<Record<string, HostFacts>>({});
   const [probeErrorsById, setProbeErrorsById] = useState<Record<string, string>>({});
   const [probingIDs, setProbingIDs] = useState<string[]>([]);
@@ -47,6 +50,7 @@ function AppWorkspace() {
   const [shareDialogBusy, setShareDialogBusy] = useState(false);
   const [shareDialogError, setShareDialogError] = useState('');
   const [view, setView] = useState<View>('shares');
+  const [settingsReturnView, setSettingsReturnView] = useState<View>('shares');
   const selectedProfile = profiles.find((profile) => profile.id === selectedId) ?? null;
   const { notify } = useToast();
   const { add: addLog } = useAuditLog();
@@ -87,6 +91,20 @@ function AppWorkspace() {
     ? profiles.find((profile) => profile.id === confirmation.profileID) ?? null
     : null;
   const deletingProfile = confirmation?.kind === 'delete-profile';
+  const deletingShare = confirmation?.kind === 'delete-share';
+  const shareToDeleteName = confirmation?.kind === 'delete-share' ? confirmation.shareName : '';
+  function openAppSettings() {
+    if (view === 'appSettings') {
+      setView(settingsReturnView);
+      return;
+    }
+    setSettingsReturnView(view);
+    setView('appSettings');
+  }
+  function selectProfile(profileID: string) {
+    setSelectedId(profileID);
+    if (view === 'appSettings') setView('shares');
+  }
   const { saveServerProfile, removeServer, disconnectProfile } = useProfileActions({
     profiles,
     setProfiles,
@@ -104,17 +122,36 @@ function AppWorkspace() {
 
   async function confirmAction() {
     if (!confirmation || confirmationBusy) return;
+    const action = confirmation;
+    const isShareDelete = action.kind === 'delete-share';
     setConfirmationBusy(true);
+    setConfirmationError('');
+    let failed = false;
     try {
-      if (confirmation.kind === 'delete-profile') {
-        const profile = profiles.find((item) => item.id === confirmation.profileID);
+      if (action.kind === 'delete-profile') {
+        const profile = profiles.find((item) => item.id === action.profileID);
         if (profile) await removeServer(profile);
+      } else if (isShareDelete) {
+        await deleteSambaShare(action.profileID, action.shareName);
+        await runSharesList(action.profileID);
+        const message = t('app.shareDeleted', { name: action.shareName });
+        notify(message);
+        addLog('success', message, action.profileID);
       } else {
-        await disconnectProfile(confirmation.profileID);
+        await disconnectProfile(action.profileID);
       }
+    } catch (error) {
+      failed = true;
+      const message = error instanceof Error ? error.message : t('app.actionError');
+      setConfirmationError(message);
+      notify(message, 'error');
+      addLog('error', isShareDelete ? t('app.shareDeleteError') : t('app.actionError'), message);
     } finally {
       setConfirmationBusy(false);
-      setConfirmation(null);
+      if (!failed) {
+        setConfirmation(null);
+        setConfirmationError('');
+      }
     }
   }
   async function runHostProbe(profileID: string) {
@@ -200,7 +237,9 @@ function AppWorkspace() {
     <div className="app-shell">
       <header className="topbar">
         <div className="brand-block">
-          <div className="brand-mark" aria-hidden="true">SC</div>
+          <div className="brand-mark" aria-hidden="true">
+            <img src={appIcon} alt="" width={34} height={34} />
+          </div>
           <div>
             <div className="brand-name">Samba Control</div>
             <div className="brand-caption">{t('app.caption')}</div>
@@ -237,7 +276,7 @@ function AppWorkspace() {
                     className={`server-item${selectedId === profile.id ? ' selected' : ''}`}
                     type="button"
                     aria-pressed={selectedId === profile.id}
-                    onClick={() => setSelectedId(profile.id)}
+                    onClick={() => selectProfile(profile.id)}
                   >
                     <span className="server-item-name">{profile.name}</span>
                     <span className="server-item-host">{profile.host}</span>
@@ -246,14 +285,17 @@ function AppWorkspace() {
                     className="remove-server"
                     type="button"
                     aria-label={t('app.profileRemove', { name: profile.name })}
-                    onClick={() => setConfirmation({ kind: 'delete-profile', profileID: profile.id })}
+                    onClick={() => {
+                      setConfirmationError('');
+                      setConfirmation({ kind: 'delete-profile', profileID: profile.id });
+                    }}
                   >×</button>
                 </div>
               ))}
             </div>
           )}
           <div className="sidebar-footer">
-            <button className="app-settings-entry" type="button" onClick={() => setView('appSettings')}>
+            <button className="app-settings-entry" type="button" onClick={openAppSettings}>
               <span className="app-settings-icon" aria-hidden="true">⚙</span>
               <span>
                 <strong>{t('app.settings')}</strong>
@@ -267,7 +309,10 @@ function AppWorkspace() {
 
         <main className="main-content">
           {view === 'appSettings' ? (
-            <AppSettingsPanel onDataChanged={() => void refreshProfiles()} />
+            <AppSettingsPanel
+              onBack={() => setView(settingsReturnView)}
+              onDataChanged={() => void refreshProfiles()}
+            />
           ) : (
             <>
           <PageHeader
@@ -281,7 +326,10 @@ function AppWorkspace() {
               setConnectDialogOpen(true);
             }}
             onDisconnect={() => {
-              if (selectedProfile) setConfirmation({ kind: 'disconnect', profileID: selectedProfile.id });
+              if (selectedProfile) {
+                setConfirmationError('');
+                setConfirmation({ kind: 'disconnect', profileID: selectedProfile.id });
+              }
             }}
           />
 
@@ -331,6 +379,11 @@ function AppWorkspace() {
                   onEdit={(share) => {
                     setShareDialogError('');
                     setShareDialog({ mode: 'edit', share });
+                  }}
+                  onDelete={(share) => {
+                    if (!selectedProfile) return;
+                    setConfirmationError('');
+                    setConfirmation({ kind: 'delete-share', profileID: selectedProfile.id, shareName: share.name });
                   }}
                 />
               ) : (
@@ -422,13 +475,24 @@ function AppWorkspace() {
       )}
       {confirmation && confirmationProfile && (
         <ConfirmDialog
-          title={deletingProfile ? t('app.profileDeleteTitle') : t('app.disconnectTitle')}
+          title={deletingProfile
+            ? t('app.profileDeleteTitle')
+            : deletingShare
+              ? t('app.shareDeleteTitle')
+              : t('app.disconnectTitle')}
           message={deletingProfile
             ? t('app.profileDeleteMessage', { name: confirmationProfile.name, connected: connectedIDs.includes(confirmationProfile.id) ? t('app.profileDeleteConnected') : '' })
-            : t('app.disconnectMessage', { name: confirmationProfile.name })}
-          confirmLabel={deletingProfile ? t('app.profileDeleteConfirm') : t('app.disconnectConfirm')}
+            : deletingShare
+              ? t('app.shareDeleteMessage', { name: shareToDeleteName })
+              : t('app.disconnectMessage', { name: confirmationProfile.name })}
+          confirmLabel={deletingProfile
+            ? t('app.profileDeleteConfirm')
+            : deletingShare
+              ? t('app.shareDeleteConfirm')
+              : t('app.disconnectConfirm')}
           destructive
           busy={confirmationBusy}
+          error={confirmationError}
           onCancel={() => setConfirmation(null)}
           onConfirm={() => void confirmAction()}
         />

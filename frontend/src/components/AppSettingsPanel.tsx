@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import ConfirmDialog from './ConfirmDialog';
+import { REPOSITORY_URL } from '../constants';
+import { languageNames, type Language } from '../lang';
 import { useLanguage } from '../i18n';
 import type { AppLogEntry, ServerProfile, ServerSettings } from '../models/serverProfile';
 import {
@@ -15,9 +17,13 @@ export const APP_VERSION = '1.0.0';
 
 type SettingsTab = 'general' | 'logs';
 
-export default function AppSettingsPanel({ onDataChanged }: { onDataChanged: () => void }) {
+type Props = {
+  onDataChanged: () => void;
+  onBack: () => void;
+};
+
+export default function AppSettingsPanel({ onDataChanged, onBack }: Props) {
   const { language, setLanguage, t } = useLanguage();
-  const [repositoryUrl, setRepositoryUrl] = useState(() => localStorage.getItem('samba-control-repository') ?? '');
   const [logs, setLogs] = useState<AppLogEntry[]>([]);
   const [logsLoading, setLogsLoading] = useState(true);
   const [confirmClear, setConfirmClear] = useState(false);
@@ -43,17 +49,13 @@ export default function AppSettingsPanel({ onDataChanged }: { onDataChanged: () 
   }, [loadLogs]);
 
   async function checkUpdates() {
-    if (!repositoryUrl.trim()) {
-      setUpdateState(t('app.updatesNoRepo'));
-      return;
-    }
     setCheckingUpdates(true);
     setUpdateState('');
     try {
-      const match = repositoryUrl.trim().match(/github\.com\/([^\/]+)\/([^\/?#]+)/);
+      const match = REPOSITORY_URL.match(/github\.com\/([^\/]+)\/([^\/?#]+)/);
       const apiUrl = match
         ? `https://api.github.com/repos/${match[1]}/${match[2]}/releases/latest`
-        : `${repositoryUrl.trim().replace(/\/$/, '')}/releases/latest`;
+        : `${REPOSITORY_URL.replace(/\/$/, '')}/releases/latest`;
       const response = await fetch(apiUrl, { headers: { Accept: 'application/vnd.github+json' } });
       if (!response.ok) throw new Error('release lookup failed');
       const release = await response.json() as { tag_name?: string };
@@ -129,6 +131,9 @@ export default function AppSettingsPanel({ onDataChanged }: { onDataChanged: () 
           <h1>{t('app.settingsTitle')}</h1>
           <p className="page-subtitle">{t('app.settingsSubtitle')}</p>
         </div>
+        <button className="secondary-button" type="button" onClick={onBack}>
+          {t('app.backToApp')}
+        </button>
       </div>
 
       <div className="settings-tabs" role="tablist" aria-label={t('app.settingsTitle')}>
@@ -165,9 +170,10 @@ export default function AppSettingsPanel({ onDataChanged }: { onDataChanged: () 
             </div>
             <label className="settings-field">
               <span>{t('app.language')}</span>
-              <select value={language} onChange={(event) => setLanguage(event.target.value as 'de' | 'en')}>
-                <option value="de">{t('app.languageDe')}</option>
-                <option value="en">{t('app.languageEn')}</option>
+              <select value={language} onChange={(event) => setLanguage(event.target.value as Language)}>
+                {(Object.entries(languageNames) as [Language, string][]).map(([code, name]) => (
+                  <option key={code} value={code}>{name}</option>
+                ))}
               </select>
             </label>
           </div>
@@ -180,19 +186,11 @@ export default function AppSettingsPanel({ onDataChanged }: { onDataChanged: () 
               </div>
               <span className="settings-badge">{t('app.versionValue', { version: APP_VERSION })}</span>
             </div>
-            <div className="settings-options">
-              <label>
-                <span>{t('app.repository')}</span>
-                <input
-                  value={repositoryUrl}
-                  placeholder="https://github.com/owner/repository"
-                  onChange={(event) => {
-                    setRepositoryUrl(event.target.value);
-                    localStorage.setItem('samba-control-repository', event.target.value);
-                  }}
-                />
-              </label>
-              {repositoryUrl && <a className="text-link" href={repositoryUrl} target="_blank" rel="noreferrer">{t('app.repository')}</a>}
+            <div className="settings-repository">
+              <span>{t('app.repository')}</span>
+              <a className="text-link" href={REPOSITORY_URL} target="_blank" rel="noreferrer">
+                {REPOSITORY_URL}
+              </a>
             </div>
             <div className="settings-toolbar">
               <button className="secondary-button" type="button" onClick={() => void checkUpdates()} disabled={checkingUpdates}>

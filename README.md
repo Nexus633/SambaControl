@@ -1,117 +1,120 @@
-[![Samba Control](./docs/logo.png)](./docs/logo.png)
+<div align="center">
+
+[![Samba Control](icon/SambaControl.png)](icon/SambaControl.png)
 
 # Samba Control
 
-**Manage Samba servers over SSH from one clean Windows desktop.**
+**Manage Linux Samba servers over SSH from a clean Windows desktop app.**
 
-Local server profiles, encrypted quick-connect passwords, a read-only server check, guided setup, Samba users and groups, and share creation or editing — all from one window.
+[![Latest Release](https://img.shields.io/github/v/release/Nexus633/SambaControl?style=flat-square&label=Release&color=2410c3)](https://github.com/Nexus633/SambaControl/releases)
+[![Windows 10/11](https://img.shields.io/badge/Windows-10%201809%2B%20%7C%2011-0078D4?style=flat-square&logo=windows&logoColor=white)](https://github.com/Nexus633/SambaControl/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-2410c3?style=flat-square)](LICENSE)
+[![GitHub Stars](https://img.shields.io/github/stars/Nexus633/SambaControl?style=flat-square&label=Stars&color=2410c3)](https://github.com/Nexus633/SambaControl/stargazers)
 
-[![Latest release](https://img.shields.io/github/v/release/Nexus633/SamaControl?style=flat&label=latest%20release&color=2410c3)](https://github.com/Nexus633/SamaControl/releases)
-[![GitHub stars](https://img.shields.io/github/stars/Nexus633/SamaControl?style=flat&label=stars&color=2410c3)](https://github.com/Nexus633/SamaControl/stargazers)
-[![Windows 10 and 11](https://img.shields.io/badge/Windows-10%201809%2B-0078D4?style=flat&logo=windows&logoColor=white)](https://github.com/Nexus633/SamaControl/releases)
-[![MIT](https://img.shields.io/badge/license-MIT-2410c3?style=flat)](LICENSE)
+**English** · **[Deutsch](docs/de/README.md)**
 
-**[English]** · [Deutsch](docs/de/README.md)
+</div>
+
+---
+
+## Overview
+
+**Samba Control** is a lightweight Windows desktop application (Go / Wails + React) for managing Samba users, groups, and shares on Linux servers over SSH—without manually editing `smb.conf` in a terminal.
 
 ## Download
 
-| | x64 |
-| --- | --- |
-| **Installer** | [SambaControl-1.0.0-setup.exe](https://github.com/Nexus633/SamaControl/releases/latest/download/SambaControl-1.0.0-setup.exe) |
+| Platform | Installer | Notes |
+| :--- | :--- | :--- |
+| **Windows x64** (10 1809+ / 11) | [SambaControl-1.0.0-setup.exe](https://github.com/Nexus633/SambaControl/releases/latest/download/SambaControl-1.0.0-setup.exe) | Standard installer (no local admin rights required). Checksums are attached to every release. |
 
-Most PCs are x64. The installer needs Windows 10 version 1809 or later; Windows 11 is supported. No administrator rights are needed for the app itself. The server side is different: Samba Control connects to an existing Linux server over SSH and manages that server, so the server needs Samba, SSH and an account with the rights described below.
+> **Note:** Currently, only the standard Windows installer is provided (no portable build yet).
 
-Not sure which installer to get? There is only one for this release: the standard Windows installer. A portable build is not published yet.
+## Features
 
-Every release lists checksums after it is published. The app never asks for local administrator rights when it starts, and it does not change your Windows system unless you explicitly use a feature that does.
+| Area | Description |
+| :--- | :--- |
+| **Server Profiles & Quick Connect** | Store multiple server profiles locally (name, host, port, SSH user). Authenticate via **password** or **private SSH key**. Unknown host keys must be explicitly verified by fingerprint before connecting. |
+| **Encrypted Passwords** | Optionally saved passwords are encrypted via **Windows DPAPI**, bound to your current Windows user account, and stored separately from the server profile. Removing a profile deletes its saved password as well. |
+| **Server Check & Guided Setup** | Read-only inspection covering OS, Samba version, configuration, services, and required commands. Missing components produce a **reviewable command plan** before any package is installed or service started. |
+| **User Management** | List, create, delete, and change passwords for Samba users. Missing Linux accounts are automatically created without an interactive SSH shell (and remain intact when deleting the Samba account). Active SMB sessions are closed before destructive updates. |
+| **Group Management** | List regular groups and members, create new groups, add/remove users, and delete empty groups (provided they are not a user's primary group). |
+| **Share Management** | Create, edit and delete shares (path, description, write permissions, allowed users/groups) using a built-in **folder browser** that can create missing subdirectories on the fly. Deleting a share removes its Samba section but keeps the storage directory. |
+| **Safe Config Handling** | For writable shares, Samba Control verifies and applies POSIX permissions, **backs up the Samba config**, validates changes with `testparm`, reloads Samba, checks the resulting share state, and **rolls back** automatically on failure. |
+| **Logging & Localization** | Local application logs under **Settings → Logs** (viewable and clearable; nothing stored on the server). UI supports **English** and **German**. |
 
-## What Samba Control does
+### Non-Goals
+- Not a replacement for Samba itself or Windows Explorer.
+- Currently **not** included: advanced Windows ACL/NTFS permission management and Windows domain/account integration. File upload/download is intentionally not part of the app; use a network drive for that.
+- Deleting a share removes only its Samba section; the share directory and its contents stay on the server.
+- Deleting a local server profile never removes shares, users, or files on the server.
 
-- **Keep server profiles locally.** Add a server with its name, host, port and SSH user. Profiles stay on this Windows PC; server data stays on the server.
-- **Connect with a password or a private key.** Choose the authentication method in the connection dialog. An unknown host key is shown with its fingerprint and needs your confirmation before the connection is retried.
-- **Save a password for quick connect.** If you choose to save the password, it is encrypted on this Windows PC with the Windows data protection API and tied to your Windows user. It is not stored in the server profile. Quick connect then reconnects without asking for the password again. You can delete a saved password at any time, and removing a profile removes its saved password.
-- **Check the server before changing anything.** The read-only check reports the operating system, Samba version, configuration, services and required commands. If something is missing, the app shows exactly what is needed and a reviewable command plan. You confirm before packages are installed or services are started.
-- **Manage Samba users.** List accounts, create Samba users, change passwords and delete accounts. Creating a Samba user also creates the matching Linux account when it is missing, with a private group and a login shell that does not allow interactive SSH login. Deleting a Samba account leaves the Linux account in place. Existing SMB sessions are closed before a deletion or password change, and the app reports what happened.
-- **Manage Samba groups.** List regular groups with members, create groups, add or remove users, and delete empty groups that are not a user's primary group.
-- **Create and edit shares.** Set the path, comment, read-only state and the users or groups allowed to use the share. The folder picker starts at an existing directory and can create missing subfolders. For writable shares, the app checks and applies POSIX access rights, backs up the Samba configuration, validates it with `testparm`, reloads Samba, verifies the effective share and rolls back if the result is not correct. Existing SMB sessions to that share are closed so the new rules take effect.
-- **See what the app did.** The app keeps its own log. Open **Settings → Logs** to read recent entries or clear them. Logs are written to the app's data folder, not to the server.
-- **Use one interface in two languages.** The interface is available in German and English. The choice is stored locally and can be changed in **Settings → General**.
+---
 
-## What it is not
+## Quick Start
 
-Samba Control is not a replacement for Samba itself and does not replace Windows Explorer. Creating and editing shares is supported; deleting a share and advanced permission management are not part of this release yet. It also does not manage Windows accounts, domains, or files on the server. Removing a server profile never deletes Samba shares, users or files on the server.
-
-## Install and use
-
-1. Download and run the installer. Choose the folder you want, or keep the default.
-2. Start **Samba Control**. The first screen asks for a server profile.
-3. Add a profile: a friendly name, the server's hostname or IP, port 22 by default, and the SSH user.
-4. Connect. If the host key is new, compare and confirm the fingerprint shown in the dialog.
-5. Use **Server check** to see what the server has and what is missing. Follow the guided preparation only after reading the command plan.
-6. Open **Users**, **Groups** or **Shares** to manage the server. Write actions need an SSH account with the rights described below.
+1. **Download and run** the installer.
+2. Launch **Samba Control** and create a server profile (nickname, host/IP, port `22`, SSH user).
+3. **Connect** and verify the SSH host key fingerprint on first login.
+4. Open **Server Check** to inspect prerequisites and run the guided setup if needed.
+5. Manage your server via **Users**, **Groups**, or **Shares**.
 
 ### Requirements
 
-- Windows 10 1809 or newer, 64-bit.
-- A Linux server with Samba and an SSH server.
-- An SSH account that can run the Samba commands. Password changes and account or group changes require an account with the rights needed for `pdbedit`, `smbpasswd`, `groupadd`, `usermod`, `gpasswd` and `groupdel`. Share changes need write access to the Samba configuration and the ability to reload Samba.
-- A writable directory for any share you create or edit.
+| Component | Requirement |
+| :--- | :--- |
+| **Client** | Windows 10 (version 1809+) or Windows 11 (64-bit) |
+| **Server** | Linux server with SSH and Samba installed |
+| **SSH Rights (Users/Groups)** | Permission to run `pdbedit`, `smbpasswd`, `groupadd`, `usermod`, `gpasswd`, and `groupdel` |
+| **SSH Rights (Shares)** | Write access to Samba configuration, permission to reload Samba, and writable target directories |
 
-The app does not install Samba on the server by itself. The guided preparation can install missing packages and start services when the server allows it; otherwise it tells you what to do manually.
+---
+
+## Security & Privacy
+
+| Aspect | Implementation |
+| :--- | :--- |
+| **SSH Keys** | Private keys and passphrases are kept strictly in memory during the session and never written to disk. |
+| **Saved Passwords** | Encrypted using **Windows DPAPI**—only decryptable by the same Windows user on the same machine. |
+| **Telemetry & Network** | No credentials are ever transmitted elsewhere. Network calls are limited to your configured SSH server and (for update checks) the configured GitHub repository. |
+| **Recommendation** | Use a dedicated SSH account with minimal required permissions for Samba administration. |
 
 ## Settings
 
-- **General** — language, update check against the repository configured in Settings, export/import of profiles and server settings.
-- **Logs** — recent app log entries, refresh and clear. Clearing logs removes the local log files.
+- **General:** Language selection (EN/DE), GitHub release update check, and profile/settings export and import.
+- **Logs:** Inspect, refresh, and clear local application log files.
 
-The version is shown on the Updates card so you can compare it with the release. Developer and author names are intentionally not shown in the app; the project's public home is the GitHub repository.
+---
 
-## Security notes
+## Build from Source
 
-- SSH private keys are used in memory for the connection; the app does not store the key or its passphrase.
-- Saved SSH passwords are encrypted with Windows DPAPI and can only be decrypted by your Windows user on this machine. Move to another PC or Windows account and the saved password is not usable.
-- The app does not send your server credentials anywhere. It only contacts the server you connect to and, when you use the update check, the GitHub repository configured in Settings.
-- Use a dedicated SSH account for Samba administration where possible, and keep SSH key permissions and server-side firewall rules under your normal security practice.
+Built with **Wails** (Go backend, React/TypeScript frontend).
 
-## Documentation
-
-- [English README](README.md)
-- [German README](docs/de/README.md)
-- [Developer notes](DEVELOPMENT.md)
-
-## Build from source
-
-The app is a Wails desktop app: Go on the backend, React and TypeScript on the frontend.
-
-Requirements: Go, Node.js, npm and Wails CLI. On Windows, the WebView2 runtime is required.
+**Prerequisites:** Go, Node.js, npm, Wails CLI, and the Microsoft WebView2 Runtime (on Windows).
 
 ```sh
+# Run in development mode
 wails dev
-```
 
-Build a Windows executable:
-
-```sh
+# Build Windows executable
 wails build
 ```
 
-Tests:
+### Run Tests
 
 ```sh
+# Backend (Go)
 go test ./...
 go vet ./...
 
+# Frontend (React / TypeScript)
 cd frontend
 npm test
 npm run build
 ```
 
-The Go tests live in `tests/`; the React tests live in `frontend/tests/`.
+*(Go tests live in `tests/`; React tests in `frontend/tests/`.)*
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
-
-MIT is the right choice for this project: it allows personal, commercial and organizational use, modification and redistribution, while keeping the rules simple. AGPL would add a network-use source-disclosure obligation; that is only worth it if you specifically want that. This project uses MIT.
-
-Copyright © 2026 Nexus633.
+Licensed under the [MIT License](LICENSE).  
+Copyright © 2026 Nexus633

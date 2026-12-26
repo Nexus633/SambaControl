@@ -59,4 +59,31 @@ describe('Samba-Freigaben', () => {
     expect(await screen.findByText(/testparm failed/)).toBeTruthy();
     expect(within(screen.getByRole('region', { name: /Freigaben/ })).getByRole('button', { name: 'Aktualisieren' })).toBeTruthy();
   });
+
+  it('deletes a share after confirmation and refreshes the list', async () => {
+    const backend = installBackend();
+    backend.ConnectServer.mockResolvedValue({ connected: true, requiresTrust: false });
+    backend.ListShares.mockResolvedValueOnce([
+      { name: 'public', path: '/srv/samba/public', comment: 'Shared files', readOnly: false, validUsers: 'samba-test', special: false, available: true },
+    ]);
+    backend.ListShares.mockResolvedValueOnce([]);
+    render(<App />);
+    await waitFor(() => expect(screen.getByRole('button', { name: /^NAS Zuhause/ })).toBeTruthy());
+
+    fireEvent.click(screen.getByRole('button', { name: 'SSH verbinden' }));
+    fireEvent.change(screen.getByLabelText('SSH-Passwort'), { target: { value: 'ephemeral-secret' } });
+    fireEvent.click(screen.getByRole('button', { name: 'SSH-Verbindung starten' }));
+    await within(screen.getByRole('banner')).findByText('Verbunden');
+
+    expect(await screen.findByText('/srv/samba/public')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Löschen' }));
+
+    const dialog = await screen.findByRole('alertdialog');
+    expect(within(dialog).getByText(/Freigabe public/)).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Löschen' }));
+
+    await waitFor(() => expect(backend.DeleteSambaShare).toHaveBeenCalledWith('srv-1', 'public'));
+    await waitFor(() => expect(screen.queryByText('/srv/samba/public')).toBeNull());
+    expect(backend.ListShares).toHaveBeenCalledTimes(2);
+  });
 });

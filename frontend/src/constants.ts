@@ -1,0 +1,1 @@
+export const REPOSITORY_URL = 'https://github.com/Nexus633/SambaControl';

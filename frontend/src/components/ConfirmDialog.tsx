@@ -7,6 +7,7 @@ type Props = {
   confirmLabel: string;
   busy: boolean;
   destructive?: boolean;
+  error?: string;
   onCancel: () => void;
   onConfirm: () => void;
 };
@@ -17,6 +18,7 @@ export default function ConfirmDialog({
   confirmLabel,
   busy,
   destructive = true,
+  error,
   onCancel,
   onConfirm,
 }: Props) {
@@ -48,6 +50,7 @@ export default function ConfirmDialog({
         <span className="section-label">{t('app.securityQuestion')}</span>
         <h2 id={titleId}>{title}</h2>
         <p id={descriptionId}>{message}</p>
+        {error && <p className="form-error" role="alert">{error}</p>}
         <div className="confirm-actions">
           <button className="secondary-button" type="button" autoFocus disabled={busy} onClick={onCancel}>
             {t('app.cancel')}

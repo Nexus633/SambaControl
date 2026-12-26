@@ -50,6 +50,10 @@ export function DeleteSambaGroup(arg1, arg2) {
   return window['go']['main']['App']['DeleteSambaGroup'](arg1, arg2);
 }
 
+export function DeleteSambaShare(arg1, arg2) {
+  return window['go']['main']['App']['DeleteSambaShare'](arg1, arg2);
+}
+
 export function DeleteSambaUser(arg1, arg2) {
   return window['go']['main']['App']['DeleteSambaUser'](arg1, arg2);
 }
