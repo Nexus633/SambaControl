@@ -76,8 +76,8 @@ describe('Samba-Freigaben', () => {
       { name: 'archive', path: '/srv/archive', comment: 'Long term files', readOnly: true, validUsers: '', special: false, available: true },
     ]);
     backend.ListNetworkDriveMappings
-      .mockResolvedValueOnce([{ drive: 'Z:', remotePath: String.fromCharCode(92, 92) + '192.168.1.20' + String.fromCharCode(92) + 'public', status: 'OK' }])
-      .mockResolvedValue([]);
+      .mockResolvedValueOnce([{ Drive: 'Z:', RemotePath: String.fromCharCode(92, 92) + '192.168.1.20' + String.fromCharCode(92) + 'public', Status: 'OK' }])
+            .mockResolvedValue([]);
     render(<App />);
     await waitFor(() => expect(screen.getByRole('button', { name: /^NAS Zuhause/ })).toBeTruthy());
 

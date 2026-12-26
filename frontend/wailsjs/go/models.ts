@@ -134,9 +134,9 @@ export namespace hostprobe {
 export namespace networkdrive {
 	
 	export class Mapping {
-	    Drive: string;
-	    RemotePath: string;
-	    Status: string;
+	    drive: string;
+	    remotePath: string;
+	    status: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new Mapping(source);
@@ -144,9 +144,9 @@ export namespace networkdrive {
 	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
-	        this.Drive = source["Drive"];
-	        this.RemotePath = source["RemotePath"];
-	        this.Status = source["Status"];
+	        this.drive = source["drive"];
+	        this.remotePath = source["remotePath"];
+	        this.status = source["status"];
 	    }
 	}
 

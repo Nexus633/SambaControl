@@ -23,8 +23,8 @@ function accessLabel(share: Share, t: (key: string) => string) {
   return share.readOnly ? t('app.shareReadOnlyShort') : t('app.shareReadWrite');
 }
 
-function normalizedRemote(value: string) {
-  return value.replace(/\/+$/, '').toUpperCase();
+function normalizedRemote(value: string | undefined) {
+  return (value ?? '').replace(/\\+$/, '').toUpperCase();
 }
 
 export default function SharesPanel({ profileID, host, shares, loading, error, showSpecialShares, onRefresh, onCreateShare, onEdit, onDelete }: Props) {

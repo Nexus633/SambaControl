@@ -84,6 +84,15 @@ export type NetworkDriveMapping = {
   status: string;
 };
 
+type RawNetworkDriveMapping = {
+  drive?: string;
+  remotePath?: string;
+  status?: string;
+  Drive?: string;
+  RemotePath?: string;
+  Status?: string;
+};
+
 export type DirectoryAccessIssue = {
   principal: string;
   reason: string;
@@ -294,8 +303,17 @@ export function addNetworkDrive(profileID: string, shareName: string, driveLette
   return getWailsApp().AddNetworkDrive(profileID, shareName, driveLetter, username, password, savePassword);
 }
 
-export function listNetworkDriveMappings() {
-  return getWailsApp().ListNetworkDriveMappings();
+export function listNetworkDriveMappings(): Promise<NetworkDriveMapping[]> {
+  return getWailsApp().ListNetworkDriveMappings().then((mappings) =>
+    mappings.map((mapping) => {
+      const raw = mapping as RawNetworkDriveMapping;
+      return {
+        drive: raw.drive ?? raw.Drive ?? '',
+        remotePath: raw.remotePath ?? raw.RemotePath ?? '',
+        status: raw.status ?? raw.Status ?? '',
+      };
+    }),
+  );
 }
 
 export function removeNetworkDrive(drive: string) {

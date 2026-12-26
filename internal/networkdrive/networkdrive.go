@@ -133,9 +133,9 @@ func (e *MappingListError) Error() string {
 }
 
 type Mapping struct {
-	Drive      string
-	RemotePath string
-	Status     string
+	Drive      string `json:"drive"`
+	RemotePath string `json:"remotePath"`
+	Status     string `json:"status"`
 }
 
 type Call struct {
