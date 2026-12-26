@@ -1,5 +1,12 @@
-import { useId, useState, type FormEvent } from 'react';
-import { addNetworkDrive, type Share } from '../sshApi';
+import { useEffect, useId, useState, type FormEvent } from 'react';
+import {
+  addNetworkDrive,
+  listSambaGroups,
+  listSambaUsers,
+  type Group,
+  type Share,
+  type SambaUser,
+} from '../sshApi';
 import { useLanguage } from '../i18n';
 
 type Props = {
@@ -10,6 +17,21 @@ type Props = {
   onClose: () => void;
   onMapped: () => void;
 };
+
+function allowedUsersFor(users: SambaUser[], groups: Group[], validUsers: string): SambaUser[] {
+  if (!validUsers.trim()) return users;
+  const knownUsers = new Set(users.map((user) => user.name));
+  const allowed = new Set<string>();
+  for (const entry of validUsers.trim().split(/\s+/).filter(Boolean)) {
+    if (entry.startsWith('@') || entry.startsWith('%')) {
+      const group = groups.find((candidate) => candidate.name === entry.slice(1));
+      if (group) for (const member of group.members) allowed.add(member);
+    } else if (knownUsers.has(entry)) {
+      allowed.add(entry);
+    }
+  }
+  return users.filter((user) => allowed.has(user.name));
+}
 
 export default function NetworkDriveDialog({ profileID, shares, driveLetters, initialShareName = '', onClose, onMapped }: Props) {
   const { t } = useLanguage();
@@ -23,7 +45,36 @@ export default function NetworkDriveDialog({ profileID, shares, driveLetters, in
   const [savePassword, setSavePassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [users, setUsers] = useState<SambaUser[]>([]);
+  const [groups, setGroups] = useState<Group[]>([]);
+  const [peersLoading, setPeersLoading] = useState(true);
+  const [peersError, setPeersError] = useState('');
   const emptyError = shareOptions.length === 0 ? t('app.networkDriveNoShares') : driveLetters.length === 0 ? t('app.networkDriveNoDrives') : '';
+
+  useEffect(() => {
+    let active = true;
+    setPeersLoading(true);
+    setPeersError('');
+    Promise.all([listSambaUsers(profileID), listSambaGroups(profileID)])
+      .then(([nextUsers, nextGroups]) => {
+        if (active) {
+          setUsers(nextUsers);
+          setGroups(nextGroups);
+        }
+      })
+      .catch(() => {
+        if (active) setPeersError(t('app.networkDriveUsersError'));
+      })
+      .finally(() => {
+        if (active) setPeersLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [profileID, t]);
+
+  const activeShare = shares.find((share) => share.name === shareName);
+  const allowedUsers = allowedUsersFor(users, groups, activeShare?.validUsers ?? '');
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -88,13 +139,32 @@ export default function NetworkDriveDialog({ profileID, shares, driveLetters, in
           </label>
           <label className="form-field">
             <span>{t('app.networkDriveUser')}</span>
-            <input
-              value={username}
-              autoComplete="off"
-              disabled={submitting}
-              onChange={(event) => setUsername(event.target.value)}
-            />
+            {peersLoading ? (
+              <select value={username} disabled>
+                <option value="">{t('app.loading')}</option>
+              </select>
+            ) : peersError ? (
+              <input
+                value={username}
+                autoComplete="off"
+                disabled={submitting}
+                onChange={(event) => setUsername(event.target.value)}
+              />
+            ) : (
+              <select value={username} disabled={submitting} onChange={(event) => setUsername(event.target.value)}>
+                <option value="">{t('app.networkDriveSelectUser')}</option>
+                {allowedUsers.map((user) => (
+                  <option key={user.name} value={user.name}>
+                    {user.name}
+                  </option>
+                ))}
+              </select>
+            )}
           </label>
+          {peersError && <p className="form-error" role="alert">{peersError}</p>}
+          {!peersLoading && !peersError && allowedUsers.length === 0 && (
+            <p className="form-error" role="alert">{t('app.networkDriveNoAllowedUsers')}</p>
+          )}
           <label className="form-field">
             <span>{t('app.networkDrivePassword')}</span>
             <input

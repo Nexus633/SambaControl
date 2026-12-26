@@ -276,6 +276,11 @@ func (a *App) logNetworkDriveError(message string, err error) {
 		a.logs.Error(message, detailed.Detail)
 		return
 	}
+	var commandError *networkdrive.CommandError
+	if errors.As(err, &commandError) {
+		a.logs.Error(message, commandError.Detail)
+		return
+	}
 	a.logs.Error(message, err.Error())
 }
 
@@ -307,7 +312,11 @@ func (a *App) AddNetworkDrive(profileID, shareName, driveLetter, username, passw
 		return fmt.Errorf("Ungültiger Freigabename")
 	}
 	unc := `\\` + profile.Host + `\` + shareName
-	return a.network.MapDrive(driveLetter, unc, username, password, savePassword)
+	if err := a.network.MapDrive(driveLetter, unc, username, password, savePassword); err != nil {
+		a.logNetworkDriveError("Netzlaufwerk konnte nicht verbunden werden", err)
+		return err
+	}
+	return nil
 }
 
 func (a *App) profile(profileID string) (serverprofile.Profile, error) {

@@ -1,6 +1,7 @@
 package networkdrive
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -221,6 +222,34 @@ func TestWindowsDriverPersistentNoWithoutSaveCred(t *testing.T) {
 		if arg == "/savecred" {
 			t.Error("net args contain /savecred with inline credentials")
 		}
+	}
+}
+
+func TestDescribeNetConnectErrorMapsKnownCodes(t *testing.T) {
+	tests := []struct {
+		code string
+		want string
+	}{
+		{"1272", "Sicherheitsrichtlinien"},
+		{"1326", "Benutzername oder Passwort"},
+		{"1219", "bereits eine andere Verbindung"},
+		{"53", "nicht erreichbar"},
+		{"67", "existiert nicht"},
+		{"32", "gerade verwendet"},
+	}
+	for _, test := range tests {
+		message := fmt.Sprintf("Systemfehler %s aufgetreten. Unsichtbare Quelltexteingabe.", test.code)
+		result := describeNetConnectError("Z:", message)
+		if !strings.Contains(result, test.want) {
+			t.Errorf("code %s: error = %q, want %q", test.code, result, test.want)
+		}
+	}
+}
+
+func TestDecodeCommandOutputDecodesWindows1252(t *testing.T) {
+	got := decodeCommandOutput([]byte("Gr\xf6\xdfe"))
+	if got != "Größe" {
+		t.Errorf("decodeCommandOutput() = %q, want Größe", got)
 	}
 }
 

@@ -2,10 +2,15 @@
 package networkdrive
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"os/exec"
+	"regexp"
 	"strings"
+	"unicode/utf8"
+
+	"golang.org/x/text/encoding/charmap"
 )
 
 // Driver abstracts the local Windows commands so tests can inject a fake.
@@ -132,6 +137,55 @@ func (e *MappingListError) Error() string {
 	return e.Message
 }
 
+type CommandError struct {
+	Message string
+	Detail  string
+}
+
+func (e *CommandError) Error() string {
+	return e.Message
+}
+
+var netErrorPattern = regexp.MustCompile(`(?i)(?:system(?:fehler|error)\s+)?(\d{2,5})\b`)
+
+func describeNetConnectError(drive, message string) string {
+	code := ""
+	if match := netErrorPattern.FindStringSubmatch(message); len(match) > 1 {
+		code = match[1]
+	}
+	switch code {
+	case "1272":
+		return fmt.Sprintf("Netzlaufwerk %s konnte nicht verbunden werden. Der Zugriff wurde durch Sicherheitsrichtlinien blockiert (Fehler 1272). Prüfe Benutzername, Passwort, Freigabeberechtigungen und die SMB-Einstellungen des Servers.", drive)
+	case "1326":
+		return fmt.Sprintf("Netzlaufwerk %s konnte nicht verbunden werden. Benutzername oder Passwort sind falsch (Fehler 1326).", drive)
+	case "1219":
+		return fmt.Sprintf("Netzlaufwerk %s konnte nicht verbunden werden. Es ist bereits eine andere Verbindung mit denselben Ressourcen aktiv (Fehler 1219).", drive)
+	case "53":
+		return fmt.Sprintf("Netzlaufwerk %s konnte nicht verbunden werden. Der Server oder der Freigabepfad ist nicht erreichbar (Fehler 53).", drive)
+	case "67":
+		return fmt.Sprintf("Netzlaufwerk %s konnte nicht verbunden werden. Die Freigabe existiert nicht (Fehler 67).", drive)
+	case "32":
+		return fmt.Sprintf("Netzlaufwerk %s konnte nicht verbunden werden. Die Einheit wird gerade verwendet (Fehler 32).", drive)
+	default:
+		return fmt.Sprintf("Netzlaufwerk %s konnte nicht verbunden werden. Prüfe Benutzername, Passwort und Freigabepfad.", drive)
+	}
+}
+
+// decodeCommandOutput handles native command output in the Windows console
+// code pages when the bytes are not valid UTF-8. The raw output stays in the
+// error detail for the log; the UI only receives a short message.
+func decodeCommandOutput(output []byte) string {
+	trimmed := bytes.TrimSpace(output)
+	if len(trimmed) == 0 {
+		return ""
+	}
+	if utf8.Valid(trimmed) {
+		return string(trimmed)
+	}
+	decoded, _ := charmap.Windows1252.NewDecoder().String(string(trimmed))
+	return decoded
+}
+
 type Mapping struct {
 	Drive      string `json:"drive"`
 	RemotePath string `json:"remotePath"`
@@ -232,11 +286,14 @@ func (windowsDriver) RemoveDrive(drive string) error {
 	hideCommandWindow(command)
 	output, err := command.CombinedOutput()
 	if err != nil {
-		message := strings.TrimSpace(string(output))
+		message := decodeCommandOutput(output)
 		if message == "" {
 			message = err.Error()
 		}
-		return fmt.Errorf("Netzlaufwerk %s konnte nicht getrennt werden: %s", drive, message)
+		return &CommandError{
+			Message: fmt.Sprintf("Netzlaufwerk %s konnte nicht getrennt werden. Prüfe, ob Dateien geöffnet sind oder eine Suche auf %s läuft.", drive, drive),
+			Detail:  message,
+		}
 	}
 	return nil
 }
@@ -258,11 +315,14 @@ func (windowsDriver) MapDrive(drive, unc, username, password string, savePasswor
 	hideCommandWindow(command)
 	output, err := command.CombinedOutput()
 	if err != nil {
-		message := strings.TrimSpace(string(output))
+		message := decodeCommandOutput(output)
 		if message == "" {
 			message = err.Error()
 		}
-		return fmt.Errorf("Netzlaufwerk konnte nicht verbunden werden: %s", redact(message, password))
+		return &CommandError{
+			Message: describeNetConnectError(drive, message),
+			Detail:  redact(message, password),
+		}
 	}
 	return nil
 }
