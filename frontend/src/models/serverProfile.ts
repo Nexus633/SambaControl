@@ -7,17 +7,10 @@ export type ServerProfile = {
   keyPath?: string;
 };
 
-export type Preset = {
-  id: string;
-  name: string;
-  description: string;
-  logLines?: number;
-};
-
 export type ServerSettings = {
   profileId: string;
   logLines: number;
-  presets: Preset[];
+  backupRetentionDays: number;
   updatedAt: string;
 };
 
@@ -38,6 +31,7 @@ export type SambaLogResult = {
 export type SSHProfile = Omit<ServerProfile, 'id'>;
 
 export const SERVER_PROFILES_STORAGE_KEY = 'samba-client.server-profiles';
+export const SHOW_SPECIAL_SHARES_STORAGE_KEY = 'samba-client.show-special-shares';
 
 function isServerProfile(value: unknown): value is ServerProfile {
   if (typeof value !== 'object' || value === null) return false;

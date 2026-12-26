@@ -179,6 +179,32 @@ describe('server profile workspace', () => {
     });
   });
 
+  it('asks for a key passphrase in the manual dialog and reconnects', async () => {
+    const backend = installBackend();
+    backend.ConnectServer
+      .mockResolvedValueOnce({ connected: false, requiresTrust: false, requiresPassphrase: true })
+      .mockResolvedValueOnce({ connected: true, requiresTrust: false });
+    await renderWithProfile();
+
+    fireEvent.click(screen.getByRole('button', { name: 'SSH verbinden' }));
+    fireEvent.change(screen.getByLabelText('Authentifizierung'), { target: { value: 'private-key' } });
+    fireEvent.change(screen.getByLabelText('Pfad zum privaten Schlüssel'), { target: { value: 'C:\\Users\\Andre\\.ssh\\id_ed25519' } });
+    fireEvent.change(screen.getByLabelText('Schlüssel-Passphrase'), { target: { value: 'key-passphrase' } });
+    fireEvent.click(screen.getByRole('button', { name: 'SSH-Verbindung starten' }));
+    expect(await screen.findByText('Passphrase erforderlich')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'SSH-Verbindung starten' }));
+    await waitFor(() => expect(backend.ConnectServer).toHaveBeenCalledTimes(2));
+    expect(backend.ConnectServer).toHaveBeenLastCalledWith('srv-1', {
+      name: 'NAS Zuhause', host: '192.168.1.20', port: 22, username: 'samba-admin',
+    }, {
+      method: 'private-key',
+      privateKeyPath: 'C:\\Users\\Andre\\.ssh\\id_ed25519',
+      privateKeyPassphrase: 'key-passphrase',
+    });
+    await within(screen.getByRole('banner')).findByText('Verbunden');
+  });
+
   it('runs the read-only host preflight after connecting and displays detected facts', async () => {
     const backend = installBackend();
     backend.ConnectServer.mockResolvedValue({ connected: true, requiresTrust: false });
@@ -356,6 +382,29 @@ describe('server profile workspace', () => {
     expect(await screen.findByText('Samba-Benutzer "alice" angelegt.')).toBeTruthy();
   });
 
+  it('toggles special shares from app settings', async () => {
+    const backend = installBackend();
+    backend.ConnectServer.mockResolvedValue({ connected: true, requiresTrust: false });
+    backend.ListShares.mockResolvedValue([
+      { name: 'public', path: '/srv/samba/public', comment: 'Shared files', readOnly: false, validUsers: 'samba-test', special: false, available: true },
+      { name: 'homes', path: '/home', comment: 'Home Directories', readOnly: false, validUsers: '%users', special: true, available: true },
+    ]);
+    await renderWithProfile();
+
+    fireEvent.click(screen.getByRole('button', { name: 'SSH verbinden' }));
+    fireEvent.change(screen.getByLabelText('SSH-Passwort'), { target: { value: 'ephemeral-secret' } });
+    fireEvent.click(screen.getByRole('button', { name: 'SSH-Verbindung starten' }));
+    await within(screen.getByRole('banner')).findByText('Verbunden');
+    expect(screen.queryByText('/home')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: /App-Einstellungen/ }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Sonderfreigaben anzeigen' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Zurück' }));
+
+    expect(await screen.findByText('/home')).toBeTruthy();
+    expect(screen.getByText('Sonderfreigabe')).toBeTruthy();
+  });
+
   it('leaves app settings when a server is selected and returns with the back button', async () => {
     const backend = installBackend();
     await renderWithProfile();
@@ -422,7 +471,7 @@ describe('server profile workspace', () => {
     const file = new File(
       [JSON.stringify({
         profiles: [{ id: 'srv-2', name: 'Backup-Server', host: '10.0.0.5', port: 2222, username: 'admin' }],
-        serverSettings: [{ profileId: 'srv-2', logLines: 500, presets: [], updatedAt: '2026-12-25T00:00:00Z' }],
+        serverSettings: [{ profileId: 'srv-2', logLines: 500, backupRetentionDays: 30, updatedAt: '2026-12-25T00:00:00Z' }],
       })],
       'backup.json',
       { type: 'application/json' },
@@ -827,13 +876,59 @@ describe('server profile workspace', () => {
     }, { method: 'private-key', privateKeyPath: 'C:\\Users\\Andre\\.ssh\\id_ed25519' });
   });
 
-  it('saves one toast and supports applying, editing and deleting presets', async () => {
+  it('shows a stop action for connected servers and disconnects', async () => {
     const backend = installBackend();
     backend.ConnectServer.mockResolvedValue({ connected: true, requiresTrust: false });
+    backend.DisconnectServer.mockResolvedValue(undefined);
+    await renderWithProfile();
+
+    fireEvent.click(screen.getByRole('button', { name: 'SSH verbinden' }));
+    fireEvent.change(screen.getByLabelText('SSH-Passwort'), { target: { value: 'ephemeral-secret' } });
+    fireEvent.click(screen.getByRole('button', { name: 'SSH-Verbindung starten' }));
+    await within(screen.getByRole('banner')).findByText('Verbunden');
+
+    const stop = await screen.findByRole('button', { name: 'Verbindung zu NAS Zuhause trennen' });
+    fireEvent.click(stop);
+    const confirm = screen.getByRole('alertdialog');
+    expect(within(confirm).getByRole('button', { name: 'Verbindung trennen' })).toBeTruthy();
+    fireEvent.click(within(confirm).getByRole('button', { name: 'Verbindung trennen' }));
+    await waitFor(() => expect(backend.DisconnectServer).toHaveBeenCalledWith('srv-1'));
+    await within(screen.getByRole('banner')).findByText('Nicht verbunden');
+  });
+
+  it('asks for a key passphrase when quick connect requires it', async () => {
+    const backend = installBackend();
+    backend.ListServerProfiles.mockResolvedValue([{ ...savedProfile, keyPath: 'C:\\Users\\Andre\\.ssh\\id_ed25519' }]);
+    backend.ConnectServer
+      .mockResolvedValueOnce({ connected: false, requiresTrust: false, requiresPassphrase: true })
+      .mockResolvedValueOnce({ connected: true, requiresTrust: false });
+
+    await renderWithProfile();
+    fireEvent.click(await screen.findByRole('button', { name: 'Schnellverbindung' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Passphrase erforderlich' });
+    fireEvent.change(within(dialog).getByLabelText('Passphrase'), { target: { value: 'key-passphrase' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Verbinden' }));
+
+    await waitFor(() => expect(backend.ConnectServer).toHaveBeenCalledTimes(2));
+    expect(backend.ConnectServer).toHaveBeenLastCalledWith('srv-1', {
+      name: 'NAS Zuhause', host: '192.168.1.20', port: 22, username: 'samba-admin',
+    }, {
+      method: 'private-key',
+      privateKeyPath: 'C:\\Users\\Andre\\.ssh\\id_ed25519',
+      privateKeyPassphrase: 'key-passphrase',
+    });
+    await within(screen.getByRole('banner')).findByText('Verbunden');
+  });
+
+  it('edits structured samba settings and saves the generated config', async () => {
+    const backend = installBackend();
+    backend.ConnectServer.mockResolvedValue({ connected: true, requiresTrust: false });
+    backend.GetSambaLogs.mockResolvedValue({ source: 'systemd-journald', entries: ['smbd: test log'], truncated: false });
+    backend.GetSambaConfig.mockResolvedValue('[global]\n   workgroup = OLD\n   dns proxy = no\n\n[public]\n   path = /srv/public\n');
     let currentSettings = {
       profileId: 'srv-1',
       logLines: 200,
-      presets: [] as Array<{ id: string; name: string; description: string; logLines?: number }>,
+      backupRetentionDays: 30,
       updatedAt: '2026-12-26T00:00:00Z',
     };
     backend.GetServerSettings.mockImplementation(async () => ({ ...currentSettings }));
@@ -848,35 +943,121 @@ describe('server profile workspace', () => {
     fireEvent.click(screen.getByRole('button', { name: 'SSH-Verbindung starten' }));
     await within(screen.getByRole('banner')).findByText('Verbunden');
     selectView('Server-Einstellungen');
-    await screen.findByText('Noch keine Presets');
 
-    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Read-only' } });
-    fireEvent.change(screen.getByLabelText('Beschreibung'), { target: { value: 'Test' } });
-    fireEvent.change(screen.getAllByLabelText('Log-Zeilen')[1], { target: { value: '500' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Preset speichern' }));
+    const workgroup = await screen.findByLabelText('Workgroup');
+    await waitFor(() => expect((workgroup as HTMLInputElement).value).toBe('OLD'));
+    fireEvent.change(workgroup, { target: { value: 'NEW' } });
+    fireEvent.click(screen.getByRole('checkbox', { name: 'DNS-Proxy' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Konfiguration sichern' }));
+    await waitFor(() => {
+      const content = String(backend.SaveSambaConfig.mock.calls.at(-1)?.[1] ?? '');
+      expect(content).toContain('workgroup = NEW');
+      expect(content).toContain('dns proxy = yes');
+      expect(content).toContain('[public]');
+      expect(content).toContain('path = /srv/public');
+      expect(content.match(/workgroup =/g)).toHaveLength(1);
+    });
 
-    await waitFor(() => expect(backend.SaveServerSettings).toHaveBeenCalledWith('srv-1', expect.objectContaining({
+    const retention = await screen.findByLabelText('Aufbewahrung');
+    fireEvent.change(retention, { target: { value: '60' } });
+    await waitFor(() => expect(backend.SaveServerSettings).toHaveBeenLastCalledWith('srv-1', expect.objectContaining({ backupRetentionDays: 60 })));
+    expect(await screen.findByText(/Backups werden nach 60 Tagen automatisch gelöscht/)).toBeTruthy();
+  });
+
+  it('switches between configuration and logs tabs', async () => {
+    const backend = installBackend();
+    backend.ConnectServer.mockResolvedValue({ connected: true, requiresTrust: false });
+    backend.GetSambaLogs.mockResolvedValue({ source: 'systemd-journald', entries: ['smbd: test log'], truncated: false });
+    backend.GetSambaConfig.mockResolvedValue('[global]\n   workgroup = OLD\n');
+
+    await renderWithProfile();
+    fireEvent.click(screen.getByRole('button', { name: 'SSH verbinden' }));
+    fireEvent.change(screen.getByLabelText('SSH-Passwort'), { target: { value: 'ephemeral-secret' } });
+    fireEvent.click(screen.getByRole('button', { name: 'SSH-Verbindung starten' }));
+    await within(screen.getByRole('banner')).findByText('Verbunden');
+    selectView('Server-Einstellungen');
+
+    expect(await screen.findByLabelText('Workgroup')).toBeTruthy();
+    fireEvent.click(screen.getByRole('tab', { name: 'Logs' }));
+    expect(screen.getByRole('tabpanel', { name: 'Logs' }).textContent).toContain('smbd: test log');
+    fireEvent.click(screen.getByRole('tab', { name: 'Konfiguration' }));
+    const configPanel = screen.getByRole('tabpanel', { name: 'Konfiguration' });
+    expect(configPanel.textContent).not.toContain('smbd: test log');
+    expect(within(configPanel).getByLabelText('Workgroup')).toBeTruthy();
+  });
+
+  it('shows protocol placeholders and helper text for hosts and guest access', async () => {
+    const backend = installBackend();
+    backend.ConnectServer.mockResolvedValue({ connected: true, requiresTrust: false });
+    backend.GetSambaLogs.mockResolvedValue({ source: 'systemd-journald', entries: [], truncated: false });
+    backend.GetSambaConfig.mockResolvedValue('[global]\n   workgroup = OLD\n');
+
+    await renderWithProfile();
+    fireEvent.click(screen.getByRole('button', { name: 'SSH verbinden' }));
+    fireEvent.change(screen.getByLabelText('SSH-Passwort'), { target: { value: 'ephemeral-secret' } });
+    fireEvent.click(screen.getByRole('button', { name: 'SSH-Verbindung starten' }));
+    await within(screen.getByRole('banner')).findByText('Verbunden');
+    selectView('Server-Einstellungen');
+
+    const protocol = await screen.findByRole('combobox', { name: 'Minimales SMB-Protokoll' });
+    const options = within(protocol).getAllByRole('option').map((option) => option.textContent?.trim() ?? '');
+    expect(options.some((option) => option === '')).toBe(false);
+    expect(options).toContain('Serverstandard');
+
+    const deny = screen.getByLabelText('Verbotene Clients') as HTMLInputElement;
+    expect(deny.placeholder).toBe('10.0.0.5');
+    fireEvent.click(screen.getByRole('button', { name: /Verbotene Clients:/ }));
+    expect(await screen.findByText(/ungültige Anmeldungen werden hier nicht bewertet/)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: /Gastzugriff bei ungültiger Anmeldung:/ }));
+    expect(await screen.findByText(/Standard ist Bad User/)).toBeTruthy();
+
+    const logFile = screen.getByLabelText('Logdatei') as HTMLInputElement;
+    expect(logFile.placeholder).toBe('/var/log/samba/log.%m');
+    fireEvent.click(screen.getByRole('button', { name: /Logdatei:/ }));
+    expect(await screen.findByText(/Standard: \/var\/log\/samba\/log\.%m/)).toBeTruthy();
+
+    const panic = screen.getByLabelText('Panic-Aktion') as HTMLInputElement;
+    expect(panic.placeholder).toBe('/usr/sbin/smbpanic %d');
+    fireEvent.click(screen.getByRole('button', { name: /Panic-Aktion:/ }));
+    expect(await screen.findByText(/%d = Domain\/Arbeitsgruppe/)).toBeTruthy();
+  });
+
+  it('saves the main smb.conf and log line setting', async () => {
+    const backend = installBackend();
+    backend.ConnectServer.mockResolvedValue({ connected: true, requiresTrust: false });
+    backend.GetSambaLogs.mockResolvedValue({ source: 'systemd-journald', entries: ['smbd: test log'], truncated: false });
+    backend.GetSambaConfig.mockResolvedValue('[global]\n   workgroup = WORKGROUP\n');
+    let currentSettings = {
+      profileId: 'srv-1',
       logLines: 200,
-      presets: [expect.objectContaining({ name: 'Read-only', logLines: 500 })],
-    })));
-    expect(await screen.findByText('Preset gespeichert.')).toBeTruthy();
-    expect(screen.getAllByText('Preset gespeichert.')).toHaveLength(1);
+      backupRetentionDays: 30,
+      updatedAt: '2026-12-26T00:00:00Z',
+    };
+    backend.GetServerSettings.mockImplementation(async () => ({ ...currentSettings }));
+    backend.SaveServerSettings.mockImplementation(async (_profileID, next) => {
+      currentSettings = { ...next, profileId: 'srv-1' };
+      return currentSettings;
+    });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Anwenden' }));
+    await renderWithProfile();
+    fireEvent.click(screen.getByRole('button', { name: 'SSH verbinden' }));
+    fireEvent.change(screen.getByLabelText('SSH-Passwort'), { target: { value: 'ephemeral-secret' } });
+    fireEvent.click(screen.getByRole('button', { name: 'SSH-Verbindung starten' }));
+    await within(screen.getByRole('banner')).findByText('Verbunden');
+    selectView('Server-Einstellungen');
+
+    fireEvent.click(await screen.findByRole('tab', { name: 'Texteditor (roh)' }));
+    const textarea = await screen.findByLabelText('00-global.conf (globale Einstellungen)');
+    expect((textarea as HTMLTextAreaElement).value).toBe('[global]\n   workgroup = WORKGROUP\n');
+    fireEvent.change(textarea, { target: { value: '[global]\n   workgroup = NEWGROUP\n' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Konfiguration sichern' }));
+    await waitFor(() => expect(backend.SaveSambaConfig).toHaveBeenCalledWith('srv-1', '[global]\n   workgroup = NEWGROUP\n'));
+    expect(await screen.findByText('Samba-Konfiguration gespeichert.')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Logs' }));
+    fireEvent.change(screen.getByLabelText('Log-Zeilen'), { target: { value: '500' } });
     await waitFor(() => expect(backend.SaveServerSettings).toHaveBeenLastCalledWith('srv-1', expect.objectContaining({ logLines: 500 })));
-    expect(await screen.findByText('Preset „Read-only“ angewendet.')).toBeTruthy();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Preset „Read-only“ bearbeiten' }));
-    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Read-only v2' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Preset aktualisieren' }));
-    await waitFor(() => expect(backend.SaveServerSettings).toHaveBeenLastCalledWith('srv-1', expect.objectContaining({
-      presets: [expect.objectContaining({ name: 'Read-only v2', logLines: 500 })],
-    })));
-
-    fireEvent.click(screen.getByRole('button', { name: 'Preset „Read-only v2“ löschen' }));
-    const confirm = screen.getByRole('alertdialog');
-    fireEvent.click(within(confirm).getByRole('button', { name: 'Preset löschen' }));
-    await waitFor(() => expect(backend.SaveServerSettings).toHaveBeenLastCalledWith('srv-1', expect.objectContaining({ presets: [] })));
-    expect(await screen.findByText('Noch keine Presets')).toBeTruthy();
+    expect(await screen.findByText('Server-Einstellungen gespeichert.')).toBeTruthy();
   });
 });

@@ -33,6 +33,7 @@ export default function SSHConnectionDialog({ profile, onClose, onConnected, onP
   const [savePassword, setSavePassword] = useState(false);
   const [hasSavedPassword, setHasSavedPassword] = useState(false);
   const passwordRef = useRef<HTMLInputElement>(null);
+  const passphraseRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     passwordRef.current?.focus();
@@ -77,6 +78,11 @@ export default function SSHConnectionDialog({ profile, onClose, onConnected, onP
         throw new Error(t('app.hostKeyUnknown'));
       }
       setPendingHostKey({ fingerprint: result.fingerprint, publicKey: result.publicKey });
+      return;
+    }
+    if (result.requiresPassphrase) {
+      setConnectionError(t('app.passphraseRequired'));
+      requestAnimationFrame(() => passphraseRef.current?.focus());
       return;
     }
     if (!result.connected) throw new Error(t('app.connectionError'));
@@ -204,7 +210,7 @@ export default function SSHConnectionDialog({ profile, onClose, onConnected, onP
                 </label>
                 <label className="form-field">
                   <span>{t('app.keyPassphrase')}</span>
-                  <input type="password" autoComplete="off" value={privateKeyPassphrase} onChange={(event) => setPrivateKeyPassphrase(event.target.value)} />
+                  <input ref={passphraseRef} type="password" autoComplete="off" value={privateKeyPassphrase} onChange={(event) => setPrivateKeyPassphrase(event.target.value)} />
                 </label>
               </>
             )}

@@ -131,6 +131,29 @@ export namespace hostprobe {
 
 }
 
+export namespace sambaconnections {
+	
+	export class Connection {
+	    username: string;
+	    remote_machine: string;
+	    hostname: string;
+	    connect_time?: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new Connection(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.username = source["username"];
+	        this.remote_machine = source["remote_machine"];
+	        this.hostname = source["hostname"];
+	        this.connect_time = source["connect_time"];
+	    }
+	}
+
+}
+
 export namespace sambagroups {
 	
 	export class Group {
@@ -280,28 +303,10 @@ export namespace serverprofile {
 
 export namespace serversettings {
 	
-	export class Preset {
-	    id: string;
-	    name: string;
-	    description: string;
-	    logLines?: number;
-	
-	    static createFrom(source: any = {}) {
-	        return new Preset(source);
-	    }
-	
-	    constructor(source: any = {}) {
-	        if ('string' === typeof source) source = JSON.parse(source);
-	        this.id = source["id"];
-	        this.name = source["name"];
-	        this.description = source["description"];
-	        this.logLines = source["logLines"];
-	    }
-	}
 	export class Settings {
 	    profileId: string;
 	    logLines: number;
-	    presets: Preset[];
+	    backupRetentionDays: number;
 	    // Go type: time
 	    updatedAt: any;
 	
@@ -313,7 +318,7 @@ export namespace serversettings {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.profileId = source["profileId"];
 	        this.logLines = source["logLines"];
-	        this.presets = this.convertValues(source["presets"], Preset);
+	        this.backupRetentionDays = source["backupRetentionDays"];
 	        this.updatedAt = this.convertValues(source["updatedAt"], null);
 	    }
 	
@@ -361,6 +366,7 @@ export namespace sshclient {
 	export class ConnectResult {
 	    connected: boolean;
 	    requiresTrust: boolean;
+	    requiresPassphrase: boolean;
 	    fingerprint?: string;
 	    publicKey?: string;
 	
@@ -372,6 +378,7 @@ export namespace sshclient {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.connected = source["connected"];
 	        this.requiresTrust = source["requiresTrust"];
+	        this.requiresPassphrase = source["requiresPassphrase"];
 	        this.fingerprint = source["fingerprint"];
 	        this.publicKey = source["publicKey"];
 	    }

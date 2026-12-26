@@ -34,13 +34,12 @@ func TestAppProfileSettingsAndLogPersistence(t *testing.T) {
 	saved, err := app.SaveServerSettings(created.ID, serversettings.Settings{
 		ProfileID: created.ID,
 		LogLines:  120,
-		Presets:   []serversettings.Preset{},
 	})
 	if err != nil {
 		t.Fatalf("SaveServerSettings() error = %v", err)
 	}
-	if saved.LogLines != 120 || len(saved.Presets) != 0 {
-		t.Fatalf("saved settings = %#v, want 120 lines and no presets", saved)
+	if saved.LogLines != 120 {
+		t.Fatalf("saved settings = %#v, want 120 lines", saved)
 	}
 	reloaded, err := app.GetServerSettings(created.ID)
 	if err != nil {

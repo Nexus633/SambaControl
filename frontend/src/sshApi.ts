@@ -15,6 +15,7 @@ export type SSHAuth = {
 export type SSHConnectResult = {
   connected: boolean;
   requiresTrust: boolean;
+  requiresPassphrase?: boolean;
   fingerprint?: string;
   publicKey?: string;
 };
@@ -70,6 +71,13 @@ export type DirectoryEntry = {
   path: string;
 };
 
+export type SambaConnection = {
+  username: string;
+  remote_machine: string;
+  hostname: string;
+  connect_time?: string;
+};
+
 export type DirectoryAccessIssue = {
   principal: string;
   reason: string;
@@ -84,6 +92,11 @@ type WailsApp = {
   GetServerSettings(profileID: string): Promise<ServerSettings>;
   SaveServerSettings(profileID: string, settings: ServerSettings): Promise<ServerSettings>;
   GetSambaLogs(profileID: string, lines: number): Promise<SambaLogResult>;
+  GetSambaConfig(profileID: string): Promise<string>;
+  SaveSambaConfig(profileID: string, content: string): Promise<void>;
+  GetSambaConnections(profileID: string): Promise<SambaConnection[]>;
+  ListNetworkDriveLetters(): Promise<string[]>;
+  AddNetworkDrive(profileID: string, shareName: string, driveLetter: string, username: string, password: string, savePassword: boolean): Promise<void>;
   GetAppLogs(limit: number): Promise<AppLogEntry[]>;
   ClearAppLogs(): Promise<void>;
   RecordAppEvent(level: string, message: string, detail: string): Promise<void>;
@@ -251,6 +264,26 @@ export function saveServerSettings(profileID: string, settings: ServerSettings) 
 
 export function getSambaLogs(profileID: string, lines: number) {
   return getWailsApp().GetSambaLogs(profileID, lines);
+}
+
+export function getSambaConfig(profileID: string) {
+  return getWailsApp().GetSambaConfig(profileID);
+}
+
+export function saveSambaConfig(profileID: string, content: string) {
+  return getWailsApp().SaveSambaConfig(profileID, content);
+}
+
+export function getSambaConnections(profileID: string) {
+  return getWailsApp().GetSambaConnections(profileID);
+}
+
+export function listNetworkDriveLetters() {
+  return getWailsApp().ListNetworkDriveLetters();
+}
+
+export function addNetworkDrive(profileID: string, shareName: string, driveLetter: string, username: string, password: string, savePassword: boolean) {
+  return getWailsApp().AddNetworkDrive(profileID, shareName, driveLetter, username, password, savePassword);
 }
 
 export function getAppLogs(limit: number) {

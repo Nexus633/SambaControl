@@ -4,11 +4,14 @@ import {sambashares} from '../models';
 import {serverprofile} from '../models';
 import {sshclient} from '../models';
 import {applog} from '../models';
+import {sambaconnections} from '../models';
 import {sambalogs} from '../models';
 import {serversettings} from '../models';
 import {sambagroups} from '../models';
 import {sambausers} from '../models';
 import {hostprobe} from '../models';
+
+export function AddNetworkDrive(arg1:string,arg2:string,arg3:string,arg4:string,arg5:string,arg6:boolean):Promise<void>;
 
 export function AddSambaGroupMember(arg1:string,arg2:string,arg3:string):Promise<void>;
 
@@ -46,11 +49,17 @@ export function DisconnectServer(arg1:string):Promise<void>;
 
 export function GetAppLogs(arg1:number):Promise<Array<applog.Entry>>;
 
+export function GetSambaConfig(arg1:string):Promise<string>;
+
+export function GetSambaConnections(arg1:string):Promise<Array<sambaconnections.Connection>>;
+
 export function GetSambaLogs(arg1:string,arg2:number):Promise<sambalogs.Result>;
 
 export function GetServerPassword(arg1:string):Promise<string>;
 
 export function GetServerSettings(arg1:string):Promise<serversettings.Settings>;
+
+export function ListNetworkDriveLetters():Promise<Array<string>>;
 
 export function ListSambaDirectories(arg1:string,arg2:string):Promise<Array<sambashares.DirectoryEntry>>;
 
@@ -69,6 +78,8 @@ export function ProbeServer(arg1:string):Promise<hostprobe.Facts>;
 export function RecordAppEvent(arg1:string,arg2:string,arg3:string):Promise<void>;
 
 export function RemoveSambaGroupMember(arg1:string,arg2:string,arg3:string):Promise<void>;
+
+export function SaveSambaConfig(arg1:string,arg2:string):Promise<void>;
 
 export function SaveServerPassword(arg1:string,arg2:string):Promise<void>;
 

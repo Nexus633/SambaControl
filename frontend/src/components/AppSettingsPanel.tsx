@@ -20,9 +20,11 @@ type SettingsTab = 'general' | 'logs';
 type Props = {
   onDataChanged: () => void;
   onBack: () => void;
+  showSpecialShares: boolean;
+  onShowSpecialSharesChange: (value: boolean) => void;
 };
 
-export default function AppSettingsPanel({ onDataChanged, onBack }: Props) {
+export default function AppSettingsPanel({ onDataChanged, onBack, showSpecialShares, onShowSpecialSharesChange }: Props) {
   const { language, setLanguage, t } = useLanguage();
   const [logs, setLogs] = useState<AppLogEntry[]>([]);
   const [logsLoading, setLogsLoading] = useState(true);
@@ -176,6 +178,24 @@ export default function AppSettingsPanel({ onDataChanged, onBack }: Props) {
                 ))}
               </select>
             </label>
+          </div>
+
+          <div className="settings-card">
+            <div className="settings-card-heading">
+              <div>
+                <h2>{t('app.shares')}</h2>
+                <p>{t('app.sharesVisibilityHint')}</p>
+              </div>
+            </div>
+            <label className="settings-field settings-check">
+              <input
+                type="checkbox"
+                checked={showSpecialShares}
+                onChange={(event) => onShowSpecialSharesChange(event.target.checked)}
+              />
+              <span>{t('app.showSpecialShares')}</span>
+            </label>
+            <p className="settings-hint">{t('app.showSpecialSharesHint')}</p>
           </div>
 
           <div className="settings-card">

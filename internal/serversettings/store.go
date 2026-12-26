@@ -9,21 +9,16 @@ import (
 	"time"
 )
 
-// Preset is a named server-side setting. Applying presets is intentionally a
-// later step; this store keeps the user's choices persistent.
-type Preset struct {
-	ID          string `json:"id"`
-	Name        string `json:"name"`
-	Description string `json:"description"`
-	LogLines    int    `json:"logLines,omitempty"`
-}
+// DefaultBackupRetentionDays is used for new servers and for settings files
+// written by older versions without a retention value.
+const DefaultBackupRetentionDays = 30
 
 // Settings stores per-server preferences. Only non-secret values are persisted.
 type Settings struct {
-	ProfileID string    `json:"profileId"`
-	LogLines  int       `json:"logLines"`
-	Presets   []Preset  `json:"presets"`
-	UpdatedAt time.Time `json:"updatedAt"`
+	ProfileID           string    `json:"profileId"`
+	LogLines            int       `json:"logLines"`
+	BackupRetentionDays int       `json:"backupRetentionDays"`
+	UpdatedAt           time.Time `json:"updatedAt"`
 }
 
 type Store struct {
@@ -54,10 +49,10 @@ func NewStore(path string) (*Store, error) {
 
 func Default(profileID string) Settings {
 	return Settings{
-		ProfileID: profileID,
-		LogLines:  200,
-		Presets:   []Preset{},
-		UpdatedAt: time.Now().UTC(),
+		ProfileID:           profileID,
+		LogLines:            200,
+		BackupRetentionDays: DefaultBackupRetentionDays,
+		UpdatedAt:           time.Now().UTC(),
 	}
 }
 
@@ -71,9 +66,8 @@ func (s *Store) Get(profileID string) (Settings, error) {
 	if !ok {
 		return Default(profileID), nil
 	}
-	settings.Presets = append([]Preset(nil), settings.Presets...)
-	if settings.Presets == nil {
-		settings.Presets = []Preset{}
+	if settings.BackupRetentionDays <= 0 {
+		settings.BackupRetentionDays = DefaultBackupRetentionDays
 	}
 	return settings, nil
 }
@@ -85,8 +79,15 @@ func (s *Store) Save(settings Settings) (Settings, error) {
 	if settings.LogLines < 50 || settings.LogLines > 2000 {
 		return Settings{}, fmt.Errorf("log line count must be between 50 and 2000")
 	}
-	if settings.Presets == nil {
-		settings.Presets = []Preset{}
+	if settings.BackupRetentionDays == 0 {
+		if current, ok := s.data[settings.ProfileID]; ok && current.BackupRetentionDays > 0 {
+			settings.BackupRetentionDays = current.BackupRetentionDays
+		} else {
+			settings.BackupRetentionDays = DefaultBackupRetentionDays
+		}
+	}
+	if settings.BackupRetentionDays < 1 || settings.BackupRetentionDays > 3650 {
+		return Settings{}, fmt.Errorf("backup retention must be between 1 and 3650 days")
 	}
 	settings.UpdatedAt = time.Now().UTC()
 

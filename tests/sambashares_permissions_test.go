@@ -44,10 +44,13 @@ func TestCreateSambaShareGrantsAclForUsersAndGroups(t *testing.T) {
 	if !defaultACL {
 		t.Errorf("default ACL for new directories not set: %v", runner.commands)
 	}
-	if len(runner.contents) != 1 {
-		t.Fatalf("writes = %d, want 1", len(runner.contents))
+	if len(runner.contents) != 4 {
+		t.Fatalf("writes = %d, want drop-in, main config, manifest and global", len(runner.contents))
 	}
 	written := runner.contents[0]
+	if manifest := runner.contents[2]; !strings.Contains(manifest, "include = /etc/samba/smb.d/archive.conf") {
+		t.Errorf("archive missing from manifest:\n%s", manifest)
+	}
 	if !strings.Contains(written, "create mask = 0660") || !strings.Contains(written, "directory mask = 0770") {
 		t.Errorf("write masks missing\n%s", written)
 	}
@@ -125,7 +128,7 @@ func TestCreateSambaShareRollsBackWhenReloadIsNotEffective(t *testing.T) {
 	}
 	restored := false
 	for _, command := range runner.commands {
-		if strings.HasPrefix(command, "cp -a ") && strings.Contains(command, ".bak-") && strings.HasSuffix(command, " '/etc/samba/smb.conf'") {
+		if strings.HasPrefix(command, "cp -a ") && strings.Contains(command, ".bak") && strings.HasSuffix(command, " '/etc/samba/smb.conf'") {
 			restored = true
 		}
 	}

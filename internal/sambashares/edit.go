@@ -27,9 +27,14 @@ type EditorRunner interface {
 
 var shareNamePattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$`)
 
-// Create validates the input, checks that the target directory exists, appends
-// a new section and installs it with backup, validation, rollback and reload.
+// Create adds a new share as its own drop-in. Backups are retained for the
+// configured number of days.
 func Create(ctx context.Context, runner EditorRunner, input ShareInput) error {
+	return CreateWithRetention(ctx, runner, input, DefaultBackupRetentionDays)
+}
+
+// CreateWithRetention adds a new share and prunes old backups.
+func CreateWithRetention(ctx context.Context, runner EditorRunner, input ShareInput, retentionDays int) error {
 	input.Name = strings.TrimSpace(input.Name)
 	if err := validateShare(input, true); err != nil {
 		return err
@@ -43,36 +48,50 @@ func Create(ctx context.Context, runner EditorRunner, input ShareInput) error {
 	if err := requireRoot(ctx, runner); err != nil {
 		return err
 	}
-	path, err := configPath(ctx, runner)
-	if err != nil {
-		return err
-	}
-	content, err := readConfig(ctx, runner, path)
-	if err != nil {
-		return err
-	}
-	if sectionExists(content, input.Name) {
-		return fmt.Errorf("Freigabe %q existiert bereits", input.Name)
-	}
-	if err := ensureDirectory(ctx, runner, input.Path); err != nil {
-		return err
-	}
 	if err := PrepareShareDirectory(ctx, runner, input.Path, input.ValidUsers, input.ReadOnly, input.Deactivated); err != nil {
 		return err
 	}
-	updated, err := renderCreate(content, input)
+	setup, err := prepareShareSetup(ctx, runner)
 	if err != nil {
 		return err
 	}
-	return applyConfig(ctx, runner, path, updated, input.Name, func() error {
-		return verifyShare(ctx, runner, input.Name, input)
-	}, true)
+	if _, exists := setup.sources[strings.ToLower(input.Name)]; exists {
+		return fmt.Errorf("Freigabe %q existiert bereits", input.Name)
+	}
+	dropInContent, err := renderShareSection(input)
+	if err != nil {
+		return err
+	}
+	changes := []fileChange{{path: shareDropInPath(input.Name), content: dropInContent}}
+	if setup.needsMain {
+		changes = append(changes, fileChange{path: setup.mainPath, content: setup.mainContent})
+	}
+	manifest := managedIncludesFor(setup, shareDropInPath(input.Name), dropInContent, "")
+	if !setup.managedExists || manifest != setup.managedContent {
+		changes = append(changes, fileChange{path: ManagedIncludesPath, content: manifest})
+	}
+	if !setup.globalExists {
+		changes = append(changes, fileChange{path: GlobalConfigPath, content: setup.globalContent})
+	}
+	return applyFiles(ctx, runner, changes, setup.mainPath, func() error {
+		return verifyShare(ctx, runner, setup.mainPath, input.Name, input)
+	}, input.Name, retentionDays)
 }
 
-// Update changes an existing share section. The share name stays unchanged.
+// Update changes an existing share. The share is stored in its own drop-in;
+// a section still in the main configuration is migrated there in the same
+// transaction. Special shares are managed by Samba and are not editable.
 func Update(ctx context.Context, runner EditorRunner, name string, input ShareInput) error {
+	return UpdateWithRetention(ctx, runner, name, input, DefaultBackupRetentionDays)
+}
+
+// UpdateWithRetention changes an existing share and prunes old backups.
+func UpdateWithRetention(ctx context.Context, runner EditorRunner, name string, input ShareInput, retentionDays int) error {
 	name = strings.TrimSpace(name)
 	input.Name = name
+	if isSpecialShare(name) {
+		return fmt.Errorf("Sonderfreigabe %q kann nicht bearbeitet werden", name)
+	}
 	if err := validateShare(input, false); err != nil {
 		return err
 	}
@@ -85,30 +104,46 @@ func Update(ctx context.Context, runner EditorRunner, name string, input ShareIn
 	if err := requireRoot(ctx, runner); err != nil {
 		return err
 	}
-	path, err := configPath(ctx, runner)
-	if err != nil {
-		return err
-	}
-	content, err := readConfig(ctx, runner, path)
-	if err != nil {
-		return err
-	}
-	if !sectionExists(content, name) {
-		return fmt.Errorf("Freigabe %q wurde nicht gefunden", name)
-	}
-	if err := ensureDirectory(ctx, runner, input.Path); err != nil {
-		return err
-	}
 	if err := PrepareShareDirectory(ctx, runner, input.Path, input.ValidUsers, input.ReadOnly, input.Deactivated); err != nil {
 		return err
 	}
-	updated, err := renderUpdate(content, name, input)
+	setup, err := prepareShareSetup(ctx, runner)
 	if err != nil {
 		return err
 	}
-	return applyConfig(ctx, runner, path, updated, input.Name, func() error {
-		return verifyShare(ctx, runner, input.Name, input)
-	}, true)
+	source, ok := setup.sources[strings.ToLower(name)]
+	if !ok {
+		return fmt.Errorf("Freigabe %q wurde nicht gefunden", name)
+	}
+	dropInPath := shareDropInPath(name)
+	dropInContent := source.dropInContent
+	if source.isMain {
+		dropInPath = shareDropInPath(name)
+		dropInContent, err = renderShareSection(input)
+	} else {
+		dropInContent, err = renderUpdate(source.dropInContent, name, input)
+	}
+	if err != nil {
+		return err
+	}
+	changes := []fileChange{{path: dropInPath, content: dropInContent}}
+	if source.isMain || source.alsoMain {
+		updatedMain, err := renderDelete(setup.mainContent, name)
+		if err != nil {
+			return err
+		}
+		changes = append(changes, fileChange{path: setup.mainPath, content: updatedMain})
+	}
+	manifest := managedIncludesFor(setup, dropInPath, dropInContent, "")
+	if !setup.managedExists || manifest != setup.managedContent {
+		changes = append(changes, fileChange{path: ManagedIncludesPath, content: manifest})
+	}
+	if !setup.globalExists {
+		changes = append(changes, fileChange{path: GlobalConfigPath, content: setup.globalContent})
+	}
+	return applyFiles(ctx, runner, changes, setup.mainPath, func() error {
+		return verifyShare(ctx, runner, setup.mainPath, name, input)
+	}, name, retentionDays)
 }
 
 func validateShare(input ShareInput, checkName bool) error {
@@ -155,8 +190,8 @@ func resolveDeactivated(ctx context.Context, runner EditorRunner, validUsers str
 	return !hasUser, nil
 }
 
-func verifyShare(ctx context.Context, runner EditorRunner, name string, input ShareInput) error {
-	out, err := runner.Execute(ctx, "testparm -s", "")
+func verifyShare(ctx context.Context, runner EditorRunner, mainPath, name string, input ShareInput) error {
+	out, err := runner.Execute(ctx, "testparm -s "+shellQuote(mainPath), "")
 	if err != nil {
 		return fmt.Errorf("effektive Konfiguration konnte nicht gelesen werden: %s", remoteerr.Clean(err.Error()))
 	}
@@ -188,7 +223,7 @@ func verifyShare(ctx context.Context, runner EditorRunner, name string, input Sh
 		}
 		return nil
 	}
-	return fmt.Errorf("Freigabe %q nicht in der effektiven Konfiguration gefunden", name)
+	return fmt.Errorf("Freigabe %q nicht in der effektiven Konfiguration gefunden (Config: %s)", name, mainPath)
 }
 
 func accessState(readOnly bool) string {
@@ -226,6 +261,7 @@ func requireRoot(ctx context.Context, runner EditorRunner) error {
 
 type section struct {
 	name  string
+	title string
 	start int
 	end   int
 }
@@ -233,21 +269,45 @@ type section struct {
 func parseSections(content string) []section {
 	lines := strings.Split(content, "\n")
 	sections := make([]section, 0)
+	includeIndex := -1
 	for i, line := range lines {
 		trimmed := strings.TrimSpace(line)
+		if isIncludeDirective(trimmed) {
+			if len(sections) > 0 {
+				sections[len(sections)-1].end = i
+				includeIndex = i
+			}
+			continue
+		}
 		if !strings.HasPrefix(trimmed, "[") || !strings.HasSuffix(trimmed, "]") || len(trimmed) < 3 {
 			continue
 		}
 		if len(sections) > 0 {
-			sections[len(sections)-1].end = i
+			end := i
+			if includeIndex >= 0 && includeIndex < end {
+				end = includeIndex
+			}
+			sections[len(sections)-1].end = end
 		}
 		sections = append(sections, section{
 			name:  strings.ToLower(strings.TrimSpace(trimmed[1 : len(trimmed)-1])),
+			title: strings.TrimSpace(trimmed[1 : len(trimmed)-1]),
 			start: i,
 			end:   len(lines),
 		})
 	}
+	if len(sections) > 0 && includeIndex >= 0 && includeIndex < sections[len(sections)-1].end {
+		sections[len(sections)-1].end = includeIndex
+	}
 	return sections
+}
+
+func isIncludeDirective(line string) bool {
+	if !strings.HasPrefix(strings.ToLower(line), "include") {
+		return false
+	}
+	rest := line[len("include"):]
+	return rest == "" || rest[0] == ' ' || rest[0] == '	'
 }
 
 func findSection(sections []section, name string) (section, bool) {
@@ -295,36 +355,6 @@ func hasKey(lines []string, sec section, keys ...string) bool {
 type keyUpdate struct {
 	key   string
 	value *string
-}
-
-func renderCreate(content string, input ShareInput) (string, error) {
-	if sectionExists(content, input.Name) {
-		return "", fmt.Errorf("Freigabe %q existiert bereits", input.Name)
-	}
-	if !strings.HasSuffix(content, "\n") {
-		content += "\n"
-	}
-	if !strings.HasSuffix(content, "\n\n") {
-		content += "\n"
-	}
-	var builder strings.Builder
-	builder.WriteString(content)
-	fmt.Fprintf(&builder, "[%s]\n", input.Name)
-	fmt.Fprintf(&builder, "	path = %s\n", input.Path)
-	if input.Comment != "" {
-		fmt.Fprintf(&builder, "	comment = %s\n", input.Comment)
-	}
-	fmt.Fprintf(&builder, "	read only = %s\n", yesNo(input.ReadOnly))
-	if input.ValidUsers != "" {
-		fmt.Fprintf(&builder, "	valid users = %s\n", input.ValidUsers)
-	}
-	if input.Deactivated {
-		fmt.Fprintf(&builder, "	available = no\n")
-	}
-	if input.GrantPermissions {
-		fmt.Fprintf(&builder, "	create mask = 0660\n	directory mask = 0770\n")
-	}
-	return builder.String(), nil
 }
 
 func renderUpdate(content string, name string, input ShareInput) (string, error) {

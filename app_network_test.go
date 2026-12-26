@@ -1,0 +1,84 @@
+package main
+
+import (
+	"path/filepath"
+	"reflect"
+	"testing"
+
+	"SambaClient/internal/networkdrive"
+	"SambaClient/internal/serverprofile"
+)
+
+type fakeNetworkDriver struct {
+	drives []string
+	calls  []networkdrive.Call
+	err    error
+}
+
+func (d *fakeNetworkDriver) ListDrives() ([]string, error) {
+	return d.drives, nil
+}
+
+func (d *fakeNetworkDriver) MapDrive(drive, unc, username, password string, savePassword bool) error {
+	d.calls = append(d.calls, networkdrive.Call{
+		Drive:        drive,
+		UNC:          unc,
+		Username:     username,
+		Password:     password,
+		SavePassword: savePassword,
+	})
+	return d.err
+}
+
+func TestAddNetworkDriveBuildsUNCAndForwardsSave(t *testing.T) {
+	store, err := serverprofile.NewStore(filepath.Join(t.TempDir(), "profiles.json"))
+	if err != nil {
+		t.Fatalf("NewStore() error = %v", err)
+	}
+	if _, err := store.Upsert(serverprofile.Profile{ID: "p1", Name: "NAS", Host: "nas.example", Port: 22, Username: "admin"}); err != nil {
+		t.Fatalf("Upsert() error = %v", err)
+	}
+	driver := &fakeNetworkDriver{drives: []string{"C:", "Z:"}}
+	app := &App{profiles: store, network: networkdrive.NewManagerWithDriver(driver)}
+
+	if err := app.AddNetworkDrive("p1", "archive", "z:", "samba user", "secret", true); err != nil {
+		t.Fatalf("AddNetworkDrive() error = %v", err)
+	}
+	want := []networkdrive.Call{{
+		Drive:        "Z:",
+		UNC:          `\\nas.example\archive`,
+		Username:     "samba user",
+		Password:     "secret",
+		SavePassword: true,
+	}}
+	if !reflect.DeepEqual(driver.calls, want) {
+		t.Errorf("calls = %#v, want %#v", driver.calls, want)
+	}
+
+	letters, err := app.ListNetworkDriveLetters()
+	if err != nil {
+		t.Fatalf("ListNetworkDriveLetters() error = %v", err)
+	}
+	if !reflect.DeepEqual(letters, []string{"C:", "Z:"}) {
+		t.Errorf("letters = %v, want [C: Z:]", letters)
+	}
+}
+
+func TestAddNetworkDriveRejectsInvalidShareName(t *testing.T) {
+	store, err := serverprofile.NewStore(filepath.Join(t.TempDir(), "profiles.json"))
+	if err != nil {
+		t.Fatalf("NewStore() error = %v", err)
+	}
+	if _, err := store.Upsert(serverprofile.Profile{ID: "p1", Name: "NAS", Host: "nas.example", Port: 22, Username: "admin"}); err != nil {
+		t.Fatalf("Upsert() error = %v", err)
+	}
+	driver := &fakeNetworkDriver{}
+	app := &App{profiles: store, network: networkdrive.NewManagerWithDriver(driver)}
+
+	if err := app.AddNetworkDrive("p1", "../public", "Z:", "user", "secret", false); err == nil {
+		t.Fatal("AddNetworkDrive() error = nil, want an invalid share name error")
+	}
+	if len(driver.calls) != 0 {
+		t.Errorf("driver called %d times, want 0", len(driver.calls))
+	}
+}

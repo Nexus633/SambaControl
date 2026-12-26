@@ -2,6 +2,7 @@ package tests
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"SambaClient/internal/sambalogs"
@@ -64,10 +65,55 @@ func TestSambaLogsFallbackToSambaLogFile(t *testing.T) {
 	}
 }
 
+func TestSambaLogsUsesConfiguredLogFile(t *testing.T) {
+	runner := fakeRunner{commands: map[string]fakeResult{
+		"tail -n 100 '/var/log/samba/log.custom' 2>&1": {output: "custom log\n"},
+	}}
+	result, err := sambalogs.FetchWithLogFile(context.Background(), runner, 100, "/var/log/samba/log.custom")
+	if err != nil {
+		t.Fatalf("FetchWithLogFile() error = %v", err)
+	}
+	if result.Source != "/var/log/samba/log.custom" {
+		t.Fatalf("Source = %q, want configured log file", result.Source)
+	}
+	if len(result.Entries) != 1 || result.Entries[0] != "custom log" {
+		t.Fatalf("Entries = %#v, want custom log", result.Entries)
+	}
+}
+
+type recordingRunner struct {
+	commands []string
+}
+
+func (r *recordingRunner) Execute(_ context.Context, command, _ string) (string, error) {
+	r.commands = append(r.commands, command)
+	return "client log\n", nil
+}
+
+func TestSambaLogsExpandsPercentMToClientLogs(t *testing.T) {
+	runner := &recordingRunner{}
+	result, err := sambalogs.FetchWithLogFile(context.Background(), runner, 100, "/var/log/samba/log.%m")
+	if err != nil {
+		t.Fatalf("FetchWithLogFile() error = %v", err)
+	}
+	if len(runner.commands) == 0 {
+		t.Fatal("no log command was executed")
+	}
+	if !strings.Contains(runner.commands[0], "find") || !strings.Contains(runner.commands[0], "log.*") || !strings.Contains(runner.commands[0], "tail") {
+		t.Fatalf("first command does not read the per-client log directory: %q", runner.commands[0])
+	}
+	if !strings.Contains(result.Source, "log.%m") {
+		t.Fatalf("Source = %q, want configured per-client log pattern", result.Source)
+	}
+	if len(result.Entries) != 1 || result.Entries[0] != "client log" {
+		t.Fatalf("Entries = %#v, want client log", result.Entries)
+	}
+}
+
 func TestSambaLogsReturnWarningWhenUnavailable(t *testing.T) {
 	runner := fakeRunner{commands: map[string]fakeResult{
 		"journalctl -u smbd -u nmbd --no-pager -n 100 --output=short-iso 2>&1": {err: context.DeadlineExceeded},
-		"tail -n 100 /var/log/samba/log.smbd 2>&1": {err: context.DeadlineExceeded},
+		"tail -n 100 /var/log/samba/log.smbd 2>&1":                             {err: context.DeadlineExceeded},
 	}}
 	result, err := sambalogs.Fetch(context.Background(), runner, 100)
 	if err != nil {

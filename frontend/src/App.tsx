@@ -17,10 +17,11 @@ import { AuditLogProvider, useAuditLog } from './components/AuditLogProvider';
 import { recordAppEvent } from './sshApi';
 import AppSettingsPanel from './components/AppSettingsPanel';
 import ServerSettingsPanel from './components/ServerSettingsPanel';
+import PassphraseDialog from './components/PassphraseDialog';
 import { ToastProvider, useToast } from './components/Toast';
 import { listServerProfiles } from './sshApi';
 import appIcon from './assets/images/app-icon.png';
-import { toSSHProfile, type ServerProfile } from './models/serverProfile';
+import { toSSHProfile, SHOW_SPECIAL_SHARES_STORAGE_KEY, type ServerProfile } from './models/serverProfile';
 import './App.css';
 type ConfirmationAction =
   | { kind: 'delete-profile'; profileID: string }
@@ -42,13 +43,21 @@ function TrashIcon() {
     </svg>
   );
 }
+
+function StopIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <rect x="6.5" y="6.5" width="11" height="11" rx="1.5" fill="currentColor" />
+    </svg>
+  );
+}
 function AppWorkspace() {
   const { t } = useLanguage();
   const [profiles, setProfiles] = useState<ServerProfile[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [profilesLoading, setProfilesLoading] = useState(true);
   const [profilesError, setProfilesError] = useState('');
-  const [credentialsById, setCredentialsById] = useState<Record<string, boolean>>({});
+  const [credentialsById, setCredentialsById] = useState<Record<string, { hasPassword: boolean; hasKey: boolean }>>({});
   const [serverDialogOpen, setServerDialogOpen] = useState(false);
   const [connectDialogOpen, setConnectDialogOpen] = useState(false);
   const [connectedIDs, setConnectedIDs] = useState<string[]>([]);
@@ -57,6 +66,12 @@ function AppWorkspace() {
   const [confirmation, setConfirmation] = useState<ConfirmationAction | null>(null);
   const [confirmationBusy, setConfirmationBusy] = useState(false);
   const [confirmationError, setConfirmationError] = useState('');
+  const [passphraseTarget, setPassphraseTarget] = useState<{ profile: ServerProfile; keyPath: string } | null>(null);
+  const [passphraseBusy, setPassphraseBusy] = useState(false);
+  const [passphraseError, setPassphraseError] = useState('');
+  const [showSpecialShares, setShowSpecialShares] = useState(
+    () => localStorage.getItem(SHOW_SPECIAL_SHARES_STORAGE_KEY) === 'true',
+  );
   const [hostFactsById, setHostFactsById] = useState<Record<string, HostFacts>>({});
   const [probeErrorsById, setProbeErrorsById] = useState<Record<string, string>>({});
   const [probingIDs, setProbingIDs] = useState<string[]>([]);
@@ -92,7 +107,7 @@ function AppWorkspace() {
   const refreshCredentials = useCallback(async () => {
     const entries = await Promise.all(profiles.map(async (profile) => {
       const password = await getServerPassword(profile.id).catch(() => '');
-      return [profile.id, Boolean(password) || Boolean(profile.keyPath)] as const;
+      return [profile.id, { hasPassword: Boolean(password), hasKey: Boolean(profile.keyPath) }] as const;
     }));
     setCredentialsById(Object.fromEntries(entries));
   }, [profiles]);
@@ -104,6 +119,10 @@ function AppWorkspace() {
   useEffect(() => {
     void refreshProfiles();
   }, [refreshProfiles]);
+
+  useEffect(() => {
+    localStorage.setItem(SHOW_SPECIAL_SHARES_STORAGE_KEY, String(showSpecialShares));
+  }, [showSpecialShares]);
 
   const { preparingIDs, prepareErrorsById, runPrepare } = usePrepareServer(setHostFactsById, {
     onSuccess: () => {
@@ -265,13 +284,20 @@ function AppWorkspace() {
   async function quickConnect(profile: ServerProfile) {
     setSelectedId(profile.id);
     setConnectionError('');
+    const credentials = credentialsById[profile.id];
+    const usePassword = Boolean(credentials?.hasPassword);
+    const auth: SSHAuth = usePassword
+      ? { method: 'password', password: '' }
+      : { method: 'private-key', privateKeyPath: profile.keyPath ?? '' };
     try {
-      const auth: SSHAuth = profile.keyPath
-        ? { method: 'private-key', privateKeyPath: profile.keyPath }
-        : { method: 'password', password: '' };
-      const result = profile.keyPath
-        ? await connectServer(profile.id, toSSHProfile(profile), auth)
-        : await connectServerWithSavedPassword(profile.id, toSSHProfile(profile), auth);
+      const result = usePassword
+        ? await connectServerWithSavedPassword(profile.id, toSSHProfile(profile), auth)
+        : await connectServer(profile.id, toSSHProfile(profile), auth);
+      if (result.requiresPassphrase) {
+        setPassphraseTarget({ profile, keyPath: profile.keyPath ?? '' });
+        setPassphraseError('');
+        return;
+      }
       if (!result.connected) throw new Error(t('app.connectionError'));
       markConnected(profile.id);
     } catch (error) {
@@ -279,6 +305,32 @@ function AppWorkspace() {
       setConnectionError(message);
       addLog('error', t('app.connectionError'), message);
       notify(message, 'error');
+    }
+  }
+
+  async function submitPassphrase(passphrase: string) {
+    if (!passphraseTarget || passphraseBusy) return;
+    setPassphraseBusy(true);
+    setPassphraseError('');
+    try {
+      const result = await connectServer(passphraseTarget.profile.id, toSSHProfile(passphraseTarget.profile), {
+        method: 'private-key',
+        privateKeyPath: passphraseTarget.keyPath,
+        privateKeyPassphrase: passphrase,
+      });
+      if (result.requiresPassphrase) {
+        setPassphraseError(t('app.passphraseError'));
+        return;
+      }
+      if (!result.connected) throw new Error(t('app.connectionError'));
+      const profileID = passphraseTarget.profile.id;
+      setPassphraseTarget(null);
+      setPassphraseError('');
+      markConnected(profileID);
+    } catch (error) {
+      setPassphraseError(error instanceof Error ? error.message : t('app.passphraseError'));
+    } finally {
+      setPassphraseBusy(false);
     }
   }
 
@@ -331,7 +383,20 @@ function AppWorkspace() {
                     <span className="server-item-host">{profile.host}</span>
                   </button>
                   <div className="server-actions">
-                    {credentialsById[profile.id] && (
+                    {connectedIDs.includes(profile.id) ? (
+                      <button
+                        className="server-action stop"
+                        type="button"
+                        aria-label={t('app.disconnectProfile', { name: profile.name })}
+                        title={t('app.disconnectProfile', { name: profile.name })}
+                        onClick={() => {
+                          setConfirmationError('');
+                          setConfirmation({ kind: 'disconnect', profileID: profile.id });
+                        }}
+                      >
+                        <StopIcon />
+                      </button>
+                    ) : credentialsById[profile.id]?.hasPassword || credentialsById[profile.id]?.hasKey ? (
                       <button
                         className="server-action"
                         type="button"
@@ -341,7 +406,7 @@ function AppWorkspace() {
                       >
                         <PlayIcon />
                       </button>
-                    )}
+                    ) : null}
                     <button
                       className="server-action danger"
                       type="button"
@@ -377,6 +442,8 @@ function AppWorkspace() {
             <AppSettingsPanel
               onBack={() => setView(settingsReturnView)}
               onDataChanged={() => void refreshProfiles()}
+              showSpecialShares={showSpecialShares}
+              onShowSpecialSharesChange={setShowSpecialShares}
             />
           ) : (
             <>
@@ -433,9 +500,11 @@ function AppWorkspace() {
             <section className="share-panel" aria-label={t('app.shares')}>
               {selectedProfile && selectedConnected ? (
                 <SharesPanel
+                  profileID={selectedProfile.id}
                   shares={sharesById[selectedProfile.id] ?? []}
                   loading={shareLoadingIDs.includes(selectedProfile.id)}
                   error={shareErrorsById[selectedProfile.id]}
+                  showSpecialShares={showSpecialShares}
                   onRefresh={() => void runSharesList(selectedProfile.id)}
                   onCreateShare={() => {
                     setShareDialogError('');
@@ -561,6 +630,20 @@ function AppWorkspace() {
           error={confirmationError}
           onCancel={() => setConfirmation(null)}
           onConfirm={() => void confirmAction()}
+        />
+      )}
+      {passphraseTarget && (
+        <PassphraseDialog
+          profile={passphraseTarget.profile}
+          keyPath={passphraseTarget.keyPath}
+          busy={passphraseBusy}
+          error={passphraseError}
+          onCancel={() => {
+            if (passphraseBusy) return;
+            setPassphraseTarget(null);
+            setPassphraseError('');
+          }}
+          onSubmit={(passphrase) => void submitPassphrase(passphrase)}
         />
       )}
     </div>

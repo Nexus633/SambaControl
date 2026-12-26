@@ -34,13 +34,17 @@ type Auth struct {
 	PrivateKeyPassphrase string     `json:"privateKeyPassphrase,omitempty"`
 }
 
-// ConnectResult describes either a completed handshake or a host key awaiting explicit trust.
+// ConnectResult describes either a completed handshake, a host key awaiting
+// explicit trust, or a private key that needs a passphrase.
 type ConnectResult struct {
-	Connected     bool   `json:"connected"`
-	RequiresTrust bool   `json:"requiresTrust"`
-	Fingerprint   string `json:"fingerprint,omitempty"`
-	PublicKey     string `json:"publicKey,omitempty"`
+	Connected          bool   `json:"connected"`
+	RequiresTrust      bool   `json:"requiresTrust"`
+	RequiresPassphrase bool   `json:"requiresPassphrase"`
+	Fingerprint        string `json:"fingerprint,omitempty"`
+	PublicKey          string `json:"publicKey,omitempty"`
 }
+
+var ErrPassphraseRequired = errors.New("SSH private key requires a passphrase")
 
 // Connector establishes SSH sessions with strict known_hosts verification.
 type Connector struct {
@@ -222,6 +226,10 @@ func (a Auth) methods() ([]ssh.AuthMethod, error) {
 			signer, err = ssh.ParsePrivateKeyWithPassphrase(keyBytes, []byte(a.PrivateKeyPassphrase))
 		}
 		if err != nil {
+			var missing *ssh.PassphraseMissingError
+			if errors.As(err, &missing) {
+				return nil, ErrPassphraseRequired
+			}
 			return nil, fmt.Errorf("private key could not be loaded; check the file and passphrase")
 		}
 		return []ssh.AuthMethod{ssh.PublicKeys(signer)}, nil

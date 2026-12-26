@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"SambaClient/internal/hostprobe"
+	"SambaClient/internal/sambashares"
 )
 
 // PrepareServer installs the packages and starts the services reported as missing by the
@@ -38,7 +39,26 @@ func (a *App) PrepareServer(profileID string) (hostprobe.Facts, error) {
 		}
 		return facts, err
 	}
+	settings, err := a.GetServerSettings(profileID)
+	if err != nil {
+		if a.logs != nil {
+			a.logs.Error("Server settings could not be loaded", profileID+": "+err.Error())
+		}
+		return facts, err
+	}
+	cleanupBackups := func() {
+		if err := sambashares.CleanupBackups(ctx, runner, settings.BackupRetentionDays); err != nil && a.logs != nil {
+			a.logs.Error("Samba-Backups konnten nicht bereinigt werden", profileID+": "+err.Error())
+		}
+	}
 	if facts.Ready {
+		if err := sambashares.EnsureShareConfigWithRetention(ctx, runner, settings.BackupRetentionDays); err != nil {
+			if a.logs != nil {
+				a.logs.Error("Samba drop-in setup failed", profileID+": "+err.Error())
+			}
+			return facts, err
+		}
+		cleanupBackups()
 		if a.logs != nil {
 			a.logs.Info("Server already prepared", profileID)
 		}
@@ -72,5 +92,12 @@ func (a *App) PrepareServer(profileID string) (hostprobe.Facts, error) {
 	if a.logs != nil {
 		a.logs.Info("Server preparation finished", profileID)
 	}
+	if err := sambashares.EnsureShareConfigWithRetention(ctx, runner, settings.BackupRetentionDays); err != nil {
+		if a.logs != nil {
+			a.logs.Error("Samba drop-in setup failed", profileID+": "+err.Error())
+		}
+		return facts, err
+	}
+	cleanupBackups()
 	return facts, nil
 }

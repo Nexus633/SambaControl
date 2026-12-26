@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -13,6 +14,8 @@ import (
 	"SambaClient/internal/apppaths"
 	"SambaClient/internal/credential"
 	"SambaClient/internal/hostprobe"
+	"SambaClient/internal/networkdrive"
+	"SambaClient/internal/sambaconnections"
 	"SambaClient/internal/sambagroups"
 	"SambaClient/internal/sambalogs"
 	"SambaClient/internal/sambashares"
@@ -34,6 +37,7 @@ type App struct {
 	profiles    *serverprofile.Store
 	settings    *serversettings.Store
 	credentials *credential.Store
+	network     *networkdrive.Manager
 }
 
 // NewApp creates the application service and its SSH connector.
@@ -72,6 +76,7 @@ func NewAppWithDataDir(dataDir string) *App {
 		profiles:    profiles,
 		settings:    settings,
 		credentials: credentials,
+		network:     networkdrive.NewManager(),
 	}
 }
 
@@ -97,6 +102,12 @@ func (a *App) ConnectServer(profileID string, profile serverprofile.Profile, aut
 	}
 	result, client, err := a.connector.Connect(ctx, profile, auth)
 	if err != nil || client == nil {
+		if errors.Is(err, sshclient.ErrPassphraseRequired) {
+			if a.logs != nil {
+				a.logs.Info("SSH key passphrase required", profileID)
+			}
+			return sshclient.ConnectResult{RequiresPassphrase: true}, nil
+		}
 		if a.logs != nil {
 			a.logs.Error("SSH connection failed", profileID+": "+err.Error())
 		}
@@ -160,15 +171,30 @@ func (a *App) GetServerSettings(profileID string) (serversettings.Settings, erro
 	return a.settings.Get(profileID)
 }
 
-// SaveServerSettings persists per-server preferences.
+// SaveServerSettings persists per-server preferences and prunes backups when
+// the retention period changes.
 func (a *App) SaveServerSettings(profileID string, settings serversettings.Settings) (serversettings.Settings, error) {
 	settings.ProfileID = profileID
+	old, err := a.settings.Get(profileID)
+	if err != nil {
+		return serversettings.Settings{}, err
+	}
 	saved, err := a.settings.Save(settings)
 	if err != nil {
 		if a.logs != nil {
 			a.logs.Error("Server settings could not be saved", profileID+": "+err.Error())
 		}
 		return serversettings.Settings{}, err
+	}
+	if old.BackupRetentionDays != saved.BackupRetentionDays {
+		if client, sessionErr := a.activeSession(profileID); sessionErr == nil {
+			ctx, cancel := a.commandContext()
+			cleanupErr := sambashares.CleanupBackups(ctx, hostprobe.NewSSHRunner(client), saved.BackupRetentionDays)
+			cancel()
+			if cleanupErr != nil && a.logs != nil {
+				a.logs.Error("Samba-Backups konnten nicht bereinigt werden", profileID+": "+cleanupErr.Error())
+			}
+		}
 	}
 	if a.logs != nil {
 		a.logs.Info("Server settings saved", profileID)
@@ -191,7 +217,8 @@ func (a *App) GetSambaLogs(profileID string, lines int) (sambalogs.Result, error
 	ctx, cancel := a.commandContext()
 	defer cancel()
 	runner := hostprobe.NewSSHRunner(client)
-	result, err := sambalogs.Fetch(ctx, runner, lines)
+	logFile, _ := sambashares.EffectiveParameter(ctx, runner, "log file")
+	result, err := sambalogs.FetchWithLogFile(ctx, runner, lines, logFile)
 	if err != nil {
 		if a.logs != nil {
 			a.logs.Error("Samba logs could not be read", profileID+": "+err.Error())
@@ -202,6 +229,106 @@ func (a *App) GetSambaLogs(profileID string, lines int) (sambalogs.Result, error
 		a.logs.Info("Samba logs unavailable", profileID+": "+result.Warning)
 	}
 	return result, nil
+}
+
+// GetSambaConnections returns active SMB sessions from smbstatus -j.
+func (a *App) GetSambaConnections(profileID string) ([]sambaconnections.Connection, error) {
+	client, err := a.activeSession(profileID)
+	if err != nil {
+		return nil, err
+	}
+	ctx, cancel := a.commandContext()
+	defer cancel()
+	connections, err := sambaconnections.List(ctx, hostprobe.NewSSHRunner(client))
+	if err != nil && a.logs != nil {
+		a.logs.Error("Samba connections could not be read", profileID+": "+err.Error())
+	}
+	return connections, err
+}
+
+// ListNetworkDriveLetters returns free local Windows drive letters.
+func (a *App) ListNetworkDriveLetters() ([]string, error) {
+	if a.network == nil {
+		return nil, fmt.Errorf("Laufwerkstaster werden nicht unterstützt")
+	}
+	return a.network.ListDrives()
+}
+
+// AddNetworkDrive maps a share on the connected server to a local Windows
+// drive. The share name is validated and the UNC is built from the profile
+// host; credentials are passed to the local net command and never logged.
+func (a *App) AddNetworkDrive(profileID, shareName, driveLetter, username, password string, savePassword bool) error {
+	if a.network == nil {
+		return fmt.Errorf("Netzwerklaufwerk wird nicht unterstützt")
+	}
+	profile, err := a.profile(profileID)
+	if err != nil {
+		return err
+	}
+	shareName = strings.TrimSpace(shareName)
+	if shareName == "" || strings.ContainsAny(shareName, `/\"`) {
+		return fmt.Errorf("Ungültiger Freigabename")
+	}
+	unc := `\\` + profile.Host + `\` + shareName
+	return a.network.MapDrive(driveLetter, unc, username, password, savePassword)
+}
+
+func (a *App) profile(profileID string) (serverprofile.Profile, error) {
+	if a.profiles == nil {
+		return serverprofile.Profile{}, fmt.Errorf("Serverprofil ist nicht verfügbar")
+	}
+	profiles, err := a.profiles.List()
+	if err != nil {
+		return serverprofile.Profile{}, err
+	}
+	for _, profile := range profiles {
+		if profile.ID == profileID {
+			return profile, nil
+		}
+	}
+	return serverprofile.Profile{}, fmt.Errorf("Serverprofil nicht gefunden")
+}
+
+// GetSambaConfig returns the active global settings drop-in. Share drop-ins
+// are included by the manifest and are managed by the share views.
+func (a *App) GetSambaConfig(profileID string) (string, error) {
+	client, err := a.activeSession(profileID)
+	if err != nil {
+		return "", err
+	}
+	ctx, cancel := a.commandContext()
+	defer cancel()
+	content, err := sambashares.ReadGlobalConfig(ctx, hostprobe.NewSSHRunner(client))
+	if err != nil && a.logs != nil {
+		a.logs.Error("Global Samba configuration could not be read", profileID+": "+err.Error())
+	}
+	return content, err
+}
+
+// SaveSambaConfig validates and reloads the global drop-in. The main smb.conf
+// is only updated with the include lines, backed up in /etc/samba/backups for
+// the configured retention and a failed write is rolled back.
+func (a *App) SaveSambaConfig(profileID, content string) error {
+	client, err := a.activeSession(profileID)
+	if err != nil {
+		return err
+	}
+	settings, err := a.GetServerSettings(profileID)
+	if err != nil {
+		return err
+	}
+	ctx, cancel := a.commandContext()
+	defer cancel()
+	if err := sambashares.SaveGlobalConfigWithRetention(ctx, hostprobe.NewSSHRunner(client), content, settings.BackupRetentionDays); err != nil {
+		if a.logs != nil {
+			a.logs.Error("Global Samba configuration could not be saved", profileID+": "+err.Error())
+		}
+		return err
+	}
+	if a.logs != nil {
+		a.logs.Info("Global Samba configuration saved", profileID)
+	}
+	return nil
 }
 
 // RecordAppEvent writes a frontend action to the persistent JSONL app log.
@@ -421,11 +548,15 @@ func (a *App) CreateSambaShare(profileID, name, path, comment string, readOnly b
 	if err != nil {
 		return err
 	}
+	settings, err := a.GetServerSettings(profileID)
+	if err != nil {
+		return err
+	}
 	ctx, cancel := a.commandContext()
 	defer cancel()
-	return sambashares.Create(ctx, hostprobe.NewSSHRunner(client), sambashares.ShareInput{
+	return sambashares.CreateWithRetention(ctx, hostprobe.NewSSHRunner(client), sambashares.ShareInput{
 		Name: name, Path: path, Comment: comment, ReadOnly: readOnly, ValidUsers: validUsers,
-	})
+	}, settings.BackupRetentionDays)
 }
 
 // UpdateSambaShare changes an existing share section with backup, validation
@@ -435,11 +566,15 @@ func (a *App) UpdateSambaShare(profileID, name, path, comment string, readOnly b
 	if err != nil {
 		return err
 	}
+	settings, err := a.GetServerSettings(profileID)
+	if err != nil {
+		return err
+	}
 	ctx, cancel := a.commandContext()
 	defer cancel()
-	return sambashares.Update(ctx, hostprobe.NewSSHRunner(client), name, sambashares.ShareInput{
+	return sambashares.UpdateWithRetention(ctx, hostprobe.NewSSHRunner(client), name, sambashares.ShareInput{
 		Name: name, Path: path, Comment: comment, ReadOnly: readOnly, ValidUsers: validUsers,
-	})
+	}, settings.BackupRetentionDays)
 }
 
 // DeleteSambaShare removes a share section. The share directory is kept,
@@ -449,9 +584,13 @@ func (a *App) DeleteSambaShare(profileID, name string) error {
 	if err != nil {
 		return err
 	}
+	settings, err := a.GetServerSettings(profileID)
+	if err != nil {
+		return err
+	}
 	ctx, cancel := a.commandContext()
 	defer cancel()
-	return sambashares.Delete(ctx, hostprobe.NewSSHRunner(client), name)
+	return sambashares.DeleteWithRetention(ctx, hostprobe.NewSSHRunner(client), name, settings.BackupRetentionDays)
 }
 
 // CheckDirectoryAccess reports Unix write-access problems for the configured

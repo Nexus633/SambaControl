@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net"
 	"regexp"
+	"sort"
 	"strings"
 	"time"
 
@@ -244,8 +245,10 @@ func killAndVerifySessions(ctx context.Context, runner Runner, username string, 
 	if len(ips) == 0 {
 		return nil
 	}
+	ordered := append([]string(nil), ips...)
+	sort.Strings(ordered)
 	var failures []string
-	for _, ip := range ips {
+	for _, ip := range ordered {
 		if _, err := runner.Execute(ctx, "smbcontrol smbd kill-client-ip "+shellQuote(ip), ""); err != nil {
 			failures = append(failures, ip+": "+remoteerr.Clean(err.Error()))
 		}

@@ -34,9 +34,11 @@ export function installBackend() {
     GetServerSettings: vi.fn(async (profileID: string): Promise<ServerSettings> => ({
       profileId: profileID,
       logLines: 200,
-      presets: [],
+      backupRetentionDays: 30,
       updatedAt: new Date(0).toISOString(),
     })),
+    GetSambaConfig: vi.fn(async () => '[global]\n   workgroup = WORKGROUP'),
+    SaveSambaConfig: vi.fn(async () => undefined),
     SaveServerSettings: vi.fn(async (profileID: string, settings: ServerSettings): Promise<ServerSettings> => ({
       ...settings,
       profileId: profileID,
@@ -59,6 +61,8 @@ export function installBackend() {
     ProbeServer: vi.fn().mockResolvedValue(readyHostFacts),
     PrepareServer: vi.fn().mockResolvedValue(readyHostFacts),
     ListShares: vi.fn().mockResolvedValue([]),
+    ListNetworkDriveLetters: vi.fn().mockResolvedValue([]),
+    AddNetworkDrive: vi.fn().mockResolvedValue(undefined),
     ListSambaUsers: vi.fn().mockResolvedValue([]),
     CreateSambaUser: vi.fn().mockResolvedValue(undefined),
     ChangeSambaUserPassword: vi.fn().mockResolvedValue(undefined),
