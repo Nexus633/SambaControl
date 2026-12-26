@@ -123,6 +123,15 @@ func validateUNC(unc string) error {
 	return nil
 }
 
+type MappingListError struct {
+	Message string
+	Detail  string
+}
+
+func (e *MappingListError) Error() string {
+	return e.Message
+}
+
 type Mapping struct {
 	Drive      string
 	RemotePath string
@@ -160,9 +169,13 @@ func (windowsDriver) ListMappings() ([]Mapping, error) {
 	hideCommandWindow(powershell)
 	output, err := powershell.Output()
 	if err != nil {
-		return nil, fmt.Errorf("Laufwerksmapping konnte nicht gelesen werden: %s", strings.TrimSpace(string(output)))
+		return nil, &MappingListError{Message: "Laufwerksmapping konnte nicht gelesen werden", Detail: strings.TrimSpace(string(output))}
 	}
-	trimmed := strings.TrimSpace(string(output))
+	return parseMappings(string(output))
+}
+
+func parseMappings(output string) ([]Mapping, error) {
+	trimmed := strings.TrimSpace(output)
 	if trimmed == "" || trimmed == "null" {
 		return []Mapping{}, nil
 	}
@@ -170,12 +183,12 @@ func (windowsDriver) ListMappings() ([]Mapping, error) {
 		trimmed = "[" + trimmed + "]"
 	}
 	var raw []struct {
-		LocalPath  string `json:"LocalPath"`
-		RemotePath string `json:"RemotePath"`
-		Status     string `json:"Status"`
+		LocalPath  string          `json:"LocalPath"`
+		RemotePath string          `json:"RemotePath"`
+		Status     json.RawMessage `json:"Status"`
 	}
 	if err := json.Unmarshal([]byte(trimmed), &raw); err != nil {
-		return nil, fmt.Errorf("Laufwerksmapping konnte nicht gelesen werden: %s", strings.TrimSpace(string(output)))
+		return nil, &MappingListError{Message: "Laufwerksmapping konnte nicht gelesen werden", Detail: strings.TrimSpace(output)}
 	}
 	mappings := make([]Mapping, 0, len(raw))
 	for _, item := range raw {
@@ -186,9 +199,25 @@ func (windowsDriver) ListMappings() ([]Mapping, error) {
 		if drive == "" {
 			continue
 		}
-		mappings = append(mappings, Mapping{Drive: drive, RemotePath: item.RemotePath, Status: item.Status})
+		mappings = append(mappings, Mapping{Drive: drive, RemotePath: item.RemotePath, Status: normalizeStatus(item.Status)})
 	}
 	return mappings, nil
+}
+
+func normalizeStatus(raw json.RawMessage) string {
+	if len(raw) == 0 || string(raw) == "null" {
+		return ""
+	}
+	var value any
+	if err := json.Unmarshal(raw, &value); err == nil {
+		switch typed := value.(type) {
+		case string:
+			return typed
+		case float64:
+			return fmt.Sprint(typed)
+		}
+	}
+	return strings.Trim(string(raw), "\"")
 }
 
 func (windowsDriver) RemoveDrive(drive string) error {

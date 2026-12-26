@@ -139,6 +139,30 @@ func TestManagerMapDriveValidatesInput(t *testing.T) {
 	}
 }
 
+func TestParseMappingsAcceptsSingleObjectWithNumericStatus(t *testing.T) {
+	output := `{"LocalPath":"Z:","RemotePath":"//server/share","Status":0}`
+
+	got, err := parseMappings(output)
+	if err != nil {
+		t.Fatalf("parseMappings() error = %v", err)
+	}
+	if len(got) != 1 || got[0].Drive != "Z:" || got[0].RemotePath != "//server/share" || got[0].Status != "0" {
+		t.Errorf("mappings = %#v, want Z: //server/share with status 0", got)
+	}
+}
+
+func TestParseMappingsErrorKeepsDetail(t *testing.T) {
+	_, err := parseMappings(`not json`)
+
+	detailed, ok := err.(*MappingListError)
+	if !ok {
+		t.Fatalf("error type = %T, want *MappingListError", err)
+	}
+	if detailed.Detail != "not json" {
+		t.Errorf("Detail = %q, want the raw output", detailed.Detail)
+	}
+}
+
 func TestWindowsDriverBuildsNetUseCommand(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("net is the Windows binary in this environment")

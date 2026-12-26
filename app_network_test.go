@@ -1,8 +1,10 @@
 package main
 
 import (
+	"errors"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 
 	"SambaClient/internal/networkdrive"
@@ -15,6 +17,7 @@ type fakeNetworkDriver struct {
 	removed  []string
 	calls    []networkdrive.Call
 	err      error
+	listErr  error
 }
 
 func (d *fakeNetworkDriver) ListDrives() ([]string, error) {
@@ -22,7 +25,7 @@ func (d *fakeNetworkDriver) ListDrives() ([]string, error) {
 }
 
 func (d *fakeNetworkDriver) ListMappings() ([]networkdrive.Mapping, error) {
-	return d.mappings, nil
+	return d.mappings, d.listErr
 }
 
 func (d *fakeNetworkDriver) MapDrive(drive, unc, username, password string, savePassword bool) error {
@@ -91,6 +94,40 @@ func TestAddNetworkDriveRejectsInvalidShareName(t *testing.T) {
 	}
 	if len(driver.calls) != 0 {
 		t.Errorf("driver called %d times, want 0", len(driver.calls))
+	}
+}
+
+func TestRemoveNetworkDriveReturnsCleanInUseHint(t *testing.T) {
+	driver := &fakeNetworkDriver{err: errors.New("raw net use output")}
+	app := &App{network: networkdrive.NewManagerWithDriver(driver)}
+
+	err := app.RemoveNetworkDrive("z:")
+	if err == nil {
+		t.Fatal("RemoveNetworkDrive() error = nil, want an in-use hint")
+	}
+	if !strings.Contains(err.Error(), "Dateien geöffnet") {
+		t.Errorf("error = %q, want an open-file hint", err)
+	}
+	if strings.Contains(err.Error(), "raw net use output") {
+		t.Errorf("error = %q, want the raw command output to stay out of the user message", err)
+	}
+}
+
+func TestListNetworkDriveMappingsReturnsCleanError(t *testing.T) {
+	driver := &fakeNetworkDriver{
+		listErr: &networkdrive.MappingListError{Message: "internal failure", Detail: `{"LocalPath":"Z:"}`},
+	}
+	app := &App{network: networkdrive.NewManagerWithDriver(driver)}
+
+	_, err := app.ListNetworkDriveMappings()
+	if err == nil {
+		t.Fatal("ListNetworkDriveMappings() error = nil, want an error")
+	}
+	if err.Error() != "Laufwerksmapping konnte nicht gelesen werden" {
+		t.Errorf("error = %q, want a clean message", err.Error())
+	}
+	if strings.Contains(err.Error(), "LocalPath") {
+		t.Errorf("error = %q, want the raw JSON to stay out of the user message", err.Error())
 	}
 }
 

@@ -203,10 +203,10 @@ export default function SharesPanel({ profileID, host, shares, loading, error, s
       {detachTarget && (
         <ConfirmDialog
           title={t('app.shareDetachTitle')}
-          message={t('app.shareDetachMessage', {
-            drive: detachTarget.drive,
-            share: detachShare?.name ?? '',
-          })}
+          message={`${t('app.shareDetachMessage', {
+                      drive: detachTarget.drive,
+                      share: detachShare?.name ?? '',
+                    })} ${t('app.shareDetachHint')}`}
           confirmLabel={t('app.shareDetach')}
           busy={detaching}
           error={detachError}

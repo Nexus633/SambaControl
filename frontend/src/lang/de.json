@@ -208,6 +208,7 @@
   "app.shareDetach": "Trennen",
   "app.shareDetachTitle": "Netzlaufwerk trennen?",
   "app.shareDetachMessage": "Das Laufwerk {drive} für die Freigabe {share} wird getrennt. Die Freigabe bleibt erhalten.",
+  "app.shareDetachHint": "Möglicherweise sind Dateien geöffnet oder eine Suche auf Z: ist noch nicht abgeschlossen. Bitte prüfe das, bevor du trennst.",
   "app.shareDetachError": "Netzlaufwerk konnte nicht getrennt werden.",
   "app.mappingsError": "Netzwerklaufwerke konnten nicht geladen werden.",
   "app.sharesDelete": "Löschen",

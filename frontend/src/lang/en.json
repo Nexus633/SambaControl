@@ -208,6 +208,7 @@
   "app.shareDetach": "Detach",
   "app.shareDetachTitle": "Detach network drive?",
   "app.shareDetachMessage": "The drive {drive} for share {share} will be detached. The share remains.",
+  "app.shareDetachHint": "Files may be open or a search on Z: may still be running. Please check before detaching.",
   "app.shareDetachError": "Could not detach network drive.",
   "app.mappingsError": "Could not load network drives.",
   "app.sharesDelete": "Delete",

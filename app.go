@@ -259,7 +259,24 @@ func (a *App) ListNetworkDriveMappings() ([]networkdrive.Mapping, error) {
 	if a.network == nil {
 		return nil, fmt.Errorf("Netzwerklaufwerke werden nicht unterstützt")
 	}
-	return a.network.ListMappings()
+	mappings, err := a.network.ListMappings()
+	if err != nil {
+		a.logNetworkDriveError("Laufwerksmapping konnte nicht gelesen werden", err)
+		return nil, fmt.Errorf("Laufwerksmapping konnte nicht gelesen werden")
+	}
+	return mappings, nil
+}
+
+func (a *App) logNetworkDriveError(message string, err error) {
+	if a.logs == nil {
+		return
+	}
+	var detailed *networkdrive.MappingListError
+	if errors.As(err, &detailed) {
+		a.logs.Error(message, detailed.Detail)
+		return
+	}
+	a.logs.Error(message, err.Error())
 }
 
 // RemoveNetworkDrive disconnects a mapped drive.
@@ -267,7 +284,11 @@ func (a *App) RemoveNetworkDrive(drive string) error {
 	if a.network == nil {
 		return fmt.Errorf("Netzwerklaufwerk wird nicht unterstützt")
 	}
-	return a.network.RemoveDrive(drive)
+	if err := a.network.RemoveDrive(drive); err != nil {
+		a.logNetworkDriveError("Netzlaufwerk konnte nicht getrennt werden", fmt.Errorf("%s: %w", drive, err))
+		return fmt.Errorf("Netzlaufwerk %s konnte nicht getrennt werden. Prüfe, ob Dateien geöffnet sind oder eine Suche auf %s läuft.", drive, drive)
+	}
+	return nil
 }
 
 // AddNetworkDrive maps a share on the connected server to a local Windows
