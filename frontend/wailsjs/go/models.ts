@@ -259,6 +259,7 @@ export namespace serverprofile {
 	    host: string;
 	    port: number;
 	    username: string;
+	    keyPath?: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new Profile(source);
@@ -271,6 +272,7 @@ export namespace serverprofile {
 	        this.host = source["host"];
 	        this.port = source["port"];
 	        this.username = source["username"];
+	        this.keyPath = source["keyPath"];
 	    }
 	}
 
@@ -282,6 +284,7 @@ export namespace serversettings {
 	    id: string;
 	    name: string;
 	    description: string;
+	    logLines?: number;
 	
 	    static createFrom(source: any = {}) {
 	        return new Preset(source);
@@ -292,6 +295,7 @@ export namespace serversettings {
 	        this.id = source["id"];
 	        this.name = source["name"];
 	        this.description = source["description"];
+	        this.logLines = source["logLines"];
 	    }
 	}
 	export class Settings {

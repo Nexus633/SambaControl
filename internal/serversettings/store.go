@@ -15,6 +15,7 @@ type Preset struct {
 	ID          string `json:"id"`
 	Name        string `json:"name"`
 	Description string `json:"description"`
+	LogLines    int    `json:"logLines,omitempty"`
 }
 
 // Settings stores per-server preferences. Only non-secret values are persisted.

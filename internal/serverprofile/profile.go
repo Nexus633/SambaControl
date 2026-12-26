@@ -6,13 +6,15 @@ import (
 )
 
 // Profile contains the non-secret connection details for a Samba host.
-// Authentication material is intentionally kept out of saved profiles.
+// Passwords and private keys are never stored; only a private key path may be
+// kept so quick connect can use a key that already exists on the client.
 type Profile struct {
-	ID       string `json:"id"`
-	Name     string `json:"name"`
-	Host     string `json:"host"`
-	Port     int    `json:"port"`
-	Username string `json:"username"`
+	ID        string `json:"id"`
+	Name      string `json:"name"`
+	Host      string `json:"host"`
+	Port      int    `json:"port"`
+	Username  string `json:"username"`
+	KeyPath   string `json:"keyPath,omitempty"`
 }
 
 // Validate checks the fields required to establish an SSH connection.

@@ -1,5 +1,6 @@
 import { useState, type FormEvent, type MouseEvent } from 'react';
 import type { ServerProfile } from '../models/serverProfile';
+import { selectPrivateKeyFile } from '../sshApi';
 import { useLanguage } from '../i18n';
 
 type Props = {
@@ -12,15 +13,29 @@ type Draft = {
   host: string;
   port: string;
   username: string;
+  keyPath: string;
 };
 
-const emptyDraft: Draft = { name: '', host: '', port: '22', username: '' };
+const emptyDraft: Draft = { name: '', host: '', port: '22', username: '', keyPath: '' };
 
 export default function ServerProfileDialog({ onClose, onSave }: Props) {
   const { t } = useLanguage();
   const [draft, setDraft] = useState(emptyDraft);
   const [formError, setFormError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [selectingKey, setSelectingKey] = useState(false);
+
+  async function browseKey() {
+    setSelectingKey(true);
+    try {
+      const path = await selectPrivateKeyFile();
+      if (path) setDraft({ ...draft, keyPath: path });
+    } catch {
+      // The file dialog is optional; keep the form usable.
+    } finally {
+      setSelectingKey(false);
+    }
+  }
 
   function handleBackdropMouseDown(event: MouseEvent<HTMLDivElement>) {
     if (event.target === event.currentTarget) onClose();
@@ -49,6 +64,7 @@ export default function ServerProfileDialog({ onClose, onSave }: Props) {
       host,
       port,
       username,
+      keyPath: draft.keyPath.trim(),
     };
     setBusy(true);
     setFormError('');
@@ -88,6 +104,16 @@ export default function ServerProfileDialog({ onClose, onSave }: Props) {
           <label className="form-field">
             <span>{t('app.sshUser')}</span>
             <input value={draft.username} onChange={(event) => setDraft({ ...draft, username: event.target.value })} placeholder={t('app.exampleUser')} />
+          </label>
+          <label className="form-field">
+            <span>{t('app.profileSSHKey')}</span>
+            <div className="path-input-row">
+              <input value={draft.keyPath} onChange={(event) => setDraft({ ...draft, keyPath: event.target.value })} placeholder={t('app.keyPathPlaceholder')} />
+              <button className="secondary-button" type="button" disabled={selectingKey} onClick={() => void browseKey()}>
+                {selectingKey ? t('app.opening') : t('app.browse')}
+              </button>
+            </div>
+            <small className="settings-hint">{t('app.profileSSHKeyHint')}</small>
           </label>
           {formError && <p className="form-error" role="alert">{formError}</p>}
           <div className="dialog-actions">

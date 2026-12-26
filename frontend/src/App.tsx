@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { LanguageProvider, useLanguage } from './i18n';
-import { listShares, probeServer, createSambaShare, updateSambaShare, deleteSambaShare, type HostFacts, type Share } from './sshApi';
+import { listShares, probeServer, createSambaShare, updateSambaShare, deleteSambaShare, connectServer, connectServerWithSavedPassword, getServerPassword, type HostFacts, type Share, type SSHAuth } from './sshApi';
 import ServerProfileDialog from './components/ServerProfileDialog';
 import ConfirmDialog from './components/ConfirmDialog';
 import HostPreflightPanel from './components/HostPreflightPanel';
@@ -20,18 +20,35 @@ import ServerSettingsPanel from './components/ServerSettingsPanel';
 import { ToastProvider, useToast } from './components/Toast';
 import { listServerProfiles } from './sshApi';
 import appIcon from './assets/images/app-icon.png';
-import type { ServerProfile } from './models/serverProfile';
+import { toSSHProfile, type ServerProfile } from './models/serverProfile';
 import './App.css';
 type ConfirmationAction =
   | { kind: 'delete-profile'; profileID: string }
   | { kind: 'disconnect'; profileID: string }
   | { kind: 'delete-share'; profileID: string; shareName: string };
+
+function PlayIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M8 5.2v13.6L19 12 8 5.2Z" fill="currentColor" />
+    </svg>
+  );
+}
+
+function TrashIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" />
+    </svg>
+  );
+}
 function AppWorkspace() {
   const { t } = useLanguage();
   const [profiles, setProfiles] = useState<ServerProfile[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [profilesLoading, setProfilesLoading] = useState(true);
   const [profilesError, setProfilesError] = useState('');
+  const [credentialsById, setCredentialsById] = useState<Record<string, boolean>>({});
   const [serverDialogOpen, setServerDialogOpen] = useState(false);
   const [connectDialogOpen, setConnectDialogOpen] = useState(false);
   const [connectedIDs, setConnectedIDs] = useState<string[]>([]);
@@ -71,6 +88,18 @@ function AppWorkspace() {
       setProfilesLoading(false);
     }
   }, [addLog]);
+
+  const refreshCredentials = useCallback(async () => {
+    const entries = await Promise.all(profiles.map(async (profile) => {
+      const password = await getServerPassword(profile.id).catch(() => '');
+      return [profile.id, Boolean(password) || Boolean(profile.keyPath)] as const;
+    }));
+    setCredentialsById(Object.fromEntries(entries));
+  }, [profiles]);
+
+  useEffect(() => {
+    void refreshCredentials();
+  }, [refreshCredentials]);
 
   useEffect(() => {
     void refreshProfiles();
@@ -233,6 +262,26 @@ function AppWorkspace() {
     void runSharesList(profileID);
   }
 
+  async function quickConnect(profile: ServerProfile) {
+    setSelectedId(profile.id);
+    setConnectionError('');
+    try {
+      const auth: SSHAuth = profile.keyPath
+        ? { method: 'private-key', privateKeyPath: profile.keyPath }
+        : { method: 'password', password: '' };
+      const result = profile.keyPath
+        ? await connectServer(profile.id, toSSHProfile(profile), auth)
+        : await connectServerWithSavedPassword(profile.id, toSSHProfile(profile), auth);
+      if (!result.connected) throw new Error(t('app.connectionError'));
+      markConnected(profile.id);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : t('app.connectionError');
+      setConnectionError(message);
+      addLog('error', t('app.connectionError'), message);
+      notify(message, 'error');
+    }
+  }
+
   return (
     <div className="app-shell">
       <header className="topbar">
@@ -281,15 +330,31 @@ function AppWorkspace() {
                     <span className="server-item-name">{profile.name}</span>
                     <span className="server-item-host">{profile.host}</span>
                   </button>
-                  <button
-                    className="remove-server"
-                    type="button"
-                    aria-label={t('app.profileRemove', { name: profile.name })}
-                    onClick={() => {
-                      setConfirmationError('');
-                      setConfirmation({ kind: 'delete-profile', profileID: profile.id });
-                    }}
-                  >×</button>
+                  <div className="server-actions">
+                    {credentialsById[profile.id] && (
+                      <button
+                        className="server-action"
+                        type="button"
+                        aria-label={t('app.quickConnect')}
+                        title={t('app.quickConnect')}
+                        onClick={() => void quickConnect(profile)}
+                      >
+                        <PlayIcon />
+                      </button>
+                    )}
+                    <button
+                      className="server-action danger"
+                      type="button"
+                      aria-label={t('app.profileRemove', { name: profile.name })}
+                      title={t('app.profileRemove', { name: profile.name })}
+                      onClick={() => {
+                        setConfirmationError('');
+                        setConfirmation({ kind: 'delete-profile', profileID: profile.id });
+                      }}
+                    >
+                      <TrashIcon />
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -458,6 +523,7 @@ function AppWorkspace() {
           profile={selectedProfile}
           onClose={() => setConnectDialogOpen(false)}
           onConnected={markConnected}
+          onPasswordSaved={() => void refreshCredentials()}
         />
       )}
       {shareDialog && selectedProfile && (

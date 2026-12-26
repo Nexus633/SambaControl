@@ -39,8 +39,8 @@ export default function SharesPanel({ shares, loading, error, onRefresh, onCreat
         </div>
       </div>
       {error && <p className="form-error" role="alert">{error}</p>}
-      <div className="table-header" role="row">
-        <span>{t('app.shareName')}</span><span>{t('app.sharePath')}</span><span>{t('app.shareComment')}</span><span>{t('app.shareReadOnly')}</span><span>{t('app.sharesEdit')}</span><span>{t('app.sharesDelete')}</span>
+      <div className="table-header shares-table" role="row">
+        <span>{t('app.shareName')}</span><span>{t('app.sharePath')}</span><span>{t('app.shareComment')}</span><span>{t('app.shareReadOnly')}</span><span>{t('app.sharesActions')}</span>
       </div>
       {!error && shares.length === 0 && (
         <div className="table-empty">
@@ -56,7 +56,7 @@ export default function SharesPanel({ shares, loading, error, onRefresh, onCreat
       {!error && shares.length > 0 && (
         <div className="table-body" role="rowgroup">
           {shares.map((share) => (
-            <div className="table-row" role="row" key={share.name}>
+            <div className="table-row shares-table" role="row" key={share.name}>
               <span role="cell">
                 <strong>{share.name}</strong>
                 {share.special && <span className="badge">{t('app.shareSpecial')}</span>}

@@ -15,15 +15,16 @@ type Props = {
   profile: ServerProfile;
   onClose: () => void;
   onConnected: (profileID: string) => void;
+  onPasswordSaved?: () => void;
 };
 
 type PendingHostKey = { fingerprint: string; publicKey: string };
 
-export default function SSHConnectionDialog({ profile, onClose, onConnected }: Props) {
+export default function SSHConnectionDialog({ profile, onClose, onConnected, onPasswordSaved }: Props) {
   const { t } = useLanguage();
   const [authMethod, setAuthMethod] = useState<SSHAuth['method']>('password');
   const [password, setPassword] = useState('');
-  const [privateKeyPath, setPrivateKeyPath] = useState('');
+  const [privateKeyPath, setPrivateKeyPath] = useState(profile.keyPath ?? '');
   const [privateKeyPassphrase, setPrivateKeyPassphrase] = useState('');
   const [connectionError, setConnectionError] = useState('');
   const [pendingHostKey, setPendingHostKey] = useState<PendingHostKey | null>(null);
@@ -55,7 +56,13 @@ export default function SSHConnectionDialog({ profile, onClose, onConnected }: P
     }
   }
 
-  function currentAuth(): SSHAuth {
+  function handleAuthMethodChange(method: SSHAuth['method']) {
+    setAuthMethod(method);
+    if (method === 'private-key' && !privateKeyPath.trim() && profile.keyPath) {
+      setPrivateKeyPath(profile.keyPath);
+    }
+  }
+    function currentAuth(): SSHAuth {
     return authMethod === 'password'
       ? { method: 'password', password }
       : { method: 'private-key', privateKeyPath, privateKeyPassphrase };
@@ -75,6 +82,7 @@ export default function SSHConnectionDialog({ profile, onClose, onConnected }: P
     if (!result.connected) throw new Error(t('app.connectionError'));
     if (useSavedPassword === false && savePassword && auth.method === 'password') {
       await saveServerPassword(profile.id, auth.password ?? '');
+      onPasswordSaved?.();
     }
     onConnected(profile.id);
     onClose();
@@ -164,7 +172,7 @@ export default function SSHConnectionDialog({ profile, onClose, onConnected }: P
           <form onSubmit={startConnection} noValidate>
             <label className="form-field">
               <span>{t('app.authMethod')}</span>
-              <select aria-label={t('app.authMethod')} value={authMethod} onChange={(event) => setAuthMethod(event.target.value as SSHAuth['method'])}>
+              <select aria-label={t('app.authMethod')} value={authMethod} onChange={(event) => handleAuthMethodChange(event.target.value as SSHAuth['method'])}>
                 <option value="password">{t('app.passwordAuth')}</option>
                 <option value="private-key">{t('app.keyAuth')}</option>
               </select>

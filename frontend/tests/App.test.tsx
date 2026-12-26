@@ -487,7 +487,7 @@ describe('server profile workspace', () => {
     selectView('Server-Einstellungen');
 
     expect(await screen.findByText('smbd: test log')).toBeTruthy();
-    fireEvent.change(screen.getByLabelText('Log-Lines'), { target: { value: '500' } });
+    fireEvent.change(screen.getAllByLabelText('Log-Zeilen')[0], { target: { value: '500' } });
     await waitFor(() => expect(backend.SaveServerSettings).toHaveBeenCalledWith('srv-1', expect.objectContaining({ logLines: 500 })));
     expect(await screen.findByText('smbd: test log')).toBeTruthy();
   });
@@ -794,5 +794,89 @@ describe('server profile workspace', () => {
 
     expect(await screen.findByText('team')).toBeTruthy();
     expect(screen.getAllByText('—').length).toBeGreaterThan(0);
+  });
+
+  it('quick-connects with a saved password and shows a trash action', async () => {
+    const backend = installBackend();
+    backend.GetServerPassword.mockResolvedValue('stored-password');
+    backend.ConnectServerWithSavedPassword.mockResolvedValue({ connected: true, requiresTrust: false });
+
+    await renderWithProfile();
+
+    const quickConnect = await screen.findByRole('button', { name: 'Schnellverbindung' });
+    expect(screen.getByRole('button', { name: 'Serverprofil entfernen: NAS Zuhause' })).toBeTruthy();
+
+    fireEvent.click(quickConnect);
+    await within(screen.getByRole('banner')).findByText('Verbunden');
+    expect(backend.ConnectServerWithSavedPassword).toHaveBeenCalledWith('srv-1', {
+      name: 'NAS Zuhause', host: '192.168.1.20', port: 22, username: 'samba-admin',
+    }, { method: 'password', password: '' });
+  });
+
+  it('quick-connects with a stored SSH key', async () => {
+    const backend = installBackend();
+    backend.ListServerProfiles.mockResolvedValue([{ ...savedProfile, keyPath: 'C:\\Users\\Andre\\.ssh\\id_ed25519' }]);
+    backend.ConnectServer.mockResolvedValue({ connected: true, requiresTrust: false });
+
+    await renderWithProfile();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Schnellverbindung' }));
+    await within(screen.getByRole('banner')).findByText('Verbunden');
+    expect(backend.ConnectServer).toHaveBeenCalledWith('srv-1', {
+      name: 'NAS Zuhause', host: '192.168.1.20', port: 22, username: 'samba-admin',
+    }, { method: 'private-key', privateKeyPath: 'C:\\Users\\Andre\\.ssh\\id_ed25519' });
+  });
+
+  it('saves one toast and supports applying, editing and deleting presets', async () => {
+    const backend = installBackend();
+    backend.ConnectServer.mockResolvedValue({ connected: true, requiresTrust: false });
+    let currentSettings = {
+      profileId: 'srv-1',
+      logLines: 200,
+      presets: [] as Array<{ id: string; name: string; description: string; logLines?: number }>,
+      updatedAt: '2026-12-26T00:00:00Z',
+    };
+    backend.GetServerSettings.mockImplementation(async () => ({ ...currentSettings }));
+    backend.SaveServerSettings.mockImplementation(async (_profileID, next) => {
+      currentSettings = { ...next, profileId: 'srv-1' };
+      return currentSettings;
+    });
+
+    await renderWithProfile();
+    fireEvent.click(screen.getByRole('button', { name: 'SSH verbinden' }));
+    fireEvent.change(screen.getByLabelText('SSH-Passwort'), { target: { value: 'ephemeral-secret' } });
+    fireEvent.click(screen.getByRole('button', { name: 'SSH-Verbindung starten' }));
+    await within(screen.getByRole('banner')).findByText('Verbunden');
+    selectView('Server-Einstellungen');
+    await screen.findByText('Noch keine Presets');
+
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Read-only' } });
+    fireEvent.change(screen.getByLabelText('Beschreibung'), { target: { value: 'Test' } });
+    fireEvent.change(screen.getAllByLabelText('Log-Zeilen')[1], { target: { value: '500' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Preset speichern' }));
+
+    await waitFor(() => expect(backend.SaveServerSettings).toHaveBeenCalledWith('srv-1', expect.objectContaining({
+      logLines: 200,
+      presets: [expect.objectContaining({ name: 'Read-only', logLines: 500 })],
+    })));
+    expect(await screen.findByText('Preset gespeichert.')).toBeTruthy();
+    expect(screen.getAllByText('Preset gespeichert.')).toHaveLength(1);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Anwenden' }));
+    await waitFor(() => expect(backend.SaveServerSettings).toHaveBeenLastCalledWith('srv-1', expect.objectContaining({ logLines: 500 })));
+    expect(await screen.findByText('Preset „Read-only“ angewendet.')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Preset „Read-only“ bearbeiten' }));
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Read-only v2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Preset aktualisieren' }));
+    await waitFor(() => expect(backend.SaveServerSettings).toHaveBeenLastCalledWith('srv-1', expect.objectContaining({
+      presets: [expect.objectContaining({ name: 'Read-only v2', logLines: 500 })],
+    })));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Preset „Read-only v2“ löschen' }));
+    const confirm = screen.getByRole('alertdialog');
+    fireEvent.click(within(confirm).getByRole('button', { name: 'Preset löschen' }));
+    await waitFor(() => expect(backend.SaveServerSettings).toHaveBeenLastCalledWith('srv-1', expect.objectContaining({ presets: [] })));
+    expect(await screen.findByText('Noch keine Presets')).toBeTruthy();
   });
 });

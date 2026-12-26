@@ -4,12 +4,14 @@ export type ServerProfile = {
   host: string;
   port: number;
   username: string;
+  keyPath?: string;
 };
 
 export type Preset = {
   id: string;
   name: string;
   description: string;
+  logLines?: number;
 };
 
 export type ServerSettings = {
