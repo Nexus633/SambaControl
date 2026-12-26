@@ -4,6 +4,7 @@ package networkdrive
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os/exec"
 	"regexp"
@@ -18,7 +19,7 @@ type Driver interface {
 	ListDrives() ([]string, error)
 	ListMappings() ([]Mapping, error)
 	MapDrive(drive, unc, username, password string, savePassword bool) error
-	RemoveDrive(drive string) error
+	RemoveDrive(drive string, force bool) error
 }
 
 // Manager validates the mapping inputs and delegates to the local driver.
@@ -64,8 +65,10 @@ func (m *Manager) ListMappings() ([]Mapping, error) {
 	return mappings, nil
 }
 
-// RemoveDrive disconnects a mapped drive.
-func (m *Manager) RemoveDrive(drive string) error {
+// RemoveDrive disconnects a mapped drive. When force is true, the command is
+// allowed to answer Windows' "force the disconnection" prompt; otherwise it
+// answers "no" so the app never forces a disconnect without confirmation.
+func (m *Manager) RemoveDrive(drive string, force bool) error {
 	if m == nil || m.driver == nil {
 		return fmt.Errorf("Netzwerklaufwerk wird nicht unterstützt")
 	}
@@ -76,7 +79,7 @@ func (m *Manager) RemoveDrive(drive string) error {
 	if err := validateDrive(drive); err != nil {
 		return err
 	}
-	return m.driver.RemoveDrive(drive)
+	return m.driver.RemoveDrive(drive, force)
 }
 
 // MapDrive connects a share to a drive. The password is passed to the local
@@ -140,6 +143,7 @@ func (e *MappingListError) Error() string {
 type CommandError struct {
 	Message string
 	Detail  string
+	InUse   bool
 }
 
 func (e *CommandError) Error() string {
@@ -274,7 +278,7 @@ func normalizeStatus(raw json.RawMessage) string {
 	return strings.Trim(string(raw), "\"")
 }
 
-func (windowsDriver) RemoveDrive(drive string) error {
+func (windowsDriver) RemoveDrive(drive string, force bool) error {
 	drive = strings.ToUpper(strings.TrimSpace(drive))
 	if len(drive) == 1 && drive[0] >= 'A' && drive[0] <= 'Z' {
 		drive += ":"
@@ -283,6 +287,9 @@ func (windowsDriver) RemoveDrive(drive string) error {
 		return err
 	}
 	command := exec.Command("net", "use", drive, "/delete")
+	// Decline Windows' force prompt on a normal detach. For an explicit
+	// force, answer the prompt and cover localized Y/N/J/N variants.
+	command.Stdin = strings.NewReader(forcePrompt(force))
 	hideCommandWindow(command)
 	output, err := command.CombinedOutput()
 	if err != nil {
@@ -290,12 +297,28 @@ func (windowsDriver) RemoveDrive(drive string) error {
 		if message == "" {
 			message = err.Error()
 		}
+		prefix := "Netzlaufwerk %s konnte nicht getrennt werden"
+		if force {
+			prefix = "Netzlaufwerk %s konnte nicht erzwungen getrennt werden"
+		}
+		detail := message
+		clean := fmt.Sprintf(prefix, drive)
+		var exitErr *exec.ExitError
+		inUse := errors.As(err, &exitErr) && exitErr.ExitCode() == 32
 		return &CommandError{
-			Message: fmt.Sprintf("Netzlaufwerk %s konnte nicht getrennt werden. Prüfe, ob Dateien geöffnet sind oder eine Suche auf %s läuft.", drive, drive),
-			Detail:  message,
+			Message: fmt.Sprintf("%s. Prüfe, ob Dateien geöffnet sind oder eine Suche auf %s läuft.", clean, drive),
+			Detail:  detail,
+			InUse:   inUse,
 		}
 	}
 	return nil
+}
+
+func forcePrompt(force bool) string {
+	if force {
+		return "Y\nJ\n"
+	}
+	return "N\n"
 }
 
 func (windowsDriver) MapDrive(drive, unc, username, password string, savePassword bool) error {

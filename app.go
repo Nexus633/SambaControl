@@ -284,14 +284,34 @@ func (a *App) logNetworkDriveError(message string, err error) {
 	a.logs.Error(message, err.Error())
 }
 
-// RemoveNetworkDrive disconnects a mapped drive.
+// RemoveNetworkDrive disconnects a mapped drive. The Wails boundary returns a
+// stable code so the frontend can translate the reason instead of rendering
+// backend prose; the raw command output remains in the application log.
 func (a *App) RemoveNetworkDrive(drive string) error {
 	if a.network == nil {
 		return fmt.Errorf("Netzwerklaufwerk wird nicht unterstützt")
 	}
-	if err := a.network.RemoveDrive(drive); err != nil {
+	if err := a.network.RemoveDrive(drive, false); err != nil {
 		a.logNetworkDriveError("Netzlaufwerk konnte nicht getrennt werden", fmt.Errorf("%s: %w", drive, err))
-		return fmt.Errorf("Netzlaufwerk %s konnte nicht getrennt werden. Prüfe, ob Dateien geöffnet sind oder eine Suche auf %s läuft.", drive, drive)
+		code := "network-drive-detach-failed"
+		var commandError *networkdrive.CommandError
+		if errors.As(err, &commandError) && commandError.InUse {
+			code = "network-drive-detach-in-use"
+		}
+		return fmt.Errorf("%s: %s", code, drive)
+	}
+	return nil
+}
+
+// ForceRemoveNetworkDrive disconnects a mapped drive after the user confirmed
+// that open files or connections may be disconnected.
+func (a *App) ForceRemoveNetworkDrive(drive string) error {
+	if a.network == nil {
+		return fmt.Errorf("Netzwerklaufwerk wird nicht unterstützt")
+	}
+	if err := a.network.RemoveDrive(drive, true); err != nil {
+		a.logNetworkDriveError("Netzlaufwerk konnte nicht erzwungen getrennt werden", fmt.Errorf("%s: %w", drive, err))
+		return fmt.Errorf("network-drive-force-remove-failed: %s", drive)
 	}
 	return nil
 }

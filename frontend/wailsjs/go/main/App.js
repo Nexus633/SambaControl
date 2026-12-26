@@ -74,6 +74,10 @@ export function DisconnectServer(arg1) {
   return window['go']['main']['App']['DisconnectServer'](arg1);
 }
 
+export function ForceRemoveNetworkDrive(arg1) {
+  return window['go']['main']['App']['ForceRemoveNetworkDrive'](arg1);
+}
+
 export function GetAppLogs(arg1) {
   return window['go']['main']['App']['GetAppLogs'](arg1);
 }

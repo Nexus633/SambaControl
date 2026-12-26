@@ -1,115 +1,177 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { LanguageProvider } from '../src/i18n';
-import NetworkDriveDialog from '../src/components/NetworkDriveDialog';
-import { addNetworkDrive, listSambaGroups, type Share } from '../src/sshApi';
-
-vi.mock('../src/sshApi', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../src/sshApi')>();
-  return {
-    ...actual,
-    addNetworkDrive: vi.fn(),
-    listSambaUsers: vi.fn().mockResolvedValue([
-      { name: 'samba user', uid: '1000' },
-      { name: 'staff', uid: '1001' },
-      { name: 'alice', uid: '1002' },
-      { name: 'bob', uid: '1003' },
-    ]),
-    listSambaGroups: vi.fn().mockResolvedValue([]),
-  };
-});
-
-const mapDrive = vi.mocked(addNetworkDrive);
-const listGroups = vi.mocked(listSambaGroups);
-
-const share: Share = {
-  name: 'archive',
-  path: '/srv/archive',
-  comment: '',
-  readOnly: false,
-  validUsers: 'staff',
-  special: false,
-  available: true,
-};
+import { afterEach, describe, expect, it } from "vitest";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import App from "../src/App";
+import { installBackend } from "./fixtures";
 
 afterEach(() => {
   cleanup();
-  vi.clearAllMocks();
+  localStorage.clear();
+  Object.defineProperty(window, "go", { configurable: true, value: undefined });
 });
 
-function renderDialog(onMapped = vi.fn(), shares: Share[] = [share], drives = ['Z:'], initialShareName = '') {
-  render(
-    <LanguageProvider>
-      <NetworkDriveDialog
-        profileID="profile-1"
-        shares={shares}
-        driveLetters={drives}
-        initialShareName={initialShareName}
-        onClose={() => {}}
-        onMapped={onMapped}
-      />
-    </LanguageProvider>,
+async function mountMappedDrive(backend: ReturnType<typeof installBackend>) {
+  backend.ConnectServer.mockResolvedValue({
+    connected: true,
+    requiresTrust: false,
+  });
+  backend.ListShares.mockResolvedValue([
+    {
+      name: "public",
+      path: "/srv/samba/public",
+      comment: "",
+      readOnly: false,
+      validUsers: "",
+      special: false,
+      available: true,
+    },
+    {
+      name: "archive",
+      path: "/srv/archive",
+      comment: "",
+      readOnly: true,
+      validUsers: "",
+      special: false,
+      available: true,
+    },
+  ]);
+  backend.ListNetworkDriveMappings.mockResolvedValueOnce([
+    {
+      Drive: "Z:",
+      RemotePath:
+        String.fromCharCode(92, 92) +
+        "192.168.1.20" +
+        String.fromCharCode(92) +
+        "public",
+      Status: "OK",
+    },
+  ]).mockResolvedValue([]);
+
+  render(<App />);
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: /^NAS Zuhause/ })).toBeTruthy(),
   );
-  return onMapped;
+
+  fireEvent.click(screen.getByRole("button", { name: "SSH verbinden" }));
+  fireEvent.change(screen.getByLabelText("SSH-Passwort"), {
+    target: { value: "ephemeral-secret" },
+  });
+  fireEvent.click(
+    screen.getByRole("button", { name: "SSH-Verbindung starten" }),
+  );
+  await within(screen.getByRole("banner")).findByText("Verbunden");
+  expect(await screen.findByText("Als Laufwerk Z: eingebunden")).toBeTruthy();
 }
 
-describe('NetworkDriveDialog', () => {
-  it('maps the selected share and forwards the save-password option', async () => {
-    mapDrive.mockResolvedValue(undefined);
-    const onMapped = renderDialog();
+describe("Netzlaufwerk-Dialoge", () => {
+  it("fragt vor der Zwangstrennung und aktualisiert nach Erfolg", async () => {
+    const backend = installBackend();
+    await mountMappedDrive(backend);
+    backend.RemoveNetworkDrive.mockRejectedValueOnce(
+      new Error("network-drive-detach-in-use: Z:"),
+    );
 
-    await waitFor(() => expect(screen.getByRole('option', { name: 'staff' })).toBeTruthy());
-    fireEvent.change(screen.getByLabelText('Benutzer'), { target: { value: 'staff' } });
-    fireEvent.change(screen.getByLabelText('Passwort'), { target: { value: 'secret' } });
-    fireEvent.click(screen.getByLabelText(/Windows merkt sich das Passwort/));
-    fireEvent.click(screen.getByRole('button', { name: 'Netzlaufwerk hinzufügen' }));
+    const region = screen.getByRole("region", { name: /Freigaben/ });
+    fireEvent.click(within(region).getByRole("button", { name: "Trennen" }));
+    const normalDialog = await screen.findByRole("alertdialog");
+    fireEvent.click(
+      within(normalDialog).getByRole("button", { name: "Trennen" }),
+    );
 
-    await waitFor(() => {
-      expect(mapDrive).toHaveBeenCalledWith('profile-1', 'archive', 'Z:', 'staff', 'secret', true);
-    });
-    expect(onMapped).toHaveBeenCalledTimes(1);
+    await waitFor(() =>
+      expect(backend.RemoveNetworkDrive).toHaveBeenCalledWith("Z:"),
+    );
+    const forceDialog = await screen.findByRole("alertdialog");
+    expect(
+      within(forceDialog).getByRole("heading", { name: /erzwingen/i }),
+    ).toBeTruthy();
+    fireEvent.click(
+      within(forceDialog).getByRole("button", { name: "Erzwingen" }),
+    );
+
+    await waitFor(() =>
+      expect(backend.ForceRemoveNetworkDrive).toHaveBeenCalledWith("Z:"),
+    );
   });
 
-  it('shows an error when the mapping fails', async () => {
-    mapDrive.mockRejectedValue(new Error('Systemfehler 53'));
-    const onMapped = renderDialog();
+  it("zeigt nach fehlgeschlagener Zwangstrennung einen separaten Schließen-Dialog", async () => {
+    const backend = installBackend();
+    await mountMappedDrive(backend);
+    backend.RemoveNetworkDrive.mockRejectedValueOnce(
+      new Error("network-drive-detach-in-use: Z:"),
+    );
+    backend.ForceRemoveNetworkDrive.mockRejectedValueOnce(
+      new Error("network-drive-force-remove-failed: Z:"),
+    );
 
-    await waitFor(() => expect(screen.getByRole('option', { name: 'staff' })).toBeTruthy());
-    fireEvent.change(screen.getByLabelText('Benutzer'), { target: { value: 'staff' } });
-    fireEvent.change(screen.getByLabelText('Passwort'), { target: { value: 'secret' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Netzlaufwerk hinzufügen' }));
+    const region = screen.getByRole("region", { name: /Freigaben/ });
+    fireEvent.click(within(region).getByRole("button", { name: "Trennen" }));
+    const normalDialog = await screen.findByRole("alertdialog");
+    fireEvent.click(
+      within(normalDialog).getByRole("button", { name: "Trennen" }),
+    );
 
-    expect(await screen.findByText('Systemfehler 53')).toBeTruthy();
-    expect(onMapped).not.toHaveBeenCalled();
+    await waitFor(() =>
+      expect(backend.RemoveNetworkDrive).toHaveBeenCalledWith("Z:"),
+    );
+    const forceDialog = await screen.findByRole("alertdialog");
+    fireEvent.click(
+      within(forceDialog).getByRole("button", { name: "Erzwingen" }),
+    );
+
+    const failureDialog = await screen.findByRole("alertdialog");
+    expect(
+      within(failureDialog).getByRole("heading", {
+        name: /Zwangstrennung fehlgeschlagen/i,
+      }),
+    ).toBeTruthy();
+    expect(
+      within(failureDialog).getByRole("button", { name: "Schließen" }),
+    ).toBeTruthy();
+    expect(
+      within(failureDialog).queryByRole("button", { name: "Abbrechen" }),
+    ).toBeNull();
+
+    fireEvent.click(
+      within(failureDialog).getByRole("button", { name: "Schließen" }),
+    );
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(
+      within(region).getByRole("button", { name: "Trennen" }),
+    ).toBeTruthy();
   });
 
-  it('offers only users allowed by a group in the share', async () => {
-    mapDrive.mockResolvedValue(undefined);
-    listGroups.mockResolvedValue([{ name: 'staff', gid: '1000', members: ['alice', 'bob'] }]);
-    const groupShare: Share = { ...share, validUsers: '@staff' };
-    renderDialog(vi.fn(), [groupShare], ['Z:']);
+  it("zeigt einen übersetzten normalen Fehler ohne Zwangsoption", async () => {
+    const backend = installBackend();
+    await mountMappedDrive(backend);
+    backend.RemoveNetworkDrive.mockRejectedValueOnce(
+      new Error("network-drive-detach-failed: Z:"),
+    );
 
-    await waitFor(() => expect(screen.getByRole('option', { name: 'alice' })).toBeTruthy());
-    expect(screen.queryByRole('option', { name: 'staff' })).toBeNull();
-    fireEvent.change(screen.getByLabelText('Benutzer'), { target: { value: 'alice' } });
-    fireEvent.change(screen.getByLabelText('Passwort'), { target: { value: 'secret' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Netzlaufwerk hinzufügen' }));
+    const region = screen.getByRole("region", { name: /Freigaben/ });
+    fireEvent.click(within(region).getByRole("button", { name: "Trennen" }));
+    const normalDialog = await screen.findByRole("alertdialog");
+    fireEvent.click(
+      within(normalDialog).getByRole("button", { name: "Trennen" }),
+    );
 
-    await waitFor(() => {
-      expect(mapDrive).toHaveBeenCalledWith('profile-1', 'archive', 'Z:', 'alice', 'secret', false);
-    });
-  });
+    await waitFor(() =>
+      expect(
+        within(normalDialog).getByText(/konnte nicht getrennt werden/i),
+      ).toBeTruthy(),
+    );
+    expect(screen.queryByText(/Verbindung erzwingen/i)).toBeNull();
 
-  it('preselects the share requested by the caller', () => {
-    renderDialog(vi.fn(), [share, { ...share, name: 'docs' }], ['Z:'], 'docs');
-    expect((screen.getByLabelText('Freigabe') as HTMLSelectElement).value).toBe('docs');
-  });
-
-  it('blocks submission without manageable shares or free drive letters', () => {
-    renderDialog(vi.fn(), [], []);
-    expect(screen.getByText('Keine verwaltbaren Freigaben gefunden.')).toBeTruthy();
-    const submit = screen.getByRole('button', { name: 'Netzlaufwerk hinzufügen' }) as HTMLButtonElement;
-    expect(submit.disabled).toBe(true);
+    fireEvent.click(
+      within(normalDialog).getByRole("button", { name: "Abbrechen" }),
+    );
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
   });
 });

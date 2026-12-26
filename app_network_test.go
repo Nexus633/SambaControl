@@ -12,12 +12,13 @@ import (
 )
 
 type fakeNetworkDriver struct {
-	drives   []string
-	mappings []networkdrive.Mapping
-	removed  []string
-	calls    []networkdrive.Call
-	err      error
-	listErr  error
+	drives       []string
+	mappings     []networkdrive.Mapping
+	removed      []string
+	forceRemoved []string
+	calls        []networkdrive.Call
+	err          error
+	listErr      error
 }
 
 func (d *fakeNetworkDriver) ListDrives() ([]string, error) {
@@ -39,8 +40,11 @@ func (d *fakeNetworkDriver) MapDrive(drive, unc, username, password string, save
 	return d.err
 }
 
-func (d *fakeNetworkDriver) RemoveDrive(drive string) error {
+func (d *fakeNetworkDriver) RemoveDrive(drive string, force bool) error {
 	d.removed = append(d.removed, drive)
+	if force {
+		d.forceRemoved = append(d.forceRemoved, drive)
+	}
 	return d.err
 }
 
@@ -97,16 +101,38 @@ func TestAddNetworkDriveRejectsInvalidShareName(t *testing.T) {
 	}
 }
 
-func TestRemoveNetworkDriveReturnsCleanInUseHint(t *testing.T) {
+func TestRemoveNetworkDriveReturnsInUseCode(t *testing.T) {
+	driver := &fakeNetworkDriver{
+		err: &networkdrive.CommandError{
+			Message: "internal in-use failure",
+			Detail:  "raw net use output",
+			InUse:   true,
+		},
+	}
+	app := &App{network: networkdrive.NewManagerWithDriver(driver)}
+
+	err := app.RemoveNetworkDrive("z:")
+	if err == nil {
+		t.Fatal("RemoveNetworkDrive() error = nil, want an in-use code")
+	}
+	if !strings.Contains(err.Error(), "network-drive-detach-in-use") {
+		t.Errorf("error = %q, want an in-use code", err)
+	}
+	if strings.Contains(err.Error(), "raw net use output") {
+		t.Errorf("error = %q, want the raw command output to stay out of the user message", err)
+	}
+}
+
+func TestRemoveNetworkDriveReturnsFailureCode(t *testing.T) {
 	driver := &fakeNetworkDriver{err: errors.New("raw net use output")}
 	app := &App{network: networkdrive.NewManagerWithDriver(driver)}
 
 	err := app.RemoveNetworkDrive("z:")
 	if err == nil {
-		t.Fatal("RemoveNetworkDrive() error = nil, want an in-use hint")
+		t.Fatal("RemoveNetworkDrive() error = nil, want a failure code")
 	}
-	if !strings.Contains(err.Error(), "Dateien geöffnet") {
-		t.Errorf("error = %q, want an open-file hint", err)
+	if !strings.Contains(err.Error(), "network-drive-detach-failed") {
+		t.Errorf("error = %q, want a failure code", err)
 	}
 	if strings.Contains(err.Error(), "raw net use output") {
 		t.Errorf("error = %q, want the raw command output to stay out of the user message", err)
@@ -128,6 +154,34 @@ func TestListNetworkDriveMappingsReturnsCleanError(t *testing.T) {
 	}
 	if strings.Contains(err.Error(), "LocalPath") {
 		t.Errorf("error = %q, want the raw JSON to stay out of the user message", err.Error())
+	}
+}
+
+func TestForceRemoveNetworkDriveAsksDriverForForce(t *testing.T) {
+	driver := &fakeNetworkDriver{}
+	app := &App{network: networkdrive.NewManagerWithDriver(driver)}
+
+	if err := app.ForceRemoveNetworkDrive("z:"); err != nil {
+		t.Fatalf("ForceRemoveNetworkDrive() error = %v", err)
+	}
+	if !reflect.DeepEqual(driver.forceRemoved, []string{"Z:"}) {
+		t.Errorf("forceRemoved = %v, want [Z:]", driver.forceRemoved)
+	}
+}
+
+func TestForceRemoveNetworkDriveReturnsFailureCode(t *testing.T) {
+	driver := &fakeNetworkDriver{err: errors.New("raw force failure")}
+	app := &App{network: networkdrive.NewManagerWithDriver(driver)}
+
+	err := app.ForceRemoveNetworkDrive("z:")
+	if err == nil {
+		t.Fatal("ForceRemoveNetworkDrive() error = nil, want a failure code")
+	}
+	if !strings.Contains(err.Error(), "network-drive-force-remove-failed") {
+		t.Errorf("error = %q, want a force failure code", err)
+	}
+	if strings.Contains(err.Error(), "raw force failure") {
+		t.Errorf("error = %q, want the raw command output to stay out of the user message", err)
 	}
 }
 

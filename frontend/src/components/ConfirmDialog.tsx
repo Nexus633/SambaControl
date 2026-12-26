@@ -1,5 +1,5 @@
-import { useEffect, useId, type MouseEvent } from 'react';
-import { useLanguage } from '../i18n';
+import { useEffect, useId, type MouseEvent } from "react";
+import { useLanguage } from "../i18n";
 
 type Props = {
   title: string;
@@ -8,6 +8,8 @@ type Props = {
   busy: boolean;
   destructive?: boolean;
   error?: string;
+  sectionLabel?: string;
+  showCancel?: boolean;
   onCancel: () => void;
   onConfirm: () => void;
 };
@@ -19,12 +21,15 @@ export default function ConfirmDialog({
   busy,
   destructive = true,
   error,
+  sectionLabel,
+  showCancel = true,
   onCancel,
   onConfirm,
 }: Props) {
   const { t } = useLanguage();
   const titleId = useId();
   const descriptionId = useId();
+  const label = sectionLabel ?? t("app.securityQuestion");
 
   function handleBackdropMouseDown(event: MouseEvent<HTMLDivElement>) {
     if (event.target === event.currentTarget && !busy) onCancel();
@@ -32,10 +37,10 @@ export default function ConfirmDialog({
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape' && !busy) onCancel();
+      if (event.key === "Escape" && !busy) onCancel();
     }
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
   }, [busy, onCancel]);
 
   return (
@@ -47,21 +52,33 @@ export default function ConfirmDialog({
         aria-labelledby={titleId}
         aria-describedby={descriptionId}
       >
-        <span className="section-label">{t('app.securityQuestion')}</span>
+        {label && <span className="section-label">{label}</span>}
         <h2 id={titleId}>{title}</h2>
         <p id={descriptionId}>{message}</p>
-        {error && <p className="form-error" role="alert">{error}</p>}
+        {error && (
+          <p className="form-error" role="alert">
+            {error}
+          </p>
+        )}
         <div className="confirm-actions">
-          <button className="secondary-button" type="button" autoFocus disabled={busy} onClick={onCancel}>
-            {t('app.cancel')}
-          </button>
+          {showCancel && (
+            <button
+              className="secondary-button"
+              type="button"
+              autoFocus
+              disabled={busy}
+              onClick={onCancel}
+            >
+              {t("app.cancel")}
+            </button>
+          )}
           <button
-            className={destructive ? 'danger-button' : 'primary-button'}
+            className={destructive ? "danger-button" : "primary-button"}
             type="button"
             disabled={busy}
             onClick={onConfirm}
           >
-            {busy ? t('app.busy') : confirmLabel}
+            {busy ? t("app.busy") : confirmLabel}
           </button>
         </div>
       </section>

@@ -1,6 +1,7 @@
 package networkdrive
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -14,6 +15,7 @@ type fakeDriver struct {
 	drives   []string
 	mappings []Mapping
 	removed  []string
+	forced   []bool
 	calls    []Call
 	err      error
 }
@@ -31,8 +33,9 @@ func (d *fakeDriver) MapDrive(drive, unc, username, password string, savePasswor
 	return d.err
 }
 
-func (d *fakeDriver) RemoveDrive(drive string) error {
+func (d *fakeDriver) RemoveDrive(drive string, force bool) error {
 	d.removed = append(d.removed, drive)
+	d.forced = append(d.forced, force)
 	return d.err
 }
 
@@ -98,11 +101,24 @@ func TestManagerListMappingsReturnsEmptySlice(t *testing.T) {
 
 func TestManagerRemoveDriveForwardsDrive(t *testing.T) {
 	driver := &fakeDriver{}
-	if err := NewManagerWithDriver(driver).RemoveDrive("z:"); err != nil {
+	if err := NewManagerWithDriver(driver).RemoveDrive("z:", false); err != nil {
 		t.Fatalf("RemoveDrive() error = %v", err)
 	}
 	if !reflect.DeepEqual(driver.removed, []string{"Z:"}) {
 		t.Errorf("removed = %v, want [Z:]", driver.removed)
+	}
+	if !reflect.DeepEqual(driver.forced, []bool{false}) {
+		t.Errorf("forced = %v, want [false]", driver.forced)
+	}
+}
+
+func TestManagerRemoveDriveForwardsForce(t *testing.T) {
+	driver := &fakeDriver{}
+	if err := NewManagerWithDriver(driver).RemoveDrive("z:", true); err != nil {
+		t.Fatalf("RemoveDrive() error = %v", err)
+	}
+	if !reflect.DeepEqual(driver.forced, []bool{true}) {
+		t.Errorf("forced = %v, want [true]", driver.forced)
 	}
 }
 
@@ -161,6 +177,68 @@ func TestParseMappingsErrorKeepsDetail(t *testing.T) {
 	}
 	if detailed.Detail != "not json" {
 		t.Errorf("Detail = %q, want the raw output", detailed.Detail)
+	}
+}
+
+func TestWindowsDriverRemoveDriveAnswersForcePrompt(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("net is the Windows binary in this environment")
+	}
+	dir := t.TempDir()
+	stdin := filepath.Join(dir, "stdin")
+	script := filepath.Join(dir, "net")
+	content := "#!/bin/sh\ncat > \"$NET_STDIN\"\nexit 0\n"
+	if err := os.WriteFile(script, []byte(content), 0755); err != nil {
+		t.Fatalf("write fake net: %v", err)
+	}
+	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
+	t.Setenv("NET_STDIN", stdin)
+
+	if err := (windowsDriver{}).RemoveDrive("Z:", false); err != nil {
+		t.Fatalf("RemoveDrive(false) error = %v", err)
+	}
+	data, err := os.ReadFile(stdin)
+	if err != nil {
+		t.Fatalf("read stdin: %v", err)
+	}
+	if string(data) != "N\n" {
+		t.Errorf("normal stdin = %q, want N\\n", data)
+	}
+
+	if err := (windowsDriver{}).RemoveDrive("Z:", true); err != nil {
+		t.Fatalf("RemoveDrive(true) error = %v", err)
+	}
+	data, err = os.ReadFile(stdin)
+	if err != nil {
+		t.Fatalf("read stdin: %v", err)
+	}
+	if string(data) != "Y\nJ\n" {
+		t.Errorf("force stdin = %q, want Y\\nJ\\n", data)
+	}
+}
+
+func TestWindowsDriverRemoveDriveMarksDeviceInUse(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("net is the Windows binary in this environment")
+	}
+	dir := t.TempDir()
+	script := filepath.Join(dir, "net")
+	content := "#!/bin/sh\necho 'Device or resource busy' >&2\nexit 32\n"
+	if err := os.WriteFile(script, []byte(content), 0755); err != nil {
+		t.Fatalf("write fake net: %v", err)
+	}
+	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
+
+	err := (windowsDriver{}).RemoveDrive("Z:", false)
+	var commandError *CommandError
+	if !errors.As(err, &commandError) {
+		t.Fatalf("RemoveDrive() error = %T, want *CommandError", err)
+	}
+	if !commandError.InUse {
+		t.Error("InUse = false, want true for exit code 32")
+	}
+	if !strings.Contains(commandError.Detail, "Device or resource busy") {
+		t.Errorf("Detail = %q, want the raw output", commandError.Detail)
 	}
 }
 

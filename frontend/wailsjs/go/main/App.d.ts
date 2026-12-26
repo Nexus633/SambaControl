@@ -48,6 +48,8 @@ export function DeleteServerProfile(arg1:string):Promise<void>;
 
 export function DisconnectServer(arg1:string):Promise<void>;
 
+export function ForceRemoveNetworkDrive(arg1:string):Promise<void>;
+
 export function GetAppLogs(arg1:number):Promise<Array<applog.Entry>>;
 
 export function GetSambaConfig(arg1:string):Promise<string>;

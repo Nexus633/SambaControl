@@ -1,9 +1,9 @@
-import type { Share, NetworkDriveMapping } from '../sshApi';
-import { listNetworkDriveLetters, listNetworkDriveMappings, removeNetworkDrive } from '../sshApi';
-import { useCallback, useEffect, useState } from 'react';
-import { useLanguage } from '../i18n';
-import ConfirmDialog from './ConfirmDialog';
-import NetworkDriveDialog from './NetworkDriveDialog';
+import type { Share, NetworkDriveMapping } from "../sshApi";
+import { listNetworkDriveLetters, listNetworkDriveMappings } from "../sshApi";
+import { useCallback, useEffect, useState } from "react";
+import { useLanguage } from "../i18n";
+import NetworkDriveDialog from "./NetworkDriveDialog";
+import NetworkDriveDialogs from "./NetworkDriveDialogs";
 
 type Props = {
   profileID: string;
@@ -19,33 +19,49 @@ type Props = {
 };
 
 function accessLabel(share: Share, t: (key: string) => string) {
-  if (!share.available) return t('app.shareDisabled');
-  return share.readOnly ? t('app.shareReadOnlyShort') : t('app.shareReadWrite');
+  if (!share.available) return t("app.shareDisabled");
+  return share.readOnly ? t("app.shareReadOnlyShort") : t("app.shareReadWrite");
 }
 
 function normalizedRemote(value: string | undefined) {
-  return (value ?? '').replace(/\\+$/, '').toUpperCase();
+  return (value ?? "").replace(/\\+$/, "").toUpperCase();
 }
 
-export default function SharesPanel({ profileID, host, shares, loading, error, showSpecialShares, onRefresh, onCreateShare, onEdit, onDelete }: Props) {
+export default function SharesPanel({
+  profileID,
+  host,
+  shares,
+  loading,
+  error,
+  showSpecialShares,
+  onRefresh,
+  onCreateShare,
+  onEdit,
+  onDelete,
+}: Props) {
   const { t } = useLanguage();
   const [driveLetters, setDriveLetters] = useState<string[]>([]);
-  const [mappingShare, setMappingShare] = useState('');
+  const [mappingShare, setMappingShare] = useState("");
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [dialogError, setDialogError] = useState('');
+  const [dialogError, setDialogError] = useState("");
   const [mappings, setMappings] = useState<NetworkDriveMapping[]>([]);
-  const [detachTarget, setDetachTarget] = useState<NetworkDriveMapping | null>(null);
-  const [detaching, setDetaching] = useState(false);
-  const [detachError, setDetachError] = useState('');
-  const [mappingError, setMappingError] = useState('');
-  const visibleShares = showSpecialShares ? shares : shares.filter((share) => !share.special);
+  const [detachRequest, setDetachRequest] =
+    useState<NetworkDriveMapping | null>(null);
+  const [mappingError, setMappingError] = useState("");
+  const visibleShares = showSpecialShares
+    ? shares
+    : shares.filter((share) => !share.special);
 
   const loadMappings = useCallback(async () => {
     try {
       setMappings(await listNetworkDriveMappings());
-      setMappingError('');
+      setMappingError("");
     } catch (mappingError) {
-      setMappingError(mappingError instanceof Error ? mappingError.message : t('app.mappingsError'));
+      setMappingError(
+        mappingError instanceof Error
+          ? mappingError.message
+          : t("app.mappingsError"),
+      );
     }
   }, [t]);
 
@@ -58,34 +74,23 @@ export default function SharesPanel({ profileID, host, shares, loading, error, s
 
   function mappingForShare(share: Share) {
     const wanted = `\\\\${host}\\${share.name}`.toUpperCase();
-    return mappings.find((mapping) => normalizedRemote(mapping.remotePath) === wanted);
+    return mappings.find(
+      (mapping) => normalizedRemote(mapping.remotePath) === wanted,
+    );
   }
 
   async function openMapping(share: Share) {
-    setDialogError('');
+    setDialogError("");
     setMappingShare(share.name);
     try {
       setDriveLetters(await listNetworkDriveLetters());
       setDialogOpen(true);
     } catch (mappingError) {
-      setDialogError(mappingError instanceof Error ? mappingError.message : t('app.networkDriveError'));
-    }
-  }
-
-  const detachShare = detachTarget ? visibleShares.find((share) => mappingForShare(share)?.drive === detachTarget.drive) : undefined;
-
-  async function confirmDetach() {
-    if (!detachTarget) return;
-    setDetaching(true);
-    setDetachError('');
-    try {
-      await removeNetworkDrive(detachTarget.drive);
-      await loadMappings();
-      setDetachTarget(null);
-    } catch (error) {
-      setDetachError(error instanceof Error ? error.message : t('app.shareDetachError'));
-    } finally {
-      setDetaching(false);
+      setDialogError(
+        mappingError instanceof Error
+          ? mappingError.message
+          : t("app.networkDriveError"),
+      );
     }
   }
 
@@ -93,35 +98,59 @@ export default function SharesPanel({ profileID, host, shares, loading, error, s
     <div>
       <div className="table-toolbar">
         <div>
-          <h2>{t('app.shares')}</h2>
+          <h2>{t("app.shares")}</h2>
           <span className="table-caption">
             {loading
-              ? t('app.sharesLoading')
-              : t('app.sharesCount', { count: visibleShares.length })}
+              ? t("app.sharesLoading")
+              : t("app.sharesCount", { count: visibleShares.length })}
           </span>
         </div>
         <div className="toolbar-actions">
-          <button className="secondary-button" type="button" onClick={onRefresh} disabled={loading}>
-            {loading ? t('app.sharesRefreshing') : t('app.serverSettingsRefresh')}
+          <button
+            className="secondary-button"
+            type="button"
+            onClick={onRefresh}
+            disabled={loading}
+          >
+            {loading
+              ? t("app.sharesRefreshing")
+              : t("app.serverSettingsRefresh")}
           </button>
-          <button className="primary-button" type="button" onClick={onCreateShare} disabled={loading}>
-            {t('app.sharesAdd')}
+          <button
+            className="primary-button"
+            type="button"
+            onClick={onCreateShare}
+            disabled={loading}
+          >
+            {t("app.sharesAdd")}
           </button>
         </div>
       </div>
-      {error && <p className="form-error" role="alert">{error}</p>}
-      {mappingError && <p className="form-error" role="alert">{mappingError}</p>}
+      {error && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      )}
+      {mappingError && (
+        <p className="form-error" role="alert">
+          {mappingError}
+        </p>
+      )}
       <div className="table-header shares-table" role="row">
-        <span>{t('app.shareName')}</span><span>{t('app.sharePath')}</span><span>{t('app.shareComment')}</span><span>{t('app.shareReadOnly')}</span><span>{t('app.sharesActions')}</span>
+        <span>{t("app.shareName")}</span>
+        <span>{t("app.sharePath")}</span>
+        <span>{t("app.shareComment")}</span>
+        <span>{t("app.shareReadOnly")}</span>
+        <span>{t("app.sharesActions")}</span>
       </div>
       {!error && visibleShares.length === 0 && (
         <div className="table-empty">
-          <div className="empty-symbol" aria-hidden="true">—</div>
-          <h3>{loading ? t('app.sharesLoading') : t('app.sharesEmpty')}</h3>
+          <div className="empty-symbol" aria-hidden="true">
+            —
+          </div>
+          <h3>{loading ? t("app.sharesLoading") : t("app.sharesEmpty")}</h3>
           <p>
-            {loading
-              ? t('app.sharesLoadingHint')
-              : t('app.sharesEmptyHint')}
+            {loading ? t("app.sharesLoadingHint") : t("app.sharesEmptyHint")}
           </p>
         </div>
       )}
@@ -130,53 +159,79 @@ export default function SharesPanel({ profileID, host, shares, loading, error, s
           {visibleShares.map((share) => {
             const mapping = mappingForShare(share);
             return (
-              <div className="table-row shares-table" role="row" key={share.name}>
+              <div
+                className="table-row shares-table"
+                role="row"
+                key={share.name}
+              >
                 <span role="cell">
                   <strong>{share.name}</strong>
-                  {share.special && <span className="badge">{t('app.shareSpecial')}</span>}
-                  {!share.available && <span className="badge">{t('app.shareDisabled')}</span>}
-                  {mapping && <div className="share-mapping">{t('app.shareMapped', { drive: mapping.drive })}</div>}
+                  {share.special && (
+                    <span className="badge">{t("app.shareSpecial")}</span>
+                  )}
+                  {!share.available && (
+                    <span className="badge">{t("app.shareDisabled")}</span>
+                  )}
+                  {mapping && (
+                    <div className="share-mapping">
+                      {t("app.shareMapped", { drive: mapping.drive })}
+                    </div>
+                  )}
                 </span>
-                <span role="cell" className="monospace">{share.path || '—'}</span>
-                <span role="cell">{share.comment || '—'}</span>
+                <span role="cell" className="monospace">
+                  {share.path || "—"}
+                </span>
+                <span role="cell">{share.comment || "—"}</span>
                 <span role="cell" className="access-cell">
                   <strong>{accessLabel(share, t)}</strong>
-                  <span className="valid-users" title={t('app.peerLabel')}>
+                  <span className="valid-users" title={t("app.peerLabel")}>
                     {share.validUsers
-                    ? t('app.shareUsers', { users: share.validUsers })
-                    : share.available
-                      ? t('app.shareAllUsers')
-                      : t('app.shareNoAccess')}
+                      ? t("app.shareUsers", { users: share.validUsers })
+                      : share.available
+                        ? t("app.shareAllUsers")
+                        : t("app.shareNoAccess")}
                   </span>
                 </span>
                 <span role="cell" className="row-actions">
                   {share.special ? (
                     <span
                       className="special-note"
-                      title={t('app.shareSpecialEditHint')}
+                      title={t("app.shareSpecialEditHint")}
                     >
-                      {t('app.shareSpecialManaged')}
+                      {t("app.shareSpecialManaged")}
                     </span>
                   ) : (
                     <>
                       {mapping ? (
-                        <button className="table-action danger" type="button" onClick={() => setDetachTarget(mapping)}>
-                          {t('app.shareDetach')}
+                        <button
+                          className="table-action danger"
+                          type="button"
+                          onClick={() => setDetachRequest(mapping)}
+                        >
+                          {t("app.shareDetach")}
                         </button>
                       ) : (
-                        <button className="table-action" type="button" onClick={() => void openMapping(share)}>
-                          {t('app.shareAddNetworkDrive')}
+                        <button
+                          className="table-action"
+                          type="button"
+                          onClick={() => void openMapping(share)}
+                        >
+                          {t("app.shareAddNetworkDrive")}
                         </button>
                       )}
-                      <button className="table-action" type="button" onClick={() => onEdit(share)}>
-                        {t('app.sharesEdit')}
+                      <button
+                        className="table-action"
+                        type="button"
+                        onClick={() => onEdit(share)}
+                      >
+                        {t("app.sharesEdit")}
                       </button>
                       <button
                         className="table-action danger"
                         type="button"
                         onClick={() => onDelete(share)}
                       >
-                        {t('app.sharesDelete')}
+                        {t("app.sharesDelete")}
                       </button>
                     </>
                   )}
@@ -199,23 +254,21 @@ export default function SharesPanel({ profileID, host, shares, loading, error, s
           }}
         />
       )}
-      {dialogError && <p className="form-error" role="alert">{dialogError}</p>}
-      {detachTarget && (
-        <ConfirmDialog
-          title={t('app.shareDetachTitle')}
-          message={`${t('app.shareDetachMessage', {
-                      drive: detachTarget.drive,
-                      share: detachShare?.name ?? '',
-                    })} ${t('app.shareDetachHint')}`}
-          confirmLabel={t('app.shareDetach')}
-          busy={detaching}
-          error={detachError}
-          onCancel={() => {
-            if (!detaching) setDetachTarget(null);
-          }}
-          onConfirm={() => void confirmDetach()}
-        />
+      {dialogError && (
+        <p className="form-error" role="alert">
+          {dialogError}
+        </p>
       )}
+      <NetworkDriveDialogs
+        target={detachRequest}
+        getShareName={(mapping) =>
+          visibleShares.find(
+            (share) => mappingForShare(share)?.drive === mapping.drive,
+          )?.name ?? ""
+        }
+        onClose={() => setDetachRequest(null)}
+        onChanged={() => void loadMappings()}
+      />
     </div>
   );
 }
