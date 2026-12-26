@@ -501,6 +501,7 @@ function AppWorkspace() {
               {selectedProfile && selectedConnected ? (
                 <SharesPanel
                   profileID={selectedProfile.id}
+                  host={selectedProfile.host}
                   shares={sharesById[selectedProfile.id] ?? []}
                   loading={shareLoadingIDs.includes(selectedProfile.id)}
                   error={shareErrorsById[selectedProfile.id]}

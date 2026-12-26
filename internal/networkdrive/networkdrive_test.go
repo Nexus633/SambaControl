@@ -10,17 +10,28 @@ import (
 )
 
 type fakeDriver struct {
-	drives []string
-	calls  []Call
-	err    error
+	drives   []string
+	mappings []Mapping
+	removed  []string
+	calls    []Call
+	err      error
 }
 
 func (d *fakeDriver) ListDrives() ([]string, error) {
 	return d.drives, nil
 }
 
+func (d *fakeDriver) ListMappings() ([]Mapping, error) {
+	return d.mappings, nil
+}
+
 func (d *fakeDriver) MapDrive(drive, unc, username, password string, savePassword bool) error {
 	d.calls = append(d.calls, Call{Drive: drive, UNC: unc, Username: username, Password: password, SavePassword: savePassword})
+	return d.err
+}
+
+func (d *fakeDriver) RemoveDrive(drive string) error {
+	d.removed = append(d.removed, drive)
 	return d.err
 }
 
@@ -39,10 +50,10 @@ func TestManagerListDrivesReturnsEmptySlice(t *testing.T) {
 
 func TestAvailableDrivesExcludesUsedLetters(t *testing.T) {
 	got := availableDrives([]string{"c:", "D", "e", "F:", "G"})
-	if len(got) != 21 {
-		t.Fatalf("len(availableDrives) = %d, want 21", len(got))
+	if len(got) != 19 {
+		t.Fatalf("len(availableDrives) = %d, want 19", len(got))
 	}
-	if got[0] != "A:" || got[1] != "B:" || got[2] != "H:" || got[len(got)-1] != "Z:" {
+	if got[0] != "H:" || got[len(got)-1] != "Z:" {
 		t.Errorf("unexpected drive list: %v", got)
 	}
 	for _, used := range []string{"C:", "D:", "E:", "F:", "G:"} {
@@ -51,6 +62,46 @@ func TestAvailableDrivesExcludesUsedLetters(t *testing.T) {
 				t.Errorf("availableDrives contains used drive %s", used)
 			}
 		}
+	}
+}
+
+func TestAvailableDrivesSkipsReservedAB(t *testing.T) {
+	got := availableDrives(nil)
+	if len(got) != 24 {
+		t.Fatalf("len(availableDrives) = %d, want 24", len(got))
+	}
+	if got[0] != "C:" || got[len(got)-1] != "Z:" {
+		t.Errorf("unexpected drive list: %v", got)
+	}
+	for _, reserved := range []string{"A:", "B:"} {
+		for _, drive := range got {
+			if drive == reserved {
+				t.Errorf("availableDrives contains reserved drive %s", reserved)
+			}
+		}
+	}
+}
+
+func TestManagerListMappingsReturnsEmptySlice(t *testing.T) {
+	mappings, err := NewManagerWithDriver(&fakeDriver{}).ListMappings()
+	if err != nil {
+		t.Fatalf("ListMappings() error = %v", err)
+	}
+	if mappings == nil {
+		t.Fatal("mappings = nil, want an empty slice")
+	}
+	if len(mappings) != 0 {
+		t.Errorf("len(mappings) = %d, want 0", len(mappings))
+	}
+}
+
+func TestManagerRemoveDriveForwardsDrive(t *testing.T) {
+	driver := &fakeDriver{}
+	if err := NewManagerWithDriver(driver).RemoveDrive("z:"); err != nil {
+		t.Fatalf("RemoveDrive() error = %v", err)
+	}
+	if !reflect.DeepEqual(driver.removed, []string{"Z:"}) {
+		t.Errorf("removed = %v, want [Z:]", driver.removed)
 	}
 }
 

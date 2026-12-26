@@ -254,6 +254,22 @@ func (a *App) ListNetworkDriveLetters() ([]string, error) {
 	return a.network.ListDrives()
 }
 
+// ListNetworkDriveMappings returns currently connected network drives.
+func (a *App) ListNetworkDriveMappings() ([]networkdrive.Mapping, error) {
+	if a.network == nil {
+		return nil, fmt.Errorf("Netzwerklaufwerke werden nicht unterstützt")
+	}
+	return a.network.ListMappings()
+}
+
+// RemoveNetworkDrive disconnects a mapped drive.
+func (a *App) RemoveNetworkDrive(drive string) error {
+	if a.network == nil {
+		return fmt.Errorf("Netzwerklaufwerk wird nicht unterstützt")
+	}
+	return a.network.RemoveDrive(drive)
+}
+
 // AddNetworkDrive maps a share on the connected server to a local Windows
 // drive. The share name is validated and the UNC is built from the profile
 // host; credentials are passed to the local net command and never logged.

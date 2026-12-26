@@ -37,7 +37,7 @@ export default function ConnectionsPanel({ profileID }: Props) {
           </div>
           <span className="settings-count">{connections.length}</span>
         </div>
-        <div className="settings-toolbar">
+        <div className="settings-toolbar settings-toolbar-end">
           <button className="secondary-button" type="button" onClick={() => void load()} disabled={loading}>
             {loading ? t('app.loading') : t('app.connectionsRefresh')}
           </button>

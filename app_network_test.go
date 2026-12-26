@@ -10,13 +10,19 @@ import (
 )
 
 type fakeNetworkDriver struct {
-	drives []string
-	calls  []networkdrive.Call
-	err    error
+	drives   []string
+	mappings []networkdrive.Mapping
+	removed  []string
+	calls    []networkdrive.Call
+	err      error
 }
 
 func (d *fakeNetworkDriver) ListDrives() ([]string, error) {
 	return d.drives, nil
+}
+
+func (d *fakeNetworkDriver) ListMappings() ([]networkdrive.Mapping, error) {
+	return d.mappings, nil
 }
 
 func (d *fakeNetworkDriver) MapDrive(drive, unc, username, password string, savePassword bool) error {
@@ -27,6 +33,11 @@ func (d *fakeNetworkDriver) MapDrive(drive, unc, username, password string, save
 		Password:     password,
 		SavePassword: savePassword,
 	})
+	return d.err
+}
+
+func (d *fakeNetworkDriver) RemoveDrive(drive string) error {
+	d.removed = append(d.removed, drive)
 	return d.err
 }
 
@@ -80,5 +91,27 @@ func TestAddNetworkDriveRejectsInvalidShareName(t *testing.T) {
 	}
 	if len(driver.calls) != 0 {
 		t.Errorf("driver called %d times, want 0", len(driver.calls))
+	}
+}
+
+func TestListNetworkDriveMappingsAndRemove(t *testing.T) {
+	driver := &fakeNetworkDriver{mappings: []networkdrive.Mapping{
+		{Drive: "Z:", RemotePath: `\\nas.example\archive`, Status: "OK"},
+	}}
+	app := &App{network: networkdrive.NewManagerWithDriver(driver)}
+
+	mappings, err := app.ListNetworkDriveMappings()
+	if err != nil {
+		t.Fatalf("ListNetworkDriveMappings() error = %v", err)
+	}
+	if len(mappings) != 1 || mappings[0].Drive != "Z:" || mappings[0].RemotePath != `\\nas.example\archive` {
+		t.Errorf("mappings = %#v, want Z: archive", mappings)
+	}
+
+	if err := app.RemoveNetworkDrive("z:"); err != nil {
+		t.Fatalf("RemoveNetworkDrive() error = %v", err)
+	}
+	if !reflect.DeepEqual(driver.removed, []string{"Z:"}) {
+		t.Errorf("removed = %v, want [Z:]", driver.removed)
 	}
 }

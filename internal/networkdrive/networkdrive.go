@@ -2,6 +2,7 @@
 package networkdrive
 
 import (
+	"encoding/json"
 	"fmt"
 	"os/exec"
 	"strings"
@@ -10,7 +11,9 @@ import (
 // Driver abstracts the local Windows commands so tests can inject a fake.
 type Driver interface {
 	ListDrives() ([]string, error)
+	ListMappings() ([]Mapping, error)
 	MapDrive(drive, unc, username, password string, savePassword bool) error
+	RemoveDrive(drive string) error
 }
 
 // Manager validates the mapping inputs and delegates to the local driver.
@@ -39,6 +42,36 @@ func (m *Manager) ListDrives() ([]string, error) {
 		drives = []string{}
 	}
 	return drives, nil
+}
+
+// ListMappings returns the currently connected network drives.
+func (m *Manager) ListMappings() ([]Mapping, error) {
+	if m == nil || m.driver == nil {
+		return nil, fmt.Errorf("Netzwerklaufwerke werden nicht unterstützt")
+	}
+	mappings, err := m.driver.ListMappings()
+	if err != nil {
+		return nil, err
+	}
+	if mappings == nil {
+		mappings = []Mapping{}
+	}
+	return mappings, nil
+}
+
+// RemoveDrive disconnects a mapped drive.
+func (m *Manager) RemoveDrive(drive string) error {
+	if m == nil || m.driver == nil {
+		return fmt.Errorf("Netzwerklaufwerk wird nicht unterstützt")
+	}
+	drive = strings.ToUpper(strings.TrimSpace(drive))
+	if len(drive) == 1 && drive[0] >= 'A' && drive[0] <= 'Z' {
+		drive += ":"
+	}
+	if err := validateDrive(drive); err != nil {
+		return err
+	}
+	return m.driver.RemoveDrive(drive)
 }
 
 // MapDrive connects a share to a drive. The password is passed to the local
@@ -90,6 +123,12 @@ func validateUNC(unc string) error {
 	return nil
 }
 
+type Mapping struct {
+	Drive      string
+	RemotePath string
+	Status     string
+}
+
 type Call struct {
 	Drive        string
 	UNC          string
@@ -113,6 +152,64 @@ func (windowsDriver) ListDrives() ([]string, error) {
 		used = append(used, strings.TrimSpace(line))
 	}
 	return availableDrives(used), nil
+}
+
+func (windowsDriver) ListMappings() ([]Mapping, error) {
+	command := "Get-SmbMapping | Select-Object LocalPath, RemotePath, Status | ConvertTo-Json -Compress"
+	powershell := exec.Command("powershell", "-NoProfile", "-NonInteractive", "-Command", command)
+	hideCommandWindow(powershell)
+	output, err := powershell.Output()
+	if err != nil {
+		return nil, fmt.Errorf("Laufwerksmapping konnte nicht gelesen werden: %s", strings.TrimSpace(string(output)))
+	}
+	trimmed := strings.TrimSpace(string(output))
+	if trimmed == "" || trimmed == "null" {
+		return []Mapping{}, nil
+	}
+	if strings.HasPrefix(trimmed, "{") {
+		trimmed = "[" + trimmed + "]"
+	}
+	var raw []struct {
+		LocalPath  string `json:"LocalPath"`
+		RemotePath string `json:"RemotePath"`
+		Status     string `json:"Status"`
+	}
+	if err := json.Unmarshal([]byte(trimmed), &raw); err != nil {
+		return nil, fmt.Errorf("Laufwerksmapping konnte nicht gelesen werden: %s", strings.TrimSpace(string(output)))
+	}
+	mappings := make([]Mapping, 0, len(raw))
+	for _, item := range raw {
+		drive := strings.ToUpper(strings.TrimSpace(item.LocalPath))
+		if len(drive) == 1 && drive[0] >= 'A' && drive[0] <= 'Z' {
+			drive += ":"
+		}
+		if drive == "" {
+			continue
+		}
+		mappings = append(mappings, Mapping{Drive: drive, RemotePath: item.RemotePath, Status: item.Status})
+	}
+	return mappings, nil
+}
+
+func (windowsDriver) RemoveDrive(drive string) error {
+	drive = strings.ToUpper(strings.TrimSpace(drive))
+	if len(drive) == 1 && drive[0] >= 'A' && drive[0] <= 'Z' {
+		drive += ":"
+	}
+	if err := validateDrive(drive); err != nil {
+		return err
+	}
+	command := exec.Command("net", "use", drive, "/delete")
+	hideCommandWindow(command)
+	output, err := command.CombinedOutput()
+	if err != nil {
+		message := strings.TrimSpace(string(output))
+		if message == "" {
+			message = err.Error()
+		}
+		return fmt.Errorf("Netzlaufwerk %s konnte nicht getrennt werden: %s", drive, message)
+	}
+	return nil
 }
 
 func (windowsDriver) MapDrive(drive, unc, username, password string, savePassword bool) error {
@@ -148,9 +245,8 @@ func redact(value, secret string) string {
 	return strings.ReplaceAll(value, secret, "***")
 }
 
-// availableDrives returns every drive letter from A: to Z: that is not in
-// used. Get-PSDrive lists existing drives; the old Free-space filter wrongly
-// reported fixed drives with free disk space as available.
+// availableDrives returns every free drive letter from C: to Z:. A: and B:
+// are reserved by Windows and never offered.
 func availableDrives(used []string) []string {
 	taken := make(map[string]bool, len(used))
 	for _, entry := range used {
@@ -162,8 +258,8 @@ func availableDrives(used []string) []string {
 			taken[entry] = true
 		}
 	}
-	free := make([]string, 0, 26)
-	for letter := 'A'; letter <= 'Z'; letter++ {
+	free := make([]string, 0, 24)
+	for letter := 'C'; letter <= 'Z'; letter++ {
 		label := string(letter)
 		if !taken[label] {
 			free = append(free, label+":")

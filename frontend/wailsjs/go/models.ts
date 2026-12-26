@@ -131,6 +131,27 @@ export namespace hostprobe {
 
 }
 
+export namespace networkdrive {
+	
+	export class Mapping {
+	    Drive: string;
+	    RemotePath: string;
+	    Status: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new Mapping(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.Drive = source["Drive"];
+	        this.RemotePath = source["RemotePath"];
+	        this.Status = source["Status"];
+	    }
+	}
+
+}
+
 export namespace sambaconnections {
 	
 	export class Connection {

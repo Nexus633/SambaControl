@@ -102,6 +102,10 @@ export function ListNetworkDriveLetters() {
   return window['go']['main']['App']['ListNetworkDriveLetters']();
 }
 
+export function ListNetworkDriveMappings() {
+  return window['go']['main']['App']['ListNetworkDriveMappings']();
+}
+
 export function ListSambaDirectories(arg1, arg2) {
   return window['go']['main']['App']['ListSambaDirectories'](arg1, arg2);
 }
@@ -132,6 +136,10 @@ export function ProbeServer(arg1) {
 
 export function RecordAppEvent(arg1, arg2, arg3) {
   return window['go']['main']['App']['RecordAppEvent'](arg1, arg2, arg3);
+}
+
+export function RemoveNetworkDrive(arg1) {
+  return window['go']['main']['App']['RemoveNetworkDrive'](arg1);
 }
 
 export function RemoveSambaGroupMember(arg1, arg2, arg3) {

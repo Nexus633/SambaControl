@@ -51,7 +51,7 @@ describe('Samba-Freigaben', () => {
       { name: 'public', path: '/srv/samba/public', comment: 'Shared files', readOnly: false, validUsers: 'samba-test', special: false, available: true },
       { name: 'archive', path: '/srv/archive', comment: 'Long term files', readOnly: true, validUsers: '', special: false, available: true },
     ]);
-    backend.ListNetworkDriveLetters.mockResolvedValue(['A:', 'B:', 'H:']);
+    backend.ListNetworkDriveLetters.mockResolvedValue(['C:', 'H:']);
     render(<App />);
     await waitFor(() => expect(screen.getByRole('button', { name: /^NAS Zuhause/ })).toBeTruthy());
 
@@ -64,8 +64,37 @@ describe('Samba-Freigaben', () => {
     fireEvent.click(within(region).getAllByRole('button', { name: 'Als Netzlaufwerk hinzufügen' })[0]);
     const dialog = await screen.findByRole('dialog', { name: 'Netzlaufwerk hinzufügen' });
     expect((within(dialog).getByLabelText('Freigabe') as HTMLSelectElement).value).toBe('public');
-    expect((within(dialog).getByLabelText('Laufwerk') as HTMLSelectElement).value).toBe('A:');
+    expect((within(dialog).getByLabelText('Laufwerk') as HTMLSelectElement).value).toBe('C:');
     expect(backend.ListNetworkDriveLetters).toHaveBeenCalledWith();
+  });
+
+  it('shows a mounted drive and detaches it', async () => {
+    const backend = installBackend();
+    backend.ConnectServer.mockResolvedValue({ connected: true, requiresTrust: false });
+    backend.ListShares.mockResolvedValue([
+      { name: 'public', path: '/srv/samba/public', comment: 'Shared files', readOnly: false, validUsers: 'samba-test', special: false, available: true },
+      { name: 'archive', path: '/srv/archive', comment: 'Long term files', readOnly: true, validUsers: '', special: false, available: true },
+    ]);
+    backend.ListNetworkDriveMappings
+      .mockResolvedValueOnce([{ drive: 'Z:', remotePath: String.fromCharCode(92, 92) + '192.168.1.20' + String.fromCharCode(92) + 'public', status: 'OK' }])
+      .mockResolvedValue([]);
+    render(<App />);
+    await waitFor(() => expect(screen.getByRole('button', { name: /^NAS Zuhause/ })).toBeTruthy());
+
+    fireEvent.click(screen.getByRole('button', { name: 'SSH verbinden' }));
+    fireEvent.change(screen.getByLabelText('SSH-Passwort'), { target: { value: 'ephemeral-secret' } });
+    fireEvent.click(screen.getByRole('button', { name: 'SSH-Verbindung starten' }));
+    await within(screen.getByRole('banner')).findByText('Verbunden');
+
+        expect(await screen.findByText('Als Laufwerk Z: eingebunden')).toBeTruthy();
+    const region = screen.getByRole('region', { name: /Freigaben/ });
+    fireEvent.click(within(region).getByRole('button', { name: 'Trennen' }));
+    const dialog = await screen.findByRole('alertdialog');
+    expect(within(dialog).getByText(/Z:/)).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Trennen' }));
+
+    await waitFor(() => expect(backend.RemoveNetworkDrive).toHaveBeenCalledWith('Z:'));
+    await waitFor(() => expect(screen.queryByText('Als Laufwerk Z: eingebunden')).toBeNull());
   });
 
   it('shows special shares only when the app setting is enabled', async () => {

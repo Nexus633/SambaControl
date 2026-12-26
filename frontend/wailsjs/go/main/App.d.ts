@@ -7,6 +7,7 @@ import {applog} from '../models';
 import {sambaconnections} from '../models';
 import {sambalogs} from '../models';
 import {serversettings} from '../models';
+import {networkdrive} from '../models';
 import {sambagroups} from '../models';
 import {sambausers} from '../models';
 import {hostprobe} from '../models';
@@ -61,6 +62,8 @@ export function GetServerSettings(arg1:string):Promise<serversettings.Settings>;
 
 export function ListNetworkDriveLetters():Promise<Array<string>>;
 
+export function ListNetworkDriveMappings():Promise<Array<networkdrive.Mapping>>;
+
 export function ListSambaDirectories(arg1:string,arg2:string):Promise<Array<sambashares.DirectoryEntry>>;
 
 export function ListSambaGroups(arg1:string):Promise<Array<sambagroups.Group>>;
@@ -76,6 +79,8 @@ export function PrepareServer(arg1:string):Promise<hostprobe.Facts>;
 export function ProbeServer(arg1:string):Promise<hostprobe.Facts>;
 
 export function RecordAppEvent(arg1:string,arg2:string,arg3:string):Promise<void>;
+
+export function RemoveNetworkDrive(arg1:string):Promise<void>;
 
 export function RemoveSambaGroupMember(arg1:string,arg2:string,arg3:string):Promise<void>;
 

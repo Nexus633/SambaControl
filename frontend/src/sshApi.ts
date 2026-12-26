@@ -78,6 +78,12 @@ export type SambaConnection = {
   connect_time?: string;
 };
 
+export type NetworkDriveMapping = {
+  drive: string;
+  remotePath: string;
+  status: string;
+};
+
 export type DirectoryAccessIssue = {
   principal: string;
   reason: string;
@@ -96,7 +102,9 @@ type WailsApp = {
   SaveSambaConfig(profileID: string, content: string): Promise<void>;
   GetSambaConnections(profileID: string): Promise<SambaConnection[]>;
   ListNetworkDriveLetters(): Promise<string[]>;
+  ListNetworkDriveMappings(): Promise<NetworkDriveMapping[]>;
   AddNetworkDrive(profileID: string, shareName: string, driveLetter: string, username: string, password: string, savePassword: boolean): Promise<void>;
+  RemoveNetworkDrive(drive: string): Promise<void>;
   GetAppLogs(limit: number): Promise<AppLogEntry[]>;
   ClearAppLogs(): Promise<void>;
   RecordAppEvent(level: string, message: string, detail: string): Promise<void>;
@@ -284,6 +292,14 @@ export function listNetworkDriveLetters() {
 
 export function addNetworkDrive(profileID: string, shareName: string, driveLetter: string, username: string, password: string, savePassword: boolean) {
   return getWailsApp().AddNetworkDrive(profileID, shareName, driveLetter, username, password, savePassword);
+}
+
+export function listNetworkDriveMappings() {
+  return getWailsApp().ListNetworkDriveMappings();
+}
+
+export function removeNetworkDrive(drive: string) {
+  return getWailsApp().RemoveNetworkDrive(drive);
 }
 
 export function getAppLogs(limit: number) {
