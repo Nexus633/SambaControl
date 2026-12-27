@@ -17,7 +17,7 @@ Initial public release of **Samba Control** — a native Windows desktop applica
 - **Samba User & Group Management:** List, create, delete, and update passwords for Samba accounts (automatic `nologin` Linux account creation when missing, closing active SMB sessions before destructive actions), plus Linux group and membership management.
 - **Global Configuration & Diagnostics:** Structured and raw `00-global.conf` editor, live Samba logs (`journald` or `log.smbd` fallback), and active SMB connections viewer (`smbstatus -j`).
 - **Windows Network Drive Mapping:** Mount SMB shares to free Windows drive letters via Win32 `WNetAddConnection2W`, safely detach drives with confirmed force-detach for open files, decode OEM/CP850 console output, and display native Windows notifications.
-- **Auto-Updater & Changelog Modal:** Optional automatic GitHub Release update check and background download with SHA-256 checksum & PE executable verification, a Changelog modal, and one-click restart into the installer.
+- **Auto-Updater & Changelog Modal:** Optional automatic GitHub Release update check and background download with SHA-256 checksum & PE executable verification, a formatted Markdown Changelog modal, and one-click restart into the installer.
 - **Backup & Localization:** Native Windows Explorer JSON backup export/import (profiles, settings, and app logs without secrets), full English and German UI with localized backend messages, and production build automation (`Build.ps1` with Inno Setup installer and `checksums.txt`).
 
 ### Security

@@ -1,6 +1,7 @@
 import { useEffect, type MouseEvent } from 'react';
 import { useLanguage } from '../i18n';
 import { handleExternalLinkClick } from '../lib/externalLinks';
+import { renderMarkdownNotes } from '../lib/markdownNotes';
 
 type Props = {
   version: string;
@@ -47,7 +48,7 @@ export default function ChangelogDialog({ version, notes, releaseUrl, onClose }:
           </button>
         </div>
 
-        <div className="changelog-modal-body">{notes}</div>
+        <div className="changelog-modal-body">{renderMarkdownNotes(notes)}</div>
 
         <div className="dialog-actions">
           {releaseUrl && releaseUrl.startsWith('https://') && (
