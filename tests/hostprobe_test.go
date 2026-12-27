@@ -96,6 +96,7 @@ ID_LIKE=debian`,
 		"smbd -V": "Version 4.17.12-Debian\n",
 		"testparm -s --parameter-name='config file'": "/etc/samba/smb.conf\n",
 		"testparm -s >/dev/null 2>&1":                "",
+		"test -d /etc/samba/smb.d && test -d /etc/samba/backups && test -f /etc/samba/smb.d/00-global.conf && test -f /etc/samba/smb.d/managed-includes.conf": "",
 	}}
 
 	facts, err := hostprobe.Probe(context.Background(), runner)
@@ -136,6 +137,7 @@ ID_LIKE=debian`,
 		"systemctl is-active --quiet nmbd.service":                                                                        true,
 		"tmpdir=$(mktemp -d) && setfacl -m u:nobody:rwx \"$tmpdir\" >/dev/null 2>&1; rc=$?; rm -rf \"$tmpdir\"; exit $rc": true,
 		"testparm -s --parameter-name='config file'":                                                                      true, "testparm -s >/dev/null 2>&1": true,
+		"test -d /etc/samba/smb.d && test -d /etc/samba/backups && test -f /etc/samba/smb.d/00-global.conf && test -f /etc/samba/smb.d/managed-includes.conf": true,
 	}
 	for _, command := range runner.commands {
 		if !allowedCommands[command] {
@@ -214,6 +216,82 @@ func TestProbeStopsBeforeCommandsWhenContextIsCancelled(t *testing.T) {
 	}
 	if len(runner.commands) != 0 {
 		t.Fatalf("Probe() ran commands after cancellation: %v", runner.commands)
+	}
+}
+
+func TestProbeReadyWithoutAdDcSambaBinary(t *testing.T) {
+	runner := &fakeHostRunner{outputs: map[string]string{
+		"cat /etc/os-release": "NAME=\"Debian GNU/Linux\"\nID=debian\nVERSION_ID=\"13\"\nID_LIKE=debian",
+		"cat /proc/1/comm":    "systemd\n",
+		"command -v smbd":     "/usr/sbin/smbd\n",
+		"command -v nmbd":     "/usr/sbin/nmbd\n",
+		"command -v smbcontrol": "/usr/bin/smbcontrol\n",
+		"command -v smbstatus":  "/usr/bin/smbstatus\n",
+		"command -v pdbedit":    "/usr/bin/pdbedit\n",
+		"command -v smbpasswd":  "/usr/bin/smbpasswd\n",
+		"command -v testparm":   "/usr/bin/testparm\n",
+		"command -v setfacl":    "/usr/bin/setfacl\n",
+		"command -v getfacl":    "/usr/bin/getfacl\n",
+		"command -v getent":     "/usr/bin/getent\n",
+		"command -v id":         "/usr/bin/id\n",
+		"command -v groupadd":   "/usr/sbin/groupadd\n",
+		"command -v useradd":    "/usr/sbin/useradd\n",
+		"command -v usermod":    "/usr/sbin/usermod\n",
+		"command -v gpasswd":    "/usr/bin/gpasswd\n",
+		"command -v groupdel":   "/usr/sbin/groupdel\n",
+		"command -v find":       "/usr/bin/find\n",
+		"tmpdir=$(mktemp -d) && setfacl -m u:nobody:rwx \"$tmpdir\" >/dev/null 2>&1; rc=$?; rm -rf \"$tmpdir\"; exit $rc": "",
+		"smbd -V": "Version 4.22.11-Debian\n",
+		"testparm -s --parameter-name='config file'": "/etc/samba/smb.conf\n",
+		"testparm -s >/dev/null 2>&1":                "",
+		"test -d /etc/samba/smb.d && test -d /etc/samba/backups && test -f /etc/samba/smb.d/00-global.conf && test -f /etc/samba/smb.d/managed-includes.conf": "",
+	}}
+
+	facts, err := hostprobe.Probe(context.Background(), runner)
+	if err != nil {
+		t.Fatalf("Probe() error = %v", err)
+	}
+	if !facts.Ready || len(facts.MissingCommands) != 0 {
+		t.Fatalf("Ready = %v, MissingCommands = %v, want ready without AD-DC samba binary", facts.Ready, facts.MissingCommands)
+	}
+}
+
+func TestProbeReportsMissingManagedConfigLayout(t *testing.T) {
+	runner := &fakeHostRunner{outputs: map[string]string{
+		"cat /etc/os-release": "NAME=\"Debian GNU/Linux\"\nID=debian\nVERSION_ID=\"13\"\nID_LIKE=debian",
+		"cat /proc/1/comm":    "systemd\n",
+		"command -v smbd":     "/usr/sbin/smbd\n",
+		"command -v nmbd":     "/usr/sbin/nmbd\n",
+		"command -v smbcontrol": "/usr/bin/smbcontrol\n",
+		"command -v smbstatus":  "/usr/bin/smbstatus\n",
+		"command -v pdbedit":    "/usr/bin/pdbedit\n",
+		"command -v smbpasswd":  "/usr/bin/smbpasswd\n",
+		"command -v testparm":   "/usr/bin/testparm\n",
+		"command -v setfacl":    "/usr/bin/setfacl\n",
+		"command -v getfacl":    "/usr/bin/getfacl\n",
+		"command -v getent":     "/usr/bin/getent\n",
+		"command -v id":         "/usr/bin/id\n",
+		"command -v groupadd":   "/usr/sbin/groupadd\n",
+		"command -v useradd":    "/usr/sbin/useradd\n",
+		"command -v usermod":    "/usr/sbin/usermod\n",
+		"command -v gpasswd":    "/usr/bin/gpasswd\n",
+		"command -v groupdel":   "/usr/sbin/groupdel\n",
+		"command -v find":       "/usr/bin/find\n",
+		"tmpdir=$(mktemp -d) && setfacl -m u:nobody:rwx \"$tmpdir\" >/dev/null 2>&1; rc=$?; rm -rf \"$tmpdir\"; exit $rc": "",
+		"smbd -V": "Version 4.22.11-Debian\n",
+		"testparm -s --parameter-name='config file'": "/etc/samba/smb.conf\n",
+		"testparm -s >/dev/null 2>&1":                "",
+	}}
+
+	facts, err := hostprobe.Probe(context.Background(), runner)
+	if err != nil {
+		t.Fatalf("Probe() error = %v", err)
+	}
+	if facts.ConfigPrepared || facts.Ready {
+		t.Fatalf("ConfigPrepared=%v Ready=%v, want both false", facts.ConfigPrepared, facts.Ready)
+	}
+	if !containsString(facts.Issues, "Samba-Konfigurationsstruktur (/etc/samba/smb.d, /etc/samba/backups) ist noch nicht eingerichtet.") {
+		t.Fatalf("Issues = %v, want missing config layout issue", facts.Issues)
 	}
 }
 

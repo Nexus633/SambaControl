@@ -3,7 +3,7 @@ package sambashares
 import (
 	"context"
 	"fmt"
-	"path/filepath"
+	"path"
 	"time"
 
 	"SambaClient/internal/remoteerr"
@@ -55,7 +55,7 @@ func applyFiles(ctx context.Context, runner EditorRunner, changes []fileChange, 
 			existed = true
 		}
 		if existed {
-			backupPath := fmt.Sprintf("%s/%s.%s.bak", SambaBackupDir, filepath.Base(change.path), timestamp)
+			backupPath := fmt.Sprintf("%s/%s.%s.bak", SambaBackupDir, path.Base(change.path), timestamp)
 			if _, err := runner.Execute(ctx, "install -m 0600 "+shellQuote(change.path)+" "+shellQuote(backupPath), ""); err != nil {
 				restore()
 				return remoteerr.Wrap(err, "Samba-Backup konnte nicht erstellt werden")
@@ -93,11 +93,9 @@ func applyFiles(ctx context.Context, runner EditorRunner, changes []fileChange, 
 		restore()
 		return fmt.Errorf("Samba-Konfiguration ist ungültig, Änderung wurde zurückgerollt: %s", remoteerr.Clean(out))
 	}
-	if _, err := runner.Execute(ctx, "smbcontrol all reload-config", ""); err != nil {
-		if _, reloadErr := runner.Execute(ctx, "systemctl reload samba", ""); reloadErr != nil {
-			restore()
-			return fmt.Errorf("Reload fehlgeschlagen, Änderung wurde zurückgerollt: %s", remoteerr.Clean(err.Error()))
-		}
+	if err := ReloadSamba(ctx, runner); err != nil {
+		restore()
+		return fmt.Errorf("Reload fehlgeschlagen, Änderung wurde zurückgerollt: %s", remoteerr.Clean(err.Error()))
 	}
 	if verify != nil {
 		if err := verify(); err != nil {
@@ -151,6 +149,20 @@ func CleanupBackups(ctx context.Context, runner EditorRunner, retentionDays int)
 		return err
 	}
 	return cleanupBackups(ctx, runner, retentionDays)
+}
+
+// ReloadSamba reloads the running Samba configuration.
+func ReloadSamba(ctx context.Context, runner EditorRunner) error {
+	_, firstErr := runner.Execute(ctx, "smbcontrol all reload-config", "")
+	if firstErr == nil {
+		return nil
+	}
+	for _, cmd := range []string{"systemctl reload smbd", "systemctl reload smb", "systemctl reload samba"} {
+		if _, err := runner.Execute(ctx, cmd, ""); err == nil {
+			return nil
+		}
+	}
+	return firstErr
 }
 
 func ensureSambaDirectories(ctx context.Context, runner EditorRunner) error {

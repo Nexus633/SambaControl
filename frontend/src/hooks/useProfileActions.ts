@@ -1,9 +1,13 @@
-import type { Dispatch, SetStateAction } from 'react';
-import { createServerProfile, deleteServerProfile, disconnectServer } from '../sshApi';
-import type { ServerProfile } from '../models/serverProfile';
-import type { AuditLevel } from '../components/AuditLogProvider';
-import type { ToastTone } from '../components/Toast';
-import { useLanguage } from '../i18n';
+import type { Dispatch, SetStateAction } from "react";
+import {
+  createServerProfile,
+  deleteServerProfile,
+  disconnectServer,
+} from "../sshApi";
+import type { ServerProfile } from "../models/serverProfile";
+import type { AuditLevel } from "../components/AuditLogProvider";
+import type { ToastTone } from "../components/Toast";
+import { useLanguage } from "../i18n";
 
 type ProfileActionsDeps = {
   profiles: ServerProfile[];
@@ -17,7 +21,7 @@ type ProfileActionsDeps = {
   refreshProfiles: () => Promise<void>;
   notify: (message: string, tone?: ToastTone) => void;
   clearShareData: (profileID: string) => void;
-  addLog: (level: AuditLevel, message: string, detail?: string) => void;
+  addLog: (level: AuditLevel, message: string, detail?: string, params?: Record<string, string>) => void;
 };
 
 export function useProfileActions(deps: ProfileActionsDeps) {
@@ -27,15 +31,21 @@ export function useProfileActions(deps: ProfileActionsDeps) {
       const saved = await createServerProfile(profile);
       deps.setProfiles((current) => [saved, ...current]);
       deps.setSelectedId(saved.id);
-      deps.setStorageError('');
-      deps.addLog('success', t('app.profileSaved', { name: saved.name }), saved.id);
-      deps.notify(t('app.profileSaved', { name: saved.name }));
+      deps.setStorageError("");
+      deps.addLog(
+        "success",
+        "log.profileSavedNamed",
+        saved.id,
+        { name: saved.name },
+      );
+      deps.notify(t("app.profileSaved", { name: saved.name }));
       return true;
     } catch (error) {
-      const message = error instanceof Error ? error.message : t('app.profileSaveError');
+      const message =
+        error instanceof Error ? error.message : t("app.profileSaveError");
       deps.setStorageError(message);
-      deps.addLog('error', t('app.profileSaveError'), message);
-      deps.notify(t('app.profileSaveError'), 'error');
+      deps.addLog("error", "log.profileSaveFailed", message);
+      deps.notify(t("app.profileSaveError"), "error");
       return false;
     }
   }
@@ -47,36 +57,51 @@ export function useProfileActions(deps: ProfileActionsDeps) {
       } catch {
         // A removed profile must not remain marked as connected in this UI.
       }
-      deps.setConnectedIDs((current) => current.filter((id) => id !== profile.id));
+      deps.setConnectedIDs((current) =>
+        current.filter((id) => id !== profile.id),
+      );
     }
     try {
       await deleteServerProfile(profile.id);
       await deps.refreshProfiles();
-      deps.setStorageError('');
+      deps.setStorageError("");
       deps.clearShareData(profile.id);
-      deps.addLog('success', t('app.profileRemoved', { name: profile.name }), profile.id);
-      deps.notify(t('app.profileRemoved', { name: profile.name }));
+      deps.addLog(
+        "success",
+        "log.profileRemoved",
+        profile.id,
+        { name: profile.name },
+      );
+      deps.notify(t("app.profileRemoved", { name: profile.name }));
     } catch (error) {
-      const message = error instanceof Error ? error.message : t('app.profilesDeleteError');
+      const message =
+        error instanceof Error ? error.message : t("app.profilesDeleteError");
       deps.setStorageError(message);
-      deps.addLog('error', t('app.profilesDeleteError'), message);
-      deps.notify(t('app.profilesDeleteError'), 'error');
+      deps.addLog("error", "log.profileDeleteFailed", message);
+      deps.notify(t("app.profilesDeleteError"), "error");
     }
   }
 
   async function disconnectProfile(profileID: string) {
+    const profile = deps.profiles.find(
+      (candidate) => candidate.id === profileID,
+    );
+    const name = profile?.name ?? profileID;
     try {
       await disconnectServer(profileID);
-      deps.setConnectionError('');
-      deps.addLog('success', t('app.disconnectedServer', { name: profileID }), profileID);
-      deps.notify(t('app.disconnectedServer', { name: profileID }));
+      deps.setConnectionError("");
+      deps.addLog("success", "log.disconnectedServerNamed", profileID, { name });
+      deps.notify(t("app.disconnectedServer", { name }));
     } catch (error) {
-      const message = error instanceof Error ? error.message : t('app.connectionError');
+      const message =
+        error instanceof Error ? error.message : t("app.connectionError");
       deps.setConnectionError(message);
-      deps.addLog('error', t('app.connectionError'), message);
-      deps.notify(t('app.connectionError'), 'error');
+      deps.addLog("error", "log.connectionError", message);
+      deps.notify(t("app.connectionError"), "error");
     } finally {
-      deps.setConnectedIDs((current) => current.filter((id) => id !== profileID));
+      deps.setConnectedIDs((current) =>
+        current.filter((id) => id !== profileID),
+      );
       deps.clearShareData(profileID);
     }
   }

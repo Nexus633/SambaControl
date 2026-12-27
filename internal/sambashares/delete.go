@@ -39,13 +39,13 @@ func DeleteWithRetention(ctx context.Context, runner EditorRunner, name string, 
 	}
 	changes := make([]fileChange, 0, 2)
 	if source.isMain {
-		updatedMain, err := renderDelete(setup.mainContent, name)
+		updatedMain, err := RenderDelete(setup.mainContent, name)
 		if err != nil {
 			return err
 		}
 		changes = append(changes, fileChange{path: setup.mainPath, content: updatedMain})
 	} else {
-		updatedFile, err := renderDelete(source.dropInContent, name)
+		updatedFile, err := RenderDelete(source.dropInContent, name)
 		if err != nil {
 			return err
 		}
@@ -55,7 +55,7 @@ func DeleteWithRetention(ctx context.Context, runner EditorRunner, name string, 
 			changes = append(changes, fileChange{path: source.path, content: updatedFile})
 		}
 		if source.alsoMain {
-			updatedMain, err := renderDelete(setup.mainContent, name)
+			updatedMain, err := RenderDelete(setup.mainContent, name)
 			if err != nil {
 				return err
 			}
@@ -80,10 +80,10 @@ func DeleteWithRetention(ctx context.Context, runner EditorRunner, name string, 
 	return nil
 }
 
-// renderDelete removes the named section and its key/value lines. Comments and
+// RenderDelete removes the named section and its key/value lines. Comments and
 // blank lines after the section stay in place so they remain attached to the
 // following section.
-func renderDelete(content string, name string) (string, error) {
+func RenderDelete(content string, name string) (string, error) {
 	lines := strings.Split(content, "\n")
 	sec, ok := findSection(parseSections(content), name)
 	if !ok {

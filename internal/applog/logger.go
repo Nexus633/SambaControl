@@ -12,10 +12,11 @@ import (
 )
 
 type Entry struct {
-	Timestamp time.Time `json:"timestamp"`
-	Level     string    `json:"level"`
-	Message   string    `json:"message"`
-	Detail    string    `json:"detail,omitempty"`
+	Timestamp time.Time         `json:"timestamp"`
+	Level     string            `json:"level"`
+	Message   string            `json:"message"`
+	Params    map[string]string `json:"params,omitempty"`
+	Detail    string            `json:"detail,omitempty"`
 }
 
 type Logger struct {
@@ -40,14 +41,22 @@ func New(dir string, maxBytes int64, retention int) (*Logger, error) {
 }
 
 func (l *Logger) Info(message, detail string) {
-	_ = l.write("info", message, detail)
+	_ = l.write("info", message, nil, detail)
 }
 
 func (l *Logger) Error(message, detail string) {
-	_ = l.write("error", message, detail)
+	_ = l.write("error", message, nil, detail)
 }
 
-func (l *Logger) write(level, message, detail string) error {
+func (l *Logger) InfoWithParams(message string, params map[string]string, detail string) {
+	_ = l.write("info", message, params, detail)
+}
+
+func (l *Logger) ErrorWithParams(message string, params map[string]string, detail string) {
+	_ = l.write("error", message, params, detail)
+}
+
+func (l *Logger) write(level, message string, params map[string]string, detail string) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 
@@ -58,6 +67,7 @@ func (l *Logger) write(level, message, detail string) error {
 		Timestamp: time.Now().UTC(),
 		Level:     level,
 		Message:   message,
+		Params:    params,
 		Detail:    detail,
 	})
 	if err != nil {

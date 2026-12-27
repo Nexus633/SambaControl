@@ -6,12 +6,20 @@ type Props = {
   loading: boolean;
   error?: string;
   onRefresh: () => void;
-  onPrepare: () => void;
+  onOpenOnboarding: () => void;
   preparing: boolean;
   prepareError?: string;
 };
 
-export default function HostPreflightPanel({ facts, loading, error, onRefresh, onPrepare, preparing, prepareError }: Props) {
+export default function HostPreflightPanel({
+  facts,
+  loading,
+  error,
+  onRefresh,
+  onOpenOnboarding,
+  preparing,
+  prepareError,
+}: Props) {
   const { t } = useLanguage();
   const status = facts?.ready
     ? t('app.hostPreflightReady')
@@ -21,14 +29,7 @@ export default function HostPreflightPanel({ facts, loading, error, onRefresh, o
   const warnings = facts?.warnings ?? [];
   const binaries = facts?.binaries ?? {};
   const serviceNames = facts?.serviceNames ?? [];
-  const missingPackages = facts?.missingPackages ?? [];
-  const missingCommands = facts?.missingCommands ?? [];
-  const installCommands = facts?.installCommands ?? [];
-  const serviceCommands = facts?.serviceCommands ?? [];
-  const issues = facts?.issues ?? [];
-  const canPrepare = !!facts && (installCommands.length > 0 || serviceCommands.length > 0);
-  const showOnboarding = !!facts && !facts.ready && (canPrepare || missingPackages.length > 0 || missingCommands.length > 0 || issues.length > 0);
-  const plan = facts ? [...installCommands, ...serviceCommands] : [];
+  const showOnboarding = !!facts && !facts.ready;
 
   return (
     <section className="host-facts" aria-label={t('app.hostPreflight')}>
@@ -43,41 +44,23 @@ export default function HostPreflightPanel({ facts, loading, error, onRefresh, o
           {loading ? t('app.hostPreflightRefreshing') : t('app.hostPreflightRefresh')}
         </button>
       </div>
-      <p className="host-facts-description">
-        {t('app.hostPreflightHint')}
-      </p>
+      <p className="host-facts-description">{t('app.hostPreflightHint')}</p>
       {error && <p className="form-error" role="alert">{error}</p>}
       {showOnboarding && facts && (
-        <div className="onboarding">
-          <div className="onboarding-heading">
-            <h3>{t('app.hostPreflightPrepare')}</h3>
-            <span>{t('app.hostPreflightPrepareHint')}</span>
+        <div className="onboarding-banner">
+          <div>
+            <strong>{t('app.hostPreflightPrepare')}</strong>
+            <p>{t('app.hostPreflightNotReady')}</p>
           </div>
-          <p>
-            {t('app.hostPreflightNotReady')}
-          </p>
-          {facts.issues.length > 0 && (
-            <ul>
-              {issues.map((issue) => <li key={issue}>{issue}</li>)}
-            </ul>
-          )}
-          {missingPackages.length > 0 && <p><strong>{t('app.hostPreflightPackages')}:</strong> {missingPackages.join(', ')}</p>}
-          {missingCommands.length > 0 && <p><strong>{t('app.hostPreflightCommands', { count: missingCommands.length })}:</strong> {missingCommands.join(', ')}</p>}
-          {plan.length > 0 && (
-            <pre className="command-plan">{plan.join('\n')}</pre>
-          )}
-          {!canPrepare && (
-            <p>
-              {t('app.hostPreflightManual')}
-            </p>
-          )}
-          <button className="primary-button" type="button" onClick={onPrepare} disabled={loading || preparing || !canPrepare}>
-            {preparing ? t('app.hostPreflightRunning') : canPrepare ? t('app.hostPreflightRun') : t('app.hostPreflightManualButton')}
+          <button className="primary-button" type="button" onClick={onOpenOnboarding} disabled={loading || preparing}>
+            {preparing ? t('app.hostPreflightRunning') : t('app.onboardingOpenButton')}
           </button>
-          {prepareError && <p className="form-error" role="alert">{prepareError}</p>}
         </div>
       )}
-      {!facts && !error && <p className="host-probe-pending">{loading ? t('app.hostPreflightSystem') : t('app.hostPreflightConnectHint')}</p>}
+      {prepareError && <p className="form-error" role="alert">{prepareError}</p>}
+      {!facts && !error && (
+        <p className="host-probe-pending">{loading ? t('app.hostPreflightSystem') : t('app.hostPreflightConnectHint')}</p>
+      )}
       {facts && (
         <>
           <div className="host-facts-grid">

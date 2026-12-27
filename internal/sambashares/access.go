@@ -91,12 +91,31 @@ func groupMembers(ctx context.Context, runner EditorRunner, group string) ([]str
 	if len(fields) < 4 {
 		return nil, fmt.Errorf("Gruppe %s hat keine Mitgliederauflistung", group)
 	}
+	gid := strings.TrimSpace(fields[2])
 	members := strings.Split(fields[3], ",")
 	result := make([]string, 0, len(members))
+	seen := make(map[string]bool, len(members))
 	for _, member := range members {
 		member = strings.TrimSpace(member)
-		if member != "" {
+		if member != "" && !seen[member] {
+			seen[member] = true
 			result = append(result, member)
+		}
+	}
+	if gid != "" {
+		passwdOut, passwdErr := runner.Execute(ctx, "getent passwd", "")
+		if passwdErr == nil {
+			for _, rawLine := range strings.Split(passwdOut, "\n") {
+				p := strings.SplitN(rawLine, ":", 7)
+				if len(p) < 4 || strings.TrimSpace(p[3]) != gid {
+					continue
+				}
+				user := strings.TrimSpace(p[0])
+				if user != "" && !seen[user] {
+					seen[user] = true
+					result = append(result, user)
+				}
+			}
 		}
 	}
 	return result, nil

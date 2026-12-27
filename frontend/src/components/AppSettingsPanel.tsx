@@ -3,13 +3,15 @@ import ConfirmDialog from './ConfirmDialog';
 import { REPOSITORY_URL } from '../constants';
 import { languageNames, type Language } from '../lang';
 import { useLanguage } from '../i18n';
-import type { AppLogEntry, ServerProfile, ServerSettings } from '../models/serverProfile';
+import type { AppLogEntry, AppSettings, ServerProfile, ServerSettings } from '../models/serverProfile';
 import {
   clearAppLogs,
   createServerProfile,
   getAppLogs,
+  getAppSettings,
   getServerSettings,
   listServerProfiles,
+  saveAppSettings,
   saveServerSettings,
 } from '../sshApi';
 
@@ -74,6 +76,7 @@ export default function AppSettingsPanel({ onDataChanged, onBack, showSpecialSha
     try {
       const profiles = await listServerProfiles();
       const settings = await Promise.all(profiles.map((profile) => getServerSettings(profile.id)));
+      const appSettings = await getAppSettings();
       const appLogs = await getAppLogs(200);
       const payload = {
         app: 'Samba Control',
@@ -81,6 +84,7 @@ export default function AppSettingsPanel({ onDataChanged, onBack, showSpecialSha
         exportedAt: new Date().toISOString(),
         profiles,
         serverSettings: settings,
+        appSettings,
         appLogs,
       };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
@@ -101,6 +105,7 @@ export default function AppSettingsPanel({ onDataChanged, onBack, showSpecialSha
       const parsed = JSON.parse(await file.text()) as {
         profiles?: ServerProfile[];
         serverSettings?: ServerSettings[];
+        appSettings?: AppSettings;
       };
       if (!Array.isArray(parsed.profiles)) throw new Error('missing profiles');
       for (const profile of parsed.profiles) {
@@ -108,6 +113,9 @@ export default function AppSettingsPanel({ onDataChanged, onBack, showSpecialSha
       }
       for (const settings of parsed.serverSettings ?? []) {
         await saveServerSettings(settings.profileId, settings);
+      }
+      if (parsed.appSettings) {
+        await saveAppSettings(parsed.appSettings);
       }
       setMessage(t('app.backupImported'));
       onDataChanged();
@@ -260,13 +268,13 @@ export default function AppSettingsPanel({ onDataChanged, onBack, showSpecialSha
             </div>
           ) : (
             <ul className="log-list">
-              {logs.map((entry) => (
-                <li key={`${entry.timestamp}-${entry.message}`} className={`log-entry log-${entry.level}`}>
+              {logs.map((entry, index) => (
+                <li key={`${entry.timestamp}-${index}`} className={`log-entry log-${entry.level}`}>
                   <div className="log-meta">
                     <time dateTime={entry.timestamp}>{new Date(entry.timestamp).toLocaleString(language === 'de' ? 'de-DE' : 'en-US')}</time>
                     <span>{entry.level}</span>
                   </div>
-                  <p>{entry.message}</p>
+                  <p>{t(entry.message, entry.params)}</p>
                   {entry.detail && <code>{entry.detail}</code>}
                 </li>
               ))}

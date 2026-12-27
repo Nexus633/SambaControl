@@ -1,17 +1,19 @@
-package sambashares
+package tests
 
 import (
 	"context"
 	"fmt"
 	"strings"
 	"testing"
+
+	"SambaClient/internal/sambashares"
 )
 
 func TestRenderDeleteRemovesSectionAndKeepsTrailingComments(t *testing.T) {
 	content := "[global]\n   workgroup = WORKGROUP\n\n[public]\n   path = /srv/public\n   read only = yes\n\n# keep me\n[archive]\n   path = /srv/archive\n"
-	got, err := renderDelete(content, "public")
+	got, err := sambashares.RenderDelete(content, "public")
 	if err != nil {
-		t.Fatalf("renderDelete() error = %v", err)
+		t.Fatalf("RenderDelete() error = %v", err)
 	}
 	if strings.Contains(got, "[public]") {
 		t.Fatalf("deleted section still present:\n%s", got)
@@ -137,7 +139,7 @@ func TestDeleteRemovesShareAndKeepsDirectory(t *testing.T) {
 	runner := &deleteTestRunner{
 		config: "[global]\n   workgroup = WORKGROUP\n\n[public]\n   path = /srv/public\n   read only = yes\n\n[archive]\n   path = /srv/archive\n",
 	}
-	if err := Delete(context.Background(), runner, "public"); err != nil {
+	if err := sambashares.Delete(context.Background(), runner, "public"); err != nil {
 		t.Fatalf("Delete() error = %v", err)
 	}
 	foundMain := false
@@ -156,7 +158,7 @@ func TestDeleteRemovesShareAndKeepsDirectory(t *testing.T) {
 }
 
 func TestDeleteRejectsSpecialShare(t *testing.T) {
-	err := Delete(context.Background(), &deleteTestRunner{}, "homes")
+	err := sambashares.Delete(context.Background(), &deleteTestRunner{}, "homes")
 	if err == nil || !strings.Contains(err.Error(), "Sonderfreigabe") {
 		t.Fatalf("Delete() error = %v, want special-share error", err)
 	}

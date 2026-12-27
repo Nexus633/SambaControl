@@ -33,12 +33,12 @@ func managedIncludesFor(setup *shareSetup, addPath, addContent, removePath strin
 	if addPath != "" {
 		dropIns[addPath] = addContent
 	}
-	return renderManagedIncludes(dropIns)
+	return RenderManagedIncludes(dropIns)
 }
 
-// renderManagedIncludes writes one include line per share drop-in. The
+// RenderManagedIncludes writes one include line per share drop-in. The
 // manifest itself and non-.conf files (for example gdbcommands) are skipped.
-func renderManagedIncludes(dropIns map[string]string) string {
+func RenderManagedIncludes(dropIns map[string]string) string {
 	paths := make([]string, 0, len(dropIns))
 	for path := range dropIns {
 		if path == ManagedIncludesPath || path == GlobalConfigPath {

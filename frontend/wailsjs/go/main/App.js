@@ -82,6 +82,10 @@ export function GetAppLogs(arg1) {
   return window['go']['main']['App']['GetAppLogs'](arg1);
 }
 
+export function GetAppSettings() {
+  return window['go']['main']['App']['GetAppSettings']();
+}
+
 export function GetSambaConfig(arg1) {
   return window['go']['main']['App']['GetSambaConfig'](arg1);
 }
@@ -142,12 +146,20 @@ export function RecordAppEvent(arg1, arg2, arg3) {
   return window['go']['main']['App']['RecordAppEvent'](arg1, arg2, arg3);
 }
 
+export function RecordAppEventWithParams(arg1, arg2, arg3, arg4) {
+  return window['go']['main']['App']['RecordAppEventWithParams'](arg1, arg2, arg3, arg4);
+}
+
 export function RemoveNetworkDrive(arg1) {
   return window['go']['main']['App']['RemoveNetworkDrive'](arg1);
 }
 
 export function RemoveSambaGroupMember(arg1, arg2, arg3) {
   return window['go']['main']['App']['RemoveSambaGroupMember'](arg1, arg2, arg3);
+}
+
+export function SaveAppSettings(arg1) {
+  return window['go']['main']['App']['SaveAppSettings'](arg1);
 }
 
 export function SaveSambaConfig(arg1, arg2) {

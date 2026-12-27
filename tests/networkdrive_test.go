@@ -1,4 +1,4 @@
-package networkdrive
+package tests
 
 import (
 	"errors"
@@ -9,38 +9,40 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+
+	"SambaClient/internal/networkdrive"
 )
 
-type fakeDriver struct {
+type fakeNetworkDriveDriver struct {
 	drives   []string
-	mappings []Mapping
+	mappings []networkdrive.Mapping
 	removed  []string
 	forced   []bool
-	calls    []Call
+	calls    []networkdrive.Call
 	err      error
 }
 
-func (d *fakeDriver) ListDrives() ([]string, error) {
+func (d *fakeNetworkDriveDriver) ListDrives() ([]string, error) {
 	return d.drives, nil
 }
 
-func (d *fakeDriver) ListMappings() ([]Mapping, error) {
+func (d *fakeNetworkDriveDriver) ListMappings() ([]networkdrive.Mapping, error) {
 	return d.mappings, nil
 }
 
-func (d *fakeDriver) MapDrive(drive, unc, username, password string, savePassword bool) error {
-	d.calls = append(d.calls, Call{Drive: drive, UNC: unc, Username: username, Password: password, SavePassword: savePassword})
+func (d *fakeNetworkDriveDriver) MapDrive(drive, unc, username, password string, savePassword bool) error {
+	d.calls = append(d.calls, networkdrive.Call{Drive: drive, UNC: unc, Username: username, Password: password, SavePassword: savePassword})
 	return d.err
 }
 
-func (d *fakeDriver) RemoveDrive(drive string, force bool) error {
+func (d *fakeNetworkDriveDriver) RemoveDrive(drive string, force bool) error {
 	d.removed = append(d.removed, drive)
 	d.forced = append(d.forced, force)
 	return d.err
 }
 
 func TestManagerListDrivesReturnsEmptySlice(t *testing.T) {
-	drives, err := NewManagerWithDriver(&fakeDriver{}).ListDrives()
+	drives, err := networkdrive.NewManagerWithDriver(&fakeNetworkDriveDriver{}).ListDrives()
 	if err != nil {
 		t.Fatalf("ListDrives() error = %v", err)
 	}
@@ -53,9 +55,9 @@ func TestManagerListDrivesReturnsEmptySlice(t *testing.T) {
 }
 
 func TestAvailableDrivesExcludesUsedLetters(t *testing.T) {
-	got := availableDrives([]string{"c:", "D", "e", "F:", "G"})
+	got := networkdrive.AvailableDrives([]string{"c:", "D", "e", "F:", "G"})
 	if len(got) != 19 {
-		t.Fatalf("len(availableDrives) = %d, want 19", len(got))
+		t.Fatalf("len(AvailableDrives) = %d, want 19", len(got))
 	}
 	if got[0] != "H:" || got[len(got)-1] != "Z:" {
 		t.Errorf("unexpected drive list: %v", got)
@@ -63,16 +65,16 @@ func TestAvailableDrivesExcludesUsedLetters(t *testing.T) {
 	for _, used := range []string{"C:", "D:", "E:", "F:", "G:"} {
 		for _, drive := range got {
 			if drive == used {
-				t.Errorf("availableDrives contains used drive %s", used)
+				t.Errorf("AvailableDrives contains used drive %s", used)
 			}
 		}
 	}
 }
 
 func TestAvailableDrivesSkipsReservedAB(t *testing.T) {
-	got := availableDrives(nil)
+	got := networkdrive.AvailableDrives(nil)
 	if len(got) != 24 {
-		t.Fatalf("len(availableDrives) = %d, want 24", len(got))
+		t.Fatalf("len(AvailableDrives) = %d, want 24", len(got))
 	}
 	if got[0] != "C:" || got[len(got)-1] != "Z:" {
 		t.Errorf("unexpected drive list: %v", got)
@@ -80,14 +82,14 @@ func TestAvailableDrivesSkipsReservedAB(t *testing.T) {
 	for _, reserved := range []string{"A:", "B:"} {
 		for _, drive := range got {
 			if drive == reserved {
-				t.Errorf("availableDrives contains reserved drive %s", reserved)
+				t.Errorf("AvailableDrives contains reserved drive %s", reserved)
 			}
 		}
 	}
 }
 
 func TestManagerListMappingsReturnsEmptySlice(t *testing.T) {
-	mappings, err := NewManagerWithDriver(&fakeDriver{}).ListMappings()
+	mappings, err := networkdrive.NewManagerWithDriver(&fakeNetworkDriveDriver{}).ListMappings()
 	if err != nil {
 		t.Fatalf("ListMappings() error = %v", err)
 	}
@@ -100,8 +102,8 @@ func TestManagerListMappingsReturnsEmptySlice(t *testing.T) {
 }
 
 func TestManagerRemoveDriveForwardsDrive(t *testing.T) {
-	driver := &fakeDriver{}
-	if err := NewManagerWithDriver(driver).RemoveDrive("z:", false); err != nil {
+	driver := &fakeNetworkDriveDriver{}
+	if err := networkdrive.NewManagerWithDriver(driver).RemoveDrive("z:", false); err != nil {
 		t.Fatalf("RemoveDrive() error = %v", err)
 	}
 	if !reflect.DeepEqual(driver.removed, []string{"Z:"}) {
@@ -113,8 +115,8 @@ func TestManagerRemoveDriveForwardsDrive(t *testing.T) {
 }
 
 func TestManagerRemoveDriveForwardsForce(t *testing.T) {
-	driver := &fakeDriver{}
-	if err := NewManagerWithDriver(driver).RemoveDrive("z:", true); err != nil {
+	driver := &fakeNetworkDriveDriver{}
+	if err := networkdrive.NewManagerWithDriver(driver).RemoveDrive("z:", true); err != nil {
 		t.Fatalf("RemoveDrive() error = %v", err)
 	}
 	if !reflect.DeepEqual(driver.forced, []bool{true}) {
@@ -123,20 +125,20 @@ func TestManagerRemoveDriveForwardsForce(t *testing.T) {
 }
 
 func TestManagerMapDriveForwardsArguments(t *testing.T) {
-	driver := &fakeDriver{}
-	manager := NewManagerWithDriver(driver)
+	driver := &fakeNetworkDriveDriver{}
+	manager := networkdrive.NewManagerWithDriver(driver)
 	if err := manager.MapDrive("z:", "\\\\nas\\share", "samba user", "secret", true); err != nil {
 		t.Fatalf("MapDrive() error = %v", err)
 	}
-	want := []Call{{Drive: "Z:", UNC: "\\\\nas\\share", Username: "samba user", Password: "secret", SavePassword: true}}
+	want := []networkdrive.Call{{Drive: "Z:", UNC: "\\\\nas\\share", Username: "samba user", Password: "secret", SavePassword: true}}
 	if !reflect.DeepEqual(driver.calls, want) {
 		t.Errorf("calls = %#v, want %#v", driver.calls, want)
 	}
 }
 
 func TestManagerMapDriveValidatesInput(t *testing.T) {
-	driver := &fakeDriver{}
-	manager := NewManagerWithDriver(driver)
+	driver := &fakeNetworkDriveDriver{}
+	manager := networkdrive.NewManagerWithDriver(driver)
 	invalid := []struct {
 		drive, unc, user, password string
 	}{
@@ -159,9 +161,9 @@ func TestManagerMapDriveValidatesInput(t *testing.T) {
 func TestParseMappingsAcceptsSingleObjectWithNumericStatus(t *testing.T) {
 	output := `{"LocalPath":"Z:","RemotePath":"//server/share","Status":0}`
 
-	got, err := parseMappings(output)
+	got, err := networkdrive.ParseMappings(output)
 	if err != nil {
-		t.Fatalf("parseMappings() error = %v", err)
+		t.Fatalf("ParseMappings() error = %v", err)
 	}
 	if len(got) != 1 || got[0].Drive != "Z:" || got[0].RemotePath != "//server/share" || got[0].Status != "0" {
 		t.Errorf("mappings = %#v, want Z: //server/share with status 0", got)
@@ -169,51 +171,54 @@ func TestParseMappingsAcceptsSingleObjectWithNumericStatus(t *testing.T) {
 }
 
 func TestParseMappingsErrorKeepsDetail(t *testing.T) {
-	_, err := parseMappings(`not json`)
+	_, err := networkdrive.ParseMappings(`not json`)
 
-	detailed, ok := err.(*MappingListError)
+	detailed, ok := err.(*networkdrive.MappingListError)
 	if !ok {
-		t.Fatalf("error type = %T, want *MappingListError", err)
+		t.Fatalf("error type = %T, want *networkdrive.MappingListError", err)
 	}
 	if detailed.Detail != "not json" {
 		t.Errorf("Detail = %q, want the raw output", detailed.Detail)
 	}
 }
 
-func TestWindowsDriverRemoveDriveAnswersForcePrompt(t *testing.T) {
+func TestWindowsDriverRemoveDriveUsesYFlagForForce(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("net is the Windows binary in this environment")
 	}
 	dir := t.TempDir()
-	stdin := filepath.Join(dir, "stdin")
+	capture := filepath.Join(dir, "args")
 	script := filepath.Join(dir, "net")
-	content := "#!/bin/sh\ncat > \"$NET_STDIN\"\nexit 0\n"
+	content := "#!/bin/sh\nprintf '%s\\n' \"$@\" > \"$NET_CAPTURE\"\n"
 	if err := os.WriteFile(script, []byte(content), 0755); err != nil {
 		t.Fatalf("write fake net: %v", err)
 	}
 	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
-	t.Setenv("NET_STDIN", stdin)
+	t.Setenv("NET_CAPTURE", capture)
 
-	if err := (windowsDriver{}).RemoveDrive("Z:", false); err != nil {
-		t.Fatalf("RemoveDrive(false) error = %v", err)
+	cases := []struct {
+		name  string
+		force bool
+		want  []string
+	}{
+		{name: "normal without /y", force: false, want: []string{"use", "Z:", "/delete"}},
+		{name: "force with /y", force: true, want: []string{"use", "Z:", "/delete", "/y"}},
 	}
-	data, err := os.ReadFile(stdin)
-	if err != nil {
-		t.Fatalf("read stdin: %v", err)
-	}
-	if string(data) != "N\n" {
-		t.Errorf("normal stdin = %q, want N\\n", data)
-	}
-
-	if err := (windowsDriver{}).RemoveDrive("Z:", true); err != nil {
-		t.Fatalf("RemoveDrive(true) error = %v", err)
-	}
-	data, err = os.ReadFile(stdin)
-	if err != nil {
-		t.Fatalf("read stdin: %v", err)
-	}
-	if string(data) != "Y\nJ\n" {
-		t.Errorf("force stdin = %q, want Y\\nJ\\n", data)
+	for _, tt := range cases {
+		t.Run(tt.name, func(t *testing.T) {
+			err := networkdrive.NewWindowsDriver().RemoveDrive("Z:", tt.force)
+			if err != nil {
+				t.Fatalf("RemoveDrive(%v) error = %v, want nil", tt.force, err)
+			}
+			data, err := os.ReadFile(capture)
+			if err != nil {
+				t.Fatalf("read capture: %v", err)
+			}
+			args := strings.Split(strings.TrimSpace(string(data)), "\n")
+			if !reflect.DeepEqual(args, tt.want) {
+				t.Errorf("net args = %q, want %q", args, tt.want)
+			}
+		})
 	}
 }
 
@@ -229,10 +234,10 @@ func TestWindowsDriverRemoveDriveMarksDeviceInUse(t *testing.T) {
 	}
 	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
 
-	err := (windowsDriver{}).RemoveDrive("Z:", false)
-	var commandError *CommandError
+	err := networkdrive.NewWindowsDriver().RemoveDrive("Z:", false)
+	var commandError *networkdrive.CommandError
 	if !errors.As(err, &commandError) {
-		t.Fatalf("RemoveDrive() error = %T, want *CommandError", err)
+		t.Fatalf("RemoveDrive() error = %T, want *networkdrive.CommandError", err)
 	}
 	if !commandError.InUse {
 		t.Error("InUse = false, want true for exit code 32")
@@ -256,7 +261,7 @@ func TestWindowsDriverBuildsNetUseCommand(t *testing.T) {
 	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
 	t.Setenv("NET_CAPTURE", capture)
 
-	if err := (windowsDriver{}).MapDrive("z:", "\\\\nas\\share", "user", "secret", true); err != nil {
+	if err := networkdrive.NewWindowsDriver().MapDrive("z:", "\\\\nas\\share", "user", "secret", true); err != nil {
 		t.Fatalf("MapDrive() error = %v", err)
 	}
 	data, err := os.ReadFile(capture)
@@ -284,7 +289,7 @@ func TestWindowsDriverPersistentNoWithoutSaveCred(t *testing.T) {
 	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
 	t.Setenv("NET_CAPTURE", capture)
 
-	if err := (windowsDriver{}).MapDrive("Z:", "\\\\nas\\share", "user", "secret", false); err != nil {
+	if err := networkdrive.NewWindowsDriver().MapDrive("Z:", "\\\\nas\\share", "user", "secret", false); err != nil {
 		t.Fatalf("MapDrive() error = %v", err)
 	}
 	data, err := os.ReadFile(capture)
@@ -317,17 +322,10 @@ func TestDescribeNetConnectErrorMapsKnownCodes(t *testing.T) {
 	}
 	for _, test := range tests {
 		message := fmt.Sprintf("Systemfehler %s aufgetreten. Unsichtbare Quelltexteingabe.", test.code)
-		result := describeNetConnectError("Z:", message)
+		result := networkdrive.DescribeNetConnectError("Z:", message)
 		if !strings.Contains(result, test.want) {
 			t.Errorf("code %s: error = %q, want %q", test.code, result, test.want)
 		}
-	}
-}
-
-func TestDecodeCommandOutputDecodesWindows1252(t *testing.T) {
-	got := decodeCommandOutput([]byte("Gr\xf6\xdfe"))
-	if got != "Größe" {
-		t.Errorf("decodeCommandOutput() = %q, want Größe", got)
 	}
 }
 
@@ -343,7 +341,7 @@ func TestWindowsDriverRedactsPasswordFromErrors(t *testing.T) {
 	}
 	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
 
-	err := (windowsDriver{}).MapDrive("Z:", "\\\\nas\\share", "user", "secret", false)
+	err := networkdrive.NewWindowsDriver().MapDrive("Z:", "\\\\nas\\share", "user", "secret", false)
 	if err == nil {
 		t.Fatal("MapDrive() error = nil, want an error")
 	}

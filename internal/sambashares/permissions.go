@@ -3,10 +3,13 @@ package sambashares
 import (
 	"context"
 	"fmt"
+	"regexp"
 	"strings"
 
 	"SambaClient/internal/remoteerr"
 )
+
+var principalNamePattern = regexp.MustCompile(`^[A-Za-z0-9._-]{1,32}$`)
 
 // PrepareShareDirectory grants the configured Samba users/groups write access
 // to the share directory via POSIX ACLs. It is intentionally explicit: a share
@@ -30,6 +33,9 @@ func PrepareShareDirectory(ctx context.Context, runner EditorRunner, path, valid
 		return fmt.Errorf("keine gültigen Benutzer/Gruppen in valid users")
 	}
 	for _, item := range principals {
+		if !principalNamePattern.MatchString(item.name) {
+			return fmt.Errorf("ungültiger Benutzer- oder Gruppenname: %s", item.name)
+		}
 		if item.kind == 'u' {
 			if _, err := runner.Execute(ctx, "id -u "+shellQuote(item.name), ""); err != nil {
 				return fmt.Errorf("Benutzer %s existiert nicht", item.name)
@@ -50,11 +56,11 @@ func PrepareShareDirectory(ctx context.Context, runner EditorRunner, path, valid
 		}
 	}
 	entries = append(entries, "m:rwx")
-	acl := strings.Join(entries, ",")
+	quotedACL := shellQuote(strings.Join(entries, ","))
 
 	commands := []string{
-		"setfacl -R -m " + acl + " " + shellQuote(path),
-		"find " + shellQuote(path) + " -type d -exec setfacl -d -m " + acl + " {} +",
+		"setfacl -R -m " + quotedACL + " " + shellQuote(path),
+		"find " + shellQuote(path) + " -type d -exec setfacl -d -m " + quotedACL + " {} +",
 	}
 	for _, command := range commands {
 		if _, err := runner.Execute(ctx, command, ""); err != nil {

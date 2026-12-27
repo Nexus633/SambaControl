@@ -87,3 +87,17 @@ func TestCheckDirectoryAccessReportsMissingGroupAndEmptyGroup(t *testing.T) {
 		t.Fatalf("issues = %+v, want empty group warning", issues)
 	}
 }
+
+func TestCheckDirectoryAccessIncludesPrimaryGroupMembers(t *testing.T) {
+	runner := newAccessRunner()
+	runner.outputs["getent group 'primaryonly'"] = "primaryonly:x:1005:"
+	runner.outputs["getent passwd"] = "alice:x:1000:1005::/home/alice:/bin/bash\n"
+
+	issues, err := sambashares.CheckDirectoryAccess(context.Background(), runner, "/srv/share", "@primaryonly")
+	if err != nil {
+		t.Fatalf("CheckDirectoryAccess() error = %v", err)
+	}
+	if len(issues) != 0 {
+		t.Fatalf("issues = %+v, want 0 issues when primary member can write", issues)
+	}
+}

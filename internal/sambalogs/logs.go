@@ -3,7 +3,7 @@ package sambalogs
 import (
 	"context"
 	"fmt"
-	"path/filepath"
+	"path"
 	"regexp"
 	"strings"
 )
@@ -50,9 +50,10 @@ func fetch(ctx context.Context, runner Runner, lines int, logFile string) (Resul
 	}
 	sources := make([]source, 0, 4)
 	if logFile != "" {
-		if strings.Contains(logFile, "%m") {
-			directory := filepath.Dir(logFile)
-			pattern := strings.ReplaceAll(filepath.Base(logFile), "%m", "*")
+		normalizedLog := strings.ReplaceAll(logFile, "\\", "/")
+		if strings.Contains(normalizedLog, "%m") {
+			directory := path.Dir(normalizedLog)
+			pattern := strings.ReplaceAll(path.Base(normalizedLog), "%m", "*")
 			sources = append(sources, source{
 				name: logFile + " (per client)",
 				cmd: fmt.Sprintf("find %s -maxdepth 1 -type f -name %s -exec tail -n %d {} + 2>&1 | tail -n %d",
@@ -61,7 +62,7 @@ func fetch(ctx context.Context, runner Runner, lines int, logFile string) (Resul
 		} else {
 			sources = append(sources, source{
 				name: logFile,
-				cmd:  fmt.Sprintf("tail -n %d %s 2>&1", lines, shellQuoteLog(logFile)),
+				cmd:  fmt.Sprintf("tail -n %d %s 2>&1", lines, shellQuoteLog(normalizedLog)),
 			})
 		}
 	}

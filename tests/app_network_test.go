@@ -1,4 +1,4 @@
-package main
+package tests
 
 import (
 	"errors"
@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"SambaClient/internal/appcore"
 	"SambaClient/internal/networkdrive"
 	"SambaClient/internal/serverprofile"
 )
@@ -57,7 +58,7 @@ func TestAddNetworkDriveBuildsUNCAndForwardsSave(t *testing.T) {
 		t.Fatalf("Upsert() error = %v", err)
 	}
 	driver := &fakeNetworkDriver{drives: []string{"C:", "Z:"}}
-	app := &App{profiles: store, network: networkdrive.NewManagerWithDriver(driver)}
+	app := appcore.NewAppWithNetwork(store, networkdrive.NewManagerWithDriver(driver))
 
 	if err := app.AddNetworkDrive("p1", "archive", "z:", "samba user", "secret", true); err != nil {
 		t.Fatalf("AddNetworkDrive() error = %v", err)
@@ -91,7 +92,7 @@ func TestAddNetworkDriveRejectsInvalidShareName(t *testing.T) {
 		t.Fatalf("Upsert() error = %v", err)
 	}
 	driver := &fakeNetworkDriver{}
-	app := &App{profiles: store, network: networkdrive.NewManagerWithDriver(driver)}
+	app := appcore.NewAppWithNetwork(store, networkdrive.NewManagerWithDriver(driver))
 
 	if err := app.AddNetworkDrive("p1", "../public", "Z:", "user", "secret", false); err == nil {
 		t.Fatal("AddNetworkDrive() error = nil, want an invalid share name error")
@@ -109,7 +110,7 @@ func TestRemoveNetworkDriveReturnsInUseCode(t *testing.T) {
 			InUse:   true,
 		},
 	}
-	app := &App{network: networkdrive.NewManagerWithDriver(driver)}
+	app := appcore.NewAppWithNetwork(nil, networkdrive.NewManagerWithDriver(driver))
 
 	err := app.RemoveNetworkDrive("z:")
 	if err == nil {
@@ -125,7 +126,7 @@ func TestRemoveNetworkDriveReturnsInUseCode(t *testing.T) {
 
 func TestRemoveNetworkDriveReturnsFailureCode(t *testing.T) {
 	driver := &fakeNetworkDriver{err: errors.New("raw net use output")}
-	app := &App{network: networkdrive.NewManagerWithDriver(driver)}
+	app := appcore.NewAppWithNetwork(nil, networkdrive.NewManagerWithDriver(driver))
 
 	err := app.RemoveNetworkDrive("z:")
 	if err == nil {
@@ -143,7 +144,7 @@ func TestListNetworkDriveMappingsReturnsCleanError(t *testing.T) {
 	driver := &fakeNetworkDriver{
 		listErr: &networkdrive.MappingListError{Message: "internal failure", Detail: `{"LocalPath":"Z:"}`},
 	}
-	app := &App{network: networkdrive.NewManagerWithDriver(driver)}
+	app := appcore.NewAppWithNetwork(nil, networkdrive.NewManagerWithDriver(driver))
 
 	_, err := app.ListNetworkDriveMappings()
 	if err == nil {
@@ -159,7 +160,7 @@ func TestListNetworkDriveMappingsReturnsCleanError(t *testing.T) {
 
 func TestForceRemoveNetworkDriveAsksDriverForForce(t *testing.T) {
 	driver := &fakeNetworkDriver{}
-	app := &App{network: networkdrive.NewManagerWithDriver(driver)}
+	app := appcore.NewAppWithNetwork(nil, networkdrive.NewManagerWithDriver(driver))
 
 	if err := app.ForceRemoveNetworkDrive("z:"); err != nil {
 		t.Fatalf("ForceRemoveNetworkDrive() error = %v", err)
@@ -171,7 +172,7 @@ func TestForceRemoveNetworkDriveAsksDriverForForce(t *testing.T) {
 
 func TestForceRemoveNetworkDriveReturnsFailureCode(t *testing.T) {
 	driver := &fakeNetworkDriver{err: errors.New("raw force failure")}
-	app := &App{network: networkdrive.NewManagerWithDriver(driver)}
+	app := appcore.NewAppWithNetwork(nil, networkdrive.NewManagerWithDriver(driver))
 
 	err := app.ForceRemoveNetworkDrive("z:")
 	if err == nil {
@@ -189,7 +190,7 @@ func TestListNetworkDriveMappingsAndRemove(t *testing.T) {
 	driver := &fakeNetworkDriver{mappings: []networkdrive.Mapping{
 		{Drive: "Z:", RemotePath: `\\nas.example\archive`, Status: "OK"},
 	}}
-	app := &App{network: networkdrive.NewManagerWithDriver(driver)}
+	app := appcore.NewAppWithNetwork(nil, networkdrive.NewManagerWithDriver(driver))
 
 	mappings, err := app.ListNetworkDriveMappings()
 	if err != nil {

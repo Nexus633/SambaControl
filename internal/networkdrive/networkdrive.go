@@ -2,16 +2,13 @@
 package networkdrive
 
 import (
-	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"os/exec"
 	"regexp"
+	"strconv"
 	"strings"
-	"unicode/utf8"
-
-	"golang.org/x/text/encoding/charmap"
 )
 
 // Driver abstracts the local Windows commands so tests can inject a fake.
@@ -25,6 +22,10 @@ type Driver interface {
 // Manager validates the mapping inputs and delegates to the local driver.
 type Manager struct {
 	driver Driver
+}
+
+func NewWindowsDriver() Driver {
+	return windowsDriver{}
 }
 
 func NewManager() *Manager {
@@ -152,42 +153,42 @@ func (e *CommandError) Error() string {
 
 var netErrorPattern = regexp.MustCompile(`(?i)(?:system(?:fehler|error)\s+)?(\d{2,5})\b`)
 
-func describeNetConnectError(drive, message string) string {
-	code := ""
+func DescribeNetConnectError(drive, message string) string {
+	var code uint32
 	if match := netErrorPattern.FindStringSubmatch(message); len(match) > 1 {
-		code = match[1]
+		if parsed, err := strconv.ParseUint(match[1], 10, 32); err == nil {
+			code = uint32(parsed)
+		}
 	}
+	return DescribeNetConnectCode(drive, code)
+}
+
+func DescribeNetConnectCode(drive string, code uint32) string {
 	switch code {
-	case "1272":
+	case 1272:
 		return fmt.Sprintf("Netzlaufwerk %s konnte nicht verbunden werden. Der Zugriff wurde durch Sicherheitsrichtlinien blockiert (Fehler 1272). Prüfe Benutzername, Passwort, Freigabeberechtigungen und die SMB-Einstellungen des Servers.", drive)
-	case "1326":
+	case 1326:
 		return fmt.Sprintf("Netzlaufwerk %s konnte nicht verbunden werden. Benutzername oder Passwort sind falsch (Fehler 1326).", drive)
-	case "1219":
+	case 1219:
 		return fmt.Sprintf("Netzlaufwerk %s konnte nicht verbunden werden. Es ist bereits eine andere Verbindung mit denselben Ressourcen aktiv (Fehler 1219).", drive)
-	case "53":
+	case 53:
 		return fmt.Sprintf("Netzlaufwerk %s konnte nicht verbunden werden. Der Server oder der Freigabepfad ist nicht erreichbar (Fehler 53).", drive)
-	case "67":
+	case 67:
 		return fmt.Sprintf("Netzlaufwerk %s konnte nicht verbunden werden. Die Freigabe existiert nicht (Fehler 67).", drive)
-	case "32":
+	case 32:
 		return fmt.Sprintf("Netzlaufwerk %s konnte nicht verbunden werden. Die Einheit wird gerade verwendet (Fehler 32).", drive)
+	case 85:
+		return fmt.Sprintf("Netzlaufwerk %s ist bereits belegt (Fehler 85).", drive)
 	default:
 		return fmt.Sprintf("Netzlaufwerk %s konnte nicht verbunden werden. Prüfe Benutzername, Passwort und Freigabepfad.", drive)
 	}
 }
 
-// decodeCommandOutput handles native command output in the Windows console
-// code pages when the bytes are not valid UTF-8. The raw output stays in the
-// error detail for the log; the UI only receives a short message.
-func decodeCommandOutput(output []byte) string {
-	trimmed := bytes.TrimSpace(output)
-	if len(trimmed) == 0 {
-		return ""
+func ConnectFlags(savePassword bool) uint32 {
+	if savePassword {
+		return 0x00000001 // CONNECT_UPDATE_PROFILE
 	}
-	if utf8.Valid(trimmed) {
-		return string(trimmed)
-	}
-	decoded, _ := charmap.Windows1252.NewDecoder().String(string(trimmed))
-	return decoded
+	return 0
 }
 
 type Mapping struct {
@@ -212,13 +213,13 @@ func (windowsDriver) ListDrives() ([]string, error) {
 	hideCommandWindow(powershell)
 	output, err := powershell.Output()
 	if err != nil {
-		return nil, fmt.Errorf("Laufwerke konnten nicht gelesen werden: %s", strings.TrimSpace(string(output)))
+		return nil, fmt.Errorf("Laufwerke konnten nicht gelesen werden: %s", decodeCommandOutput(output))
 	}
 	used := make([]string, 0)
 	for _, line := range strings.Split(string(output), "\n") {
 		used = append(used, strings.TrimSpace(line))
 	}
-	return availableDrives(used), nil
+	return AvailableDrives(used), nil
 }
 
 func (windowsDriver) ListMappings() ([]Mapping, error) {
@@ -227,12 +228,12 @@ func (windowsDriver) ListMappings() ([]Mapping, error) {
 	hideCommandWindow(powershell)
 	output, err := powershell.Output()
 	if err != nil {
-		return nil, &MappingListError{Message: "Laufwerksmapping konnte nicht gelesen werden", Detail: strings.TrimSpace(string(output))}
+		return nil, &MappingListError{Message: "Laufwerksmapping konnte nicht gelesen werden", Detail: decodeCommandOutput(output)}
 	}
-	return parseMappings(string(output))
+	return ParseMappings(string(output))
 }
 
-func parseMappings(output string) ([]Mapping, error) {
+func ParseMappings(output string) ([]Mapping, error) {
 	trimmed := strings.TrimSpace(output)
 	if trimmed == "" || trimmed == "null" {
 		return []Mapping{}, nil
@@ -286,12 +287,7 @@ func (windowsDriver) RemoveDrive(drive string, force bool) error {
 	if err := validateDrive(drive); err != nil {
 		return err
 	}
-	command := exec.Command("net", "use", drive, "/delete")
-	// Decline Windows' force prompt on a normal detach. For an explicit
-	// force, answer the prompt and cover localized Y/N/J/N variants.
-	command.Stdin = strings.NewReader(forcePrompt(force))
-	hideCommandWindow(command)
-	output, err := command.CombinedOutput()
+	output, err := runNetUseDetach(drive, force)
 	if err != nil {
 		message := decodeCommandOutput(output)
 		if message == "" {
@@ -301,24 +297,63 @@ func (windowsDriver) RemoveDrive(drive string, force bool) error {
 		if force {
 			prefix = "Netzlaufwerk %s konnte nicht erzwungen getrennt werden"
 		}
-		detail := message
 		clean := fmt.Sprintf(prefix, drive)
-		var exitErr *exec.ExitError
-		inUse := errors.As(err, &exitErr) && exitErr.ExitCode() == 32
+		inUse := !force && IsDetachInUse(err, message)
 		return &CommandError{
 			Message: fmt.Sprintf("%s. Prüfe, ob Dateien geöffnet sind oder eine Suche auf %s läuft.", clean, drive),
-			Detail:  detail,
+			Detail:  message,
 			InUse:   inUse,
 		}
 	}
 	return nil
 }
 
-func forcePrompt(force bool) string {
+func BuildNetUseDetachArgs(drive string, force bool) []string {
+	args := []string{"use", drive, "/delete"}
 	if force {
-		return "Y\nJ\n"
+		// /y answers Windows' confirmation prompt automatically.
+		args = append(args, "/y")
 	}
-	return "N\n"
+	return args
+}
+
+func runNetUseDetach(drive string, force bool) ([]byte, error) {
+	command := exec.Command("net", BuildNetUseDetachArgs(drive, force)...)
+	if !force {
+		// Decline Windows' force prompt so a normal detach never blocks or
+		// forces disconnection without explicit user confirmation.
+		command.Stdin = strings.NewReader("N\r\n")
+	}
+	hideCommandWindow(command)
+	return command.CombinedOutput()
+}
+
+func IsDetachInUse(err error, decodedOutput string) bool {
+	var exitErr *exec.ExitError
+	if errors.As(err, &exitErr) && exitErr.ExitCode() == 32 {
+		return true
+	}
+	lower := strings.ToLower(decodedOutput)
+	indicators := []string{
+		"(j/n)",
+		"(y/n)",
+		"dateien geöffnet",
+		"suche in den verzeichnissen",
+		"soll die verbindung getrennt werden",
+		"open files",
+		"incomplete directory searches",
+		"unfinished searches",
+		"continue disconnecting",
+		"systemfehler 32",
+		"system error 32",
+		"device or resource busy",
+	}
+	for _, indicator := range indicators {
+		if strings.Contains(lower, indicator) {
+			return true
+		}
+	}
+	return false
 }
 
 func (windowsDriver) MapDrive(drive, unc, username, password string, savePassword bool) error {
@@ -326,40 +361,19 @@ func (windowsDriver) MapDrive(drive, unc, username, password string, savePasswor
 	if len(drive) == 1 && drive[0] >= 'A' && drive[0] <= 'Z' {
 		drive += ":"
 	}
-	persistent := "no"
-	if savePassword {
-		persistent = "yes"
-	}
-	// Inline credentials and /savecred are mutually exclusive in Windows
-	// (NET HELPMSG 3510). Keep the credentials inline and use /persistent to
-	// restore the mapping at sign-in.
-	args := []string{"use", drive, unc, password, "/persistent:" + persistent, "/user:" + username}
-	command := exec.Command("net", args...)
-	hideCommandWindow(command)
-	output, err := command.CombinedOutput()
-	if err != nil {
-		message := decodeCommandOutput(output)
-		if message == "" {
-			message = err.Error()
-		}
-		return &CommandError{
-			Message: describeNetConnectError(drive, message),
-			Detail:  redact(message, password),
-		}
-	}
-	return nil
+	return connectNetworkDrive(drive, unc, username, password, savePassword)
 }
 
-func redact(value, secret string) string {
+func Redact(value, secret string) string {
 	if secret == "" {
 		return value
 	}
 	return strings.ReplaceAll(value, secret, "***")
 }
 
-// availableDrives returns every free drive letter from C: to Z:. A: and B:
+// AvailableDrives returns every free drive letter from C: to Z:. A: and B:
 // are reserved by Windows and never offered.
-func availableDrives(used []string) []string {
+func AvailableDrives(used []string) []string {
 	taken := make(map[string]bool, len(used))
 	for _, entry := range used {
 		entry = strings.ToUpper(strings.TrimSpace(entry))

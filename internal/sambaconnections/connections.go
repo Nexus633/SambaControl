@@ -19,7 +19,8 @@ type Connection struct {
 	ConnectTime   string `json:"connect_time,omitempty"`
 }
 
-type runner interface {
+// Runner executes a remote command and returns its output.
+type Runner interface {
 	Execute(ctx context.Context, command, stdin string) (string, error)
 }
 
@@ -34,7 +35,7 @@ type status struct {
 
 // List returns all active SMB sessions, deduplicated by user and endpoint.
 // It returns an empty slice (not nil) when there are no sessions.
-func List(ctx context.Context, runner runner) ([]Connection, error) {
+func List(ctx context.Context, runner Runner) ([]Connection, error) {
 	output, err := runner.Execute(ctx, "smbstatus -j", "")
 	if err != nil {
 		return nil, fmt.Errorf("SMB-Verbindungen konnten nicht gelesen werden: %s", remoteerr.Clean(err.Error()))
@@ -43,30 +44,48 @@ func List(ctx context.Context, runner runner) ([]Connection, error) {
 	if err := json.Unmarshal([]byte(output), &parsed); err != nil {
 		return nil, fmt.Errorf("SMB-Verbindungsdaten konnten nicht gelesen werden: %w", err)
 	}
+	sessionIDs := make([]string, 0, len(parsed.Sessions))
+	for id := range parsed.Sessions {
+		sessionIDs = append(sessionIDs, id)
+	}
+	sort.Strings(sessionIDs)
+
 	connections := make([]Connection, 0, len(parsed.Sessions))
-	seen := make(map[string]bool, len(parsed.Sessions))
-	for _, session := range parsed.Sessions {
+	indexByKey := make(map[string]int, len(parsed.Sessions))
+	for _, id := range sessionIDs {
+		session := parsed.Sessions[id]
 		username := strings.TrimSpace(session.Username)
 		if username == "" {
 			username = "anonym"
 		}
-		key := strings.ToLower(username) + "\x00" + strings.TrimSpace(session.RemoteMachine) + "\x00" + strings.TrimSpace(session.Hostname)
-		if seen[key] {
+		remoteMachine := strings.TrimSpace(session.RemoteMachine)
+		hostname := strings.TrimSpace(session.Hostname)
+		connectTime := strings.TrimSpace(session.ConnectTime)
+		key := strings.ToLower(username) + "\x00" + remoteMachine + "\x00" + hostname
+		if idx, exists := indexByKey[key]; exists {
+			if connections[idx].ConnectTime == "" && connectTime != "" {
+				connections[idx].ConnectTime = connectTime
+			}
 			continue
 		}
-		seen[key] = true
+		indexByKey[key] = len(connections)
 		connections = append(connections, Connection{
 			Username:      username,
-			RemoteMachine: strings.TrimSpace(session.RemoteMachine),
-			Hostname:      strings.TrimSpace(session.Hostname),
-			ConnectTime:   strings.TrimSpace(session.ConnectTime),
+			RemoteMachine: remoteMachine,
+			Hostname:      hostname,
+			ConnectTime:   connectTime,
 		})
 	}
 	sort.Slice(connections, func(i, j int) bool {
-		if connections[i].Username != connections[j].Username {
-			return strings.ToLower(connections[i].Username) < strings.ToLower(connections[j].Username)
+		leftUser := strings.ToLower(connections[i].Username)
+		rightUser := strings.ToLower(connections[j].Username)
+		if leftUser != rightUser {
+			return leftUser < rightUser
 		}
-		return connections[i].RemoteMachine < connections[j].RemoteMachine
+		if connections[i].RemoteMachine != connections[j].RemoteMachine {
+			return connections[i].RemoteMachine < connections[j].RemoteMachine
+		}
+		return connections[i].Hostname < connections[j].Hostname
 	})
 	return connections, nil
 }

@@ -2,6 +2,8 @@ import type { NetworkDriveMapping } from "../sshApi";
 import { forceRemoveNetworkDrive, removeNetworkDrive } from "../sshApi";
 import { useEffect, useState } from "react";
 import { useLanguage } from "../i18n";
+import { useToast } from "./Toast";
+import { sendNativeNotification } from "../lib/notifications";
 import ConfirmDialog from "./ConfirmDialog";
 
 type Props = {
@@ -34,6 +36,7 @@ export default function NetworkDriveDialogs({
   onChanged,
 }: Props) {
   const { t } = useLanguage();
+  const { notify } = useToast();
   const [forceTarget, setForceTarget] = useState<NetworkDriveMapping | null>(
     null,
   );
@@ -50,12 +53,30 @@ export default function NetworkDriveDialogs({
     setForceError("");
   }, [target]);
 
+  function notifyDetached(mapping: NetworkDriveMapping) {
+    notify(
+      t("app.networkDriveDetached", {
+        drive: mapping.drive,
+        share: getShareName(mapping),
+      }),
+    );
+    sendNativeNotification({
+      id: "network-drive-detached",
+      title: t("app.networkDriveDetachedTitle"),
+      body: t("app.networkDriveDetachedBody", {
+        drive: mapping.drive,
+        share: getShareName(mapping),
+      }),
+    });
+  }
+
   async function confirmDetach() {
     if (!target) return;
     setDetaching(true);
     setDetachError("");
     try {
       await removeNetworkDrive(target.drive);
+      notifyDetached(target);
       await onChanged();
       onClose();
     } catch (error) {
@@ -79,6 +100,7 @@ export default function NetworkDriveDialogs({
     setForceError("");
     try {
       await forceRemoveNetworkDrive(forceTarget.drive);
+      notifyDetached(forceTarget);
       await onChanged();
       onClose();
     } catch {
@@ -127,7 +149,7 @@ export default function NetworkDriveDialogs({
           message={`${t("app.shareDetachMessage", {
             drive: target.drive,
             share: getShareName(target),
-          })} ${t("app.shareDetachHint")}`}
+          })} ${t("app.shareDetachHint", { drive: target.drive })}`}
           confirmLabel={t("app.shareDetach")}
           busy={detaching}
           error={detachError}

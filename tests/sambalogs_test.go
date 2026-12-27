@@ -99,6 +99,9 @@ func TestSambaLogsExpandsPercentMToClientLogs(t *testing.T) {
 	if len(runner.commands) == 0 {
 		t.Fatal("no log command was executed")
 	}
+	if !strings.Contains(runner.commands[0], "'/var/log/samba'") || strings.Contains(runner.commands[0], `\var\log\samba`) {
+		t.Fatalf("first command did not use POSIX path: %q", runner.commands[0])
+	}
 	if !strings.Contains(runner.commands[0], "find") || !strings.Contains(runner.commands[0], "log.*") || !strings.Contains(runner.commands[0], "tail") {
 		t.Fatalf("first command does not read the per-client log directory: %q", runner.commands[0])
 	}

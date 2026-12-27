@@ -1,13 +1,15 @@
-package sambashares
+package tests
 
 import (
 	"strings"
 	"testing"
+
+	"SambaClient/internal/sambashares"
 )
 
 func TestEnsureIncludeContentNormalizesBroadDropInInclude(t *testing.T) {
 	content := "[global]\n   workgroup = TEST\ninclude /etc/samba/smb.d/\n[printers]\n   path = /var/spool/samba\n"
-	got, needs := ensureIncludeContent(content)
+	got, needs := sambashares.EnsureIncludeContent(content)
 	if !needs {
 		t.Fatal("expected the broad include to require a rewrite")
 	}
@@ -27,7 +29,7 @@ func TestEnsureIncludeContentNormalizesBroadDropInInclude(t *testing.T) {
 
 func TestEnsureIncludeContentKeepsManagedIncludes(t *testing.T) {
 	content := "[global]\ninclude = /etc/samba/smb.d/managed-includes.conf\ninclude = /etc/samba/smb.d/00-global.conf\n"
-	got, needs := ensureIncludeContent(content)
+	got, needs := sambashares.EnsureIncludeContent(content)
 	if needs {
 		t.Fatal("did not expect a rewrite for both managed includes")
 	}
@@ -38,7 +40,7 @@ func TestEnsureIncludeContentKeepsManagedIncludes(t *testing.T) {
 
 func TestEnsureIncludeContentAddsGlobalInclude(t *testing.T) {
 	content := "[global]\ninclude = /etc/samba/smb.d/managed-includes.conf\n"
-	got, needs := ensureIncludeContent(content)
+	got, needs := sambashares.EnsureIncludeContent(content)
 	if !needs {
 		t.Fatal("expected the global include to be added")
 	}
@@ -52,7 +54,7 @@ func TestEnsureIncludeContentAddsGlobalInclude(t *testing.T) {
 
 func TestEnsureIncludeContentNormalizesWildcardDropInInclude(t *testing.T) {
 	content := "[global]\ninclude = /etc/samba/smb.d/*.conf\n"
-	got, needs := ensureIncludeContent(content)
+	got, needs := sambashares.EnsureIncludeContent(content)
 	if !needs {
 		t.Fatal("expected the wildcard include to require a rewrite")
 	}

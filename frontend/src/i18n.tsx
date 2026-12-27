@@ -1,5 +1,6 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { languages, type Language } from './lang';
+import { getAppSettings, recordAppEvent, saveAppSettings } from './sshApi';
 
 export type { Language } from './lang';
 
@@ -11,17 +12,66 @@ type LanguageContextValue = {
 
 const LanguageContext = createContext<LanguageContextValue | null>(null);
 
+export function detectSystemLanguage(
+  browserLanguages: readonly string[] | undefined = typeof navigator !== 'undefined' ? navigator.languages : undefined,
+  browserLanguage: string | undefined = typeof navigator !== 'undefined' ? navigator.language : undefined,
+): Language {
+  const candidates = browserLanguages && browserLanguages.length > 0
+    ? browserLanguages
+    : browserLanguage
+      ? [browserLanguage]
+      : [];
+  for (const locale of candidates) {
+    const base = locale.trim().split(/[-_]/)[0]?.toLowerCase();
+    if (base === 'de') return 'de';
+    if (base === 'en') return 'en';
+  }
+  return 'en';
+}
+
 function interpolate(template: string, vars?: Record<string, string | number>) {
   if (!vars) return template;
   return template.replace(/\{(\w+)\}/g, (match, key: string) => (key in vars ? String(vars[key]) : match));
 }
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [language, setLanguageState] = useState<Language>(() =>
-    localStorage.getItem('samba-control-language') === 'en' ? 'en' : 'de',
-  );
+  const [language, setLanguageState] = useState<Language>(() => detectSystemLanguage());
+  const userChangedRef = useRef(false);
 
-  const setLanguage = useCallback((next: Language) => setLanguageState(next), []);
+  useEffect(() => {
+    let active = true;
+    void getAppSettings()
+      .then((saved) => {
+        if (!active || userChangedRef.current) return;
+        if (saved.language === 'de' || saved.language === 'en') {
+          setLanguageState(saved.language);
+        }
+      })
+      .catch(() => {
+        // Keep system language when settings are unavailable outside Wails.
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const setLanguage = useCallback((next: Language) => {
+    userChangedRef.current = true;
+    setLanguageState(next);
+    void getAppSettings()
+      .then((current) => saveAppSettings({ ...current, language: next }))
+      .catch((error: unknown) => {
+        const detail = error instanceof Error ? error.message : String(error);
+        void recordAppEvent('error', 'log.appSettingsSaveFailed', detail).catch(() => {});
+      });
+  }, []);
+
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.lang = language;
+    }
+  }, [language]);
+
   const t = useCallback((key: string, vars?: Record<string, string | number>) => {
     const value = languages[language][key] ?? languages.de[key] ?? key;
     return interpolate(value, vars);

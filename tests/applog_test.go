@@ -28,6 +28,15 @@ func TestAppLoggerPersistsRotatesAndClears(t *testing.T) {
 		t.Fatalf("newest entry = %#v, want latest test event", entries[0])
 	}
 
+	logger.InfoWithParams("log.userCreated", map[string]string{"username": "alice"}, "uid 1000")
+	entries, err = logger.Read(100)
+	if err != nil {
+		t.Fatalf("Read() after InfoWithParams error = %v", err)
+	}
+	if entries[0].Message != "log.userCreated" || entries[0].Params["username"] != "alice" {
+		t.Fatalf("newest entry = %#v, want params round-trip", entries[0])
+	}
+
 	rotated, err := filepath.Glob(filepath.Join(dir, "logs", "app-*.log"))
 	if err != nil || len(rotated) == 0 {
 		t.Fatalf("expected rotated log file, got %v (err=%v)", rotated, err)

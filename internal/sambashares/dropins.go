@@ -91,7 +91,7 @@ func prepareShareSetup(ctx context.Context, runner EditorRunner) (*shareSetup, e
 	if err := ensureDropInDirectory(ctx, runner); err != nil {
 		return nil, err
 	}
-	mainPath, err := configPath(ctx, runner)
+	mainPath, err := ConfigPath(ctx, runner)
 	if err != nil {
 		return nil, err
 	}
@@ -99,7 +99,7 @@ func prepareShareSetup(ctx context.Context, runner EditorRunner) (*shareSetup, e
 	if err != nil {
 		return nil, err
 	}
-	mainContent, needsMain := ensureIncludeContent(mainContent)
+	mainContent, needsMain := EnsureIncludeContent(mainContent)
 	dropIns, err := readDropInFiles(ctx, runner)
 	if err != nil {
 		return nil, err
@@ -132,12 +132,12 @@ func ensureDropInDirectory(ctx context.Context, runner EditorRunner) error {
 	return nil
 }
 
-// ensureIncludeContent returns the main configuration with the global
+// EnsureIncludeContent returns the main configuration with the global
 // settings include and the generated share manifest include. Broad includes
 // for the drop-in directory are normalized to the manifest; unrelated files
 // (for example gdbcommands) are not parsed by Samba. The global settings
 // themselves live in 00-global.conf and are never written into smb.conf.
-func ensureIncludeContent(content string) (string, bool) {
+func EnsureIncludeContent(content string) (string, bool) {
 	lines := strings.Split(content, "\n")
 	sawManifest := false
 	sawGlobal := false

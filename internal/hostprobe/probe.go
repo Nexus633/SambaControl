@@ -12,6 +12,8 @@ import (
 
 var sambaVersionPattern = regexp.MustCompile(`(?i)version\s+([0-9]+\.[0-9]+\.[0-9]+)`)
 
+const layoutCheckCommand = "test -d /etc/samba/smb.d && test -d /etc/samba/backups && test -f /etc/samba/smb.d/00-global.conf && test -f /etc/samba/smb.d/managed-includes.conf"
+
 // Facts contains read-only operating-system and Samba discovery results.
 type Facts struct {
 	OSName          string            `json:"osName"`
@@ -25,6 +27,7 @@ type Facts struct {
 	Binaries        map[string]string `json:"binaries"`
 	ServiceNames    []string          `json:"serviceNames"`
 	ConfigValid     bool              `json:"configValid"`
+	ConfigPrepared  bool              `json:"configPrepared"`
 	PreflightPassed bool              `json:"preflightPassed"`
 	Ready           bool              `json:"ready"`
 	PackageManager  string            `json:"packageManager"`
@@ -238,9 +241,14 @@ func Probe(ctx context.Context, runner Runner) (Facts, error) {
 	facts.Services = checkServices(ctx, runner, facts)
 	facts.ServiceCommands = buildServiceCommands(facts)
 	facts.ACLStatus = checkACLSupport(ctx, runner, facts)
+	_, layoutErr := probeOutput(ctx, runner, layoutCheckCommand)
+	if err := ctx.Err(); err != nil {
+		return facts, err
+	}
+	facts.ConfigPrepared = layoutErr == nil
 	facts.Issues = buildIssues(facts)
 	facts.PreflightPassed = facts.OSName != "" && facts.OSVersion != "" && facts.OSFamily != "other" && facts.InitSystem != "unknown" && facts.SmbdPath != "" && facts.TestparmPath != "" && facts.SambaVersion != "" && facts.ConfigValid
-	facts.Ready = len(facts.MissingCommands) == 0 && len(facts.MissingPackages) == 0 && len(facts.InstallCommands) == 0 && len(facts.ServiceCommands) == 0 && facts.ConfigValid && facts.SambaVersion != "" && facts.ACLStatus != "unsupported"
+	facts.Ready = len(facts.MissingCommands) == 0 && len(facts.MissingPackages) == 0 && len(facts.InstallCommands) == 0 && len(facts.ServiceCommands) == 0 && facts.ConfigValid && facts.ConfigPrepared && facts.SambaVersion != "" && facts.ACLStatus != "unsupported"
 	return facts, nil
 }
 

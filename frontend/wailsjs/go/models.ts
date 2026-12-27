@@ -5,6 +5,7 @@ export namespace applog {
 	    timestamp: any;
 	    level: string;
 	    message: string;
+	    params?: Record<string, string>;
 	    detail?: string;
 	
 	    static createFrom(source: any = {}) {
@@ -16,7 +17,48 @@ export namespace applog {
 	        this.timestamp = this.convertValues(source["timestamp"], null);
 	        this.level = source["level"];
 	        this.message = source["message"];
+	        this.params = source["params"];
 	        this.detail = source["detail"];
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+
+}
+
+export namespace appsettings {
+	
+	export class Settings {
+	    language: string;
+	    showSpecialShares: boolean;
+	    // Go type: time
+	    updatedAt: any;
+	
+	    static createFrom(source: any = {}) {
+	        return new Settings(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.language = source["language"];
+	        this.showSpecialShares = source["showSpecialShares"];
+	        this.updatedAt = this.convertValues(source["updatedAt"], null);
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -68,6 +110,7 @@ export namespace hostprobe {
 	    binaries: Record<string, string>;
 	    serviceNames: string[];
 	    configValid: boolean;
+	    configPrepared: boolean;
 	    preflightPassed: boolean;
 	    ready: boolean;
 	    packageManager: string;
@@ -97,6 +140,7 @@ export namespace hostprobe {
 	        this.binaries = source["binaries"];
 	        this.serviceNames = source["serviceNames"];
 	        this.configValid = source["configValid"];
+	        this.configPrepared = source["configPrepared"];
 	        this.preflightPassed = source["preflightPassed"];
 	        this.ready = source["ready"];
 	        this.packageManager = source["packageManager"];

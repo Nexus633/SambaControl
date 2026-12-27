@@ -46,11 +46,11 @@ export default function SambaUsersSection({
       if (dialog.mode === 'create') {
         await onCreate(username, password);
         notify(t('app.userCreated', { username }));
-        addLog('success', t('app.userCreated', { username }));
+        addLog('success', 'log.userCreated', undefined, { username });
       } else {
         await onChangePassword(dialog.username, password);
         notify(t('app.userPasswordChanged'));
-        addLog('success', t('app.userPasswordChanged'));
+        addLog('success', 'log.userPasswordChanged');
       }
       setDialog(null);
     } catch (error) {
@@ -65,12 +65,12 @@ export default function SambaUsersSection({
     try {
       await onDeleteUser(deleting);
       notify(t('app.userDeleted'));
-      addLog('success', t('app.userDeleted'));
+      addLog('success', 'log.userDeleted');
       setDeleting(null);
     } catch (error) {
       const message = error instanceof Error ? error.message : t('app.userDeleteError');
       notify(message, 'error');
-      addLog('error', t('app.userDeleteError'), message);
+      addLog('error', 'log.userDeleteFailed', message);
     }
   }
 

@@ -33,7 +33,7 @@ export default function SambaUsersPanel({ users, loading, error, busy, onRefresh
         </div>
       </div>
       {error && <p className="form-error" role="alert">{error}</p>}
-      <div className="table-header" role="row">
+      <div className="table-header users-table" role="row">
         <span>{t('app.user')}</span><span>{t('app.uid')}</span><span>{t('app.actions')}</span>
       </div>
       {!error && users.length === 0 && (
@@ -50,7 +50,7 @@ export default function SambaUsersPanel({ users, loading, error, busy, onRefresh
       {!error && users.length > 0 && (
         <div className="table-body" role="rowgroup">
           {users.map((user) => (
-            <div className="table-row user-row" role="row" key={user.name}>
+            <div className="table-row user-row users-table" role="row" key={user.name}>
               <span role="cell"><strong>{user.name}</strong></span>
               <span role="cell" className="monospace">{user.uid || '—'}</span>
               <span role="cell" className="row-actions">

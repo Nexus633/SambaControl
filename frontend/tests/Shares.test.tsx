@@ -225,8 +225,11 @@ describe("Samba-Freigaben", () => {
   });
 
   it("shows special shares only when the app setting is enabled", async () => {
-    localStorage.setItem("samba-client.show-special-shares", "true");
     const backend = installBackend();
+    backend.GetAppSettings.mockResolvedValue({
+      language: "",
+      showSpecialShares: true,
+    });
     backend.ConnectServer.mockResolvedValue({
       connected: true,
       requiresTrust: false,

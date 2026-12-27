@@ -1,8 +1,10 @@
-package sambashares
+package tests
 
 import (
 	"strings"
 	"testing"
+
+	"SambaClient/internal/sambashares"
 )
 
 func TestRenderManagedIncludesSortedAndSkipsNonShares(t *testing.T) {
@@ -14,7 +16,7 @@ func TestRenderManagedIncludesSortedAndSkipsNonShares(t *testing.T) {
 		"/etc/samba/smb.d/00-global.conf":        "[global]\n   workgroup = TEST\n",
 	}
 
-	got := renderManagedIncludes(dropIns)
+	got := sambashares.RenderManagedIncludes(dropIns)
 	if !strings.Contains(got, "include = /etc/samba/smb.d/test.conf\n") {
 		t.Errorf("test.conf missing from manifest:\n%s", got)
 	}
@@ -32,13 +34,11 @@ func TestRenderManagedIncludesSortedAndSkipsNonShares(t *testing.T) {
 }
 
 func TestManagedIncludesForKeepsGlobalDropIn(t *testing.T) {
-	setup := &shareSetup{
-		dropIns: map[string]string{
-			"/etc/samba/smb.d/global.conf": "[global]\n   workgroup = TEST\n",
-			"/etc/samba/smb.d/public.conf": "[public]\n   path = /srv/public\n",
-		},
+	dropIns := map[string]string{
+		"/etc/samba/smb.d/global.conf": "[global]\n   workgroup = TEST\n",
+		"/etc/samba/smb.d/public.conf": "[public]\n   path = /srv/public\n",
 	}
-	got := managedIncludesFor(setup, "", "", "")
+	got := sambashares.RenderManagedIncludes(dropIns)
 	if !strings.Contains(got, "include = /etc/samba/smb.d/global.conf\n") {
 		t.Errorf("global drop-in missing from manifest:\n%s", got)
 	}

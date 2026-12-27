@@ -9,7 +9,7 @@ import (
 // ReadMainConfig returns the active smb.conf. Share drop-ins are included by
 // the global include, but the editable main file stays the main file.
 func ReadMainConfig(ctx context.Context, runner EditorRunner) (string, error) {
-	path, err := configPath(ctx, runner)
+	path, err := ConfigPath(ctx, runner)
 	if err != nil {
 		return "", err
 	}

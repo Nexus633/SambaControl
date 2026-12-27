@@ -1,210 +1,25 @@
-export type SSHProfile = {
-  name: string;
-  host: string;
-  port: number;
-  username: string;
-};
-
-export type SSHAuth = {
-  method: "password" | "private-key";
-  password?: string;
-  privateKeyPath?: string;
-  privateKeyPassphrase?: string;
-};
-
-export type SSHConnectResult = {
-  connected: boolean;
-  requiresTrust: boolean;
-  requiresPassphrase?: boolean;
-  fingerprint?: string;
-  publicKey?: string;
-};
-
-export type HostFacts = {
-  osName: string;
-  osVersion: string;
-  osFamily: string;
-  initSystem: string;
-  sambaVersion: string;
-  configPath: string;
-  smbdPath: string;
-  testparmPath: string;
-  binaries: Record<string, string>;
-  serviceNames: string[];
-  configValid: boolean;
-  preflightPassed: boolean;
-  ready: boolean;
-  packageManager: string;
-  missingPackages: string[];
-  missingCommands: string[];
-  installCommands: string[];
-  serviceCommands: string[];
-  services: { name: string; active: boolean }[];
-  aclStatus: string;
-  issues: string[];
-  warnings: string[];
-};
-
-export type Share = {
-  name: string;
-  path: string;
-  comment: string;
-  readOnly: boolean;
-  validUsers: string;
-  special: boolean;
-  available: boolean;
-};
-
-export type SambaUser = {
-  name: string;
-  uid: string;
-};
-
-export type Group = {
-  name: string;
-  gid: string;
-  members: string[];
-};
-
-export type DirectoryEntry = {
-  name: string;
-  path: string;
-};
-
-export type SambaConnection = {
-  username: string;
-  remote_machine: string;
-  hostname: string;
-  connect_time?: string;
-};
-
-export type NetworkDriveMapping = {
-  drive: string;
-  remotePath: string;
-  status: string;
-};
-
-type RawNetworkDriveMapping = {
-  drive?: string;
-  remotePath?: string;
-  status?: string;
-  Drive?: string;
-  RemotePath?: string;
-  Status?: string;
-};
-
-export type DirectoryAccessIssue = {
-  principal: string;
-  reason: string;
-};
-
 import type {
-  AppLogEntry,
-  ServerProfile,
-  ServerSettings,
-  SambaLogResult,
-} from "./models/serverProfile";
+  NetworkDriveMapping,
+  RawNetworkDriveMapping,
+  SSHAuth,
+  SSHProfile,
+  WailsApp,
+} from "./models/sambaApi";
+import type { AppSettings, ServerProfile, ServerSettings } from "./models/serverProfile";
 
-type WailsApp = {
-  ListServerProfiles(): Promise<ServerProfile[]>;
-  CreateServerProfile(profile: ServerProfile): Promise<ServerProfile>;
-  DeleteServerProfile(profileID: string): Promise<void>;
-  GetServerSettings(profileID: string): Promise<ServerSettings>;
-  SaveServerSettings(
-    profileID: string,
-    settings: ServerSettings,
-  ): Promise<ServerSettings>;
-  GetSambaLogs(profileID: string, lines: number): Promise<SambaLogResult>;
-  GetSambaConfig(profileID: string): Promise<string>;
-  SaveSambaConfig(profileID: string, content: string): Promise<void>;
-  GetSambaConnections(profileID: string): Promise<SambaConnection[]>;
-  ListNetworkDriveLetters(): Promise<string[]>;
-  ListNetworkDriveMappings(): Promise<NetworkDriveMapping[]>;
-  AddNetworkDrive(
-    profileID: string,
-    shareName: string,
-    driveLetter: string,
-    username: string,
-    password: string,
-    savePassword: boolean,
-  ): Promise<void>;
-  RemoveNetworkDrive(drive: string): Promise<void>;
-  ForceRemoveNetworkDrive(drive: string): Promise<void>;
-  GetAppLogs(limit: number): Promise<AppLogEntry[]>;
-  ClearAppLogs(): Promise<void>;
-  RecordAppEvent(level: string, message: string, detail: string): Promise<void>;
-  ConnectServer(
-    profileID: string,
-    profile: SSHProfile,
-    auth: SSHAuth,
-  ): Promise<SSHConnectResult>;
-  ConnectServerWithSavedPassword(
-    profileID: string,
-    profile: SSHProfile,
-    auth: SSHAuth,
-  ): Promise<SSHConnectResult>;
-  SaveServerPassword(profileID: string, password: string): Promise<void>;
-  GetServerPassword(profileID: string): Promise<string>;
-  DeleteServerPassword(profileID: string): Promise<void>;
-  TrustServerHostKey(profile: SSHProfile, publicKey: string): Promise<void>;
-  DisconnectServer(profileID: string): Promise<void>;
-  ProbeServer(profileID: string): Promise<HostFacts>;
-  PrepareServer(profileID: string): Promise<HostFacts>;
-  ListShares(profileID: string): Promise<Share[]>;
-  ListSambaUsers(profileID: string): Promise<SambaUser[]>;
-  CreateSambaUser(
-    profileID: string,
-    username: string,
-    password: string,
-  ): Promise<void>;
-  ChangeSambaUserPassword(
-    profileID: string,
-    username: string,
-    newPassword: string,
-  ): Promise<void>;
-  DeleteSambaUser(profileID: string, username: string): Promise<void>;
-  ListSambaGroups(profileID: string): Promise<Group[]>;
-  CreateSambaGroup(profileID: string, name: string): Promise<void>;
-  AddSambaGroupMember(
-    profileID: string,
-    group: string,
-    user: string,
-  ): Promise<void>;
-  RemoveSambaGroupMember(
-    profileID: string,
-    group: string,
-    user: string,
-  ): Promise<void>;
-  DeleteSambaGroup(profileID: string, group: string): Promise<void>;
-  ListSambaDirectories(
-    profileID: string,
-    path: string,
-  ): Promise<DirectoryEntry[]>;
-  CreateSambaDirectory(profileID: string, path: string): Promise<void>;
-  CreateSambaShare(
-    profileID: string,
-    name: string,
-    path: string,
-    comment: string,
-    readOnly: boolean,
-    validUsers: string,
-  ): Promise<void>;
-  UpdateSambaShare(
-    profileID: string,
-    name: string,
-    path: string,
-    comment: string,
-    readOnly: boolean,
-    validUsers: string,
-  ): Promise<void>;
-  DeleteSambaShare(profileID: string, name: string): Promise<void>;
-  CheckDirectoryAccess(
-    profileID: string,
-    path: string,
-    validUsers: string,
-  ): Promise<DirectoryAccessIssue[]>;
-  SelectPrivateKeyFile(): Promise<string>;
-};
+export type {
+  DirectoryAccessIssue,
+  DirectoryEntry,
+  Group,
+  HostFacts,
+  NetworkDriveMapping,
+  SambaConnection,
+  SambaUser,
+  Share,
+  SSHAuth,
+  SSHConnectResult,
+  SSHProfile,
+} from "./models/sambaApi";
 
 type WailsWindow = Window & {
   go?: { main?: { App?: WailsApp } };
@@ -406,6 +221,22 @@ export function saveServerSettings(
   return getWailsApp().SaveServerSettings(profileID, settings);
 }
 
+export function getAppSettings(): Promise<AppSettings> {
+  const app = (window as WailsWindow).go?.main?.App;
+  if (!app || typeof app.GetAppSettings !== "function") {
+    return Promise.resolve({ language: "", showSpecialShares: false });
+  }
+  return app.GetAppSettings();
+}
+
+export function saveAppSettings(settings: AppSettings): Promise<AppSettings> {
+  const app = (window as WailsWindow).go?.main?.App;
+  if (!app || typeof app.SaveAppSettings !== "function") {
+    return Promise.resolve(settings);
+  }
+  return app.SaveAppSettings(settings);
+}
+
 export function getSambaLogs(profileID: string, lines: number) {
   return getWailsApp().GetSambaLogs(profileID, lines);
 }
@@ -480,4 +311,21 @@ export function recordAppEvent(level: string, message: string, detail: string) {
   if (!app || typeof app.RecordAppEvent !== "function")
     return Promise.resolve();
   return app.RecordAppEvent(level, message, detail);
+}
+
+export function recordAppEventWithParams(
+  level: string,
+  message: string,
+  detail: string,
+  params?: Record<string, string>,
+) {
+  const app = (window as WailsWindow).go?.main?.App;
+  if (!app) return Promise.resolve();
+  if (params && typeof app.RecordAppEventWithParams === "function") {
+    return app.RecordAppEventWithParams(level, message, detail, params);
+  }
+  if (typeof app.RecordAppEvent === "function") {
+    return app.RecordAppEvent(level, message, detail);
+  }
+  return Promise.resolve();
 }

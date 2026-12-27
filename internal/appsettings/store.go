@@ -1,0 +1,116 @@
+package appsettings
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"time"
+)
+
+// Settings stores global application preferences in app-settings.json.
+// An empty Language means automatic detection from the system locale.
+type Settings struct {
+	Language          string    `json:"language"`
+	ShowSpecialShares bool      `json:"showSpecialShares"`
+	UpdatedAt         time.Time `json:"updatedAt"`
+}
+
+// Store persists application settings atomically on disk.
+type Store struct {
+	path string
+	mu   sync.RWMutex
+	data Settings
+}
+
+// Default returns the initial application settings.
+func Default() Settings {
+	return Settings{
+		Language:          "",
+		ShowSpecialShares: false,
+		UpdatedAt:         time.Now().UTC(),
+	}
+}
+
+// NewStore loads app-settings.json or initializes defaults if absent.
+func NewStore(path string) (*Store, error) {
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		return nil, err
+	}
+	store := &Store{path: path, data: Default()}
+	content, err := os.ReadFile(path)
+	if err != nil && !os.IsNotExist(err) {
+		return nil, err
+	}
+	if len(content) > 0 {
+		var loaded Settings
+		if err := json.Unmarshal(content, &loaded); err != nil {
+			return nil, fmt.Errorf("parse app settings: %w", err)
+		}
+		loaded.Language = sanitizeLanguage(loaded.Language)
+		store.data = loaded
+	}
+	return store, nil
+}
+
+// Get returns a copy of the persisted application settings.
+func (s *Store) Get() (Settings, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.data, nil
+}
+
+// Save validates and persists the application settings atomically.
+func (s *Store) Save(next Settings) (Settings, error) {
+	lang := strings.ToLower(strings.TrimSpace(next.Language))
+	switch lang {
+	case "", "de", "en":
+	default:
+		return Settings{}, fmt.Errorf("unsupported language: %s", next.Language)
+	}
+	next.Language = lang
+	next.UpdatedAt = time.Now().UTC()
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.data = next
+	if err := s.write(); err != nil {
+		return Settings{}, err
+	}
+	return next, nil
+}
+
+func sanitizeLanguage(value string) string {
+	switch strings.ToLower(strings.TrimSpace(value)) {
+	case "de", "en":
+		return strings.ToLower(strings.TrimSpace(value))
+	default:
+		return ""
+	}
+}
+
+func (s *Store) write() error {
+	content, err := json.MarshalIndent(s.data, "", "  ")
+	if err != nil {
+		return err
+	}
+	temp, err := os.CreateTemp(filepath.Dir(s.path), ".app-settings-*.tmp")
+	if err != nil {
+		return err
+	}
+	tempName := temp.Name()
+	defer os.Remove(tempName)
+	if _, err := temp.Write(content); err != nil {
+		temp.Close()
+		return err
+	}
+	if err := temp.Close(); err != nil {
+		return err
+	}
+	if err := os.Chmod(tempName, 0o600); err != nil {
+		return err
+	}
+	return os.Rename(tempName, s.path)
+}

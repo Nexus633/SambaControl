@@ -16,7 +16,7 @@ func detectPackageManager(ctx context.Context, runner Runner) string {
 
 func missingCommands(facts Facts) []string {
 	required := []string{
-		"smbd", "nmbd", "smbcontrol", "smbstatus", "pdbedit", "smbpasswd", "testparm", "samba",
+		"smbd", "nmbd", "smbcontrol", "smbstatus", "pdbedit", "smbpasswd", "testparm",
 		"setfacl", "getfacl", "getent", "id", "groupadd", "useradd", "usermod", "gpasswd", "groupdel", "find",
 	}
 	missing := make([]string, 0)
@@ -152,6 +152,9 @@ func buildIssues(facts Facts) []string {
 	}
 	if !facts.ConfigValid {
 		issues = append(issues, "Samba-Konfiguration ist ungültig oder nicht lesbar.")
+	}
+	if !facts.ConfigPrepared {
+		issues = append(issues, "Samba-Konfigurationsstruktur (/etc/samba/smb.d, /etc/samba/backups) ist noch nicht eingerichtet.")
 	}
 	if facts.PackageManager == "" && len(facts.MissingPackages) > 0 {
 		issues = append(issues, "Paketmanager nicht erkannt; Installation manuell durchführen.")

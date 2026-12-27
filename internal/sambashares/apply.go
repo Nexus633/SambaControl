@@ -31,10 +31,10 @@ func EffectiveParameter(ctx context.Context, runner EditorRunner, name string) (
 	return "", fmt.Errorf("Parameter %q nicht in der effektiven Konfiguration gefunden", name)
 }
 
-// configPath asks testparm for the active configuration file. testparm prints
+// ConfigPath asks testparm for the active configuration file. testparm prints
 // a banner before the path, so the file name must be extracted from the
 // "Load smb config files from ..." line.
-func configPath(ctx context.Context, runner EditorRunner) (string, error) {
+func ConfigPath(ctx context.Context, runner EditorRunner) (string, error) {
 	out, err := runner.Execute(ctx, "testparm -s --parameter-name='config file'", "")
 	if err != nil {
 		return "", remoteerr.Wrap(err, "Samba-Konfigurationsdatei konnte nicht ermittelt werden")

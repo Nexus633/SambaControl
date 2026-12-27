@@ -1,6 +1,7 @@
 import { vi } from "vitest";
 import type {
   AppLogEntry,
+  AppSettings,
   ServerProfile,
   ServerSettings,
   SambaLogResult,
@@ -20,6 +21,7 @@ export const readyHostFacts = {
   binaries: { smbd: "/usr/sbin/smbd", testparm: "/usr/bin/testparm" },
   serviceNames: ["smbd", "nmbd"],
   configValid: true,
+  configPrepared: true,
   preflightPassed: true,
   ready: true,
   packageManager: "apt-get",
@@ -43,6 +45,11 @@ export const savedProfile = {
 
 export function installBackend() {
   const profiles: ServerProfile[] = [savedProfile];
+  let appSettings: AppSettings = {
+    language: "",
+    showSpecialShares: false,
+    updatedAt: new Date(0).toISOString(),
+  };
   const backend = {
     ListServerProfiles: vi.fn(async () =>
       profiles.map((profile) => ({ ...profile })),
@@ -80,6 +87,11 @@ export function installBackend() {
         profileId: profileID,
       }),
     ),
+    GetAppSettings: vi.fn(async (): Promise<AppSettings> => ({ ...appSettings })),
+    SaveAppSettings: vi.fn(async (settings: AppSettings): Promise<AppSettings> => {
+      appSettings = { ...settings, updatedAt: new Date().toISOString() };
+      return { ...appSettings };
+    }),
     GetSambaLogs: vi.fn(async (): Promise<SambaLogResult> => ({
       source: "systemd-journald",
       entries: ["2026-12-25INFO smbd test log"],
@@ -88,6 +100,7 @@ export function installBackend() {
     GetAppLogs: vi.fn(async (): Promise<AppLogEntry[]> => []),
     ClearAppLogs: vi.fn(async () => undefined),
     RecordAppEvent: vi.fn(async () => undefined),
+    RecordAppEventWithParams: vi.fn(async () => undefined),
     ConnectServer: vi.fn(),
     ConnectServerWithSavedPassword: vi.fn(),
     SaveServerPassword: vi.fn().mockResolvedValue(undefined),

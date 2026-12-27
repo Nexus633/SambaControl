@@ -30,7 +30,7 @@ func TestCreateSambaShareGrantsAclForUsersAndGroups(t *testing.T) {
 	if len(commands) != 1 {
 		t.Fatalf("setfacl commands = %d, want recursive ACL: %v", len(commands), commands)
 	}
-	for _, want := range []string{"u:staff:rwx", "g:team:rwx", "m:rwx", "setfacl -R"} {
+	for _, want := range []string{"'u:staff:rwx,g:team:rwx,m:rwx'", "setfacl -R"} {
 		if !strings.Contains(commands[0], want) {
 			t.Errorf("ACL command missing %q: %s", want, commands[0])
 		}
@@ -195,5 +195,35 @@ func TestUpdateSambaShareGrantsAclWhenWritable(t *testing.T) {
 	}
 	if !strings.Contains(commands[0], "u:staff:rwx") || !strings.Contains(commands[0], "g:team:rwx") {
 		t.Fatalf("ACL entries missing peers: %s", commands[0])
+	}
+}
+
+func TestPrepareShareDirectoryRejectsShellMetacharacters(t *testing.T) {
+	runner := newFakeEditRunner(editTestConfig)
+	for _, invalid := range []string{"staff;id", "$(whoami)"} {
+		err := sambashares.PrepareShareDirectory(context.Background(), runner, "/srv/archive", invalid, false, false)
+		if err == nil || !strings.Contains(err.Error(), "ungültiger Benutzer") {
+			t.Fatalf("PrepareShareDirectory(%q) error = %v, want invalid principal error", invalid, err)
+		}
+	}
+	if commands := aclCommands(runner); len(commands) != 0 {
+		t.Fatalf("setfacl executed for invalid principal: %v", commands)
+	}
+}
+
+func TestCreateSambaShareActiveForPrimaryGroupOnly(t *testing.T) {
+	runner := &fakeEditRunner{config: editTestConfig}
+	err := sambashares.Create(context.Background(), runner, sambashares.ShareInput{
+		Name: "archive", Path: "/srv/archive", ReadOnly: false, ValidUsers: "@primaryonly",
+	})
+	if err != nil {
+		t.Fatalf("Create() error = %v", err)
+	}
+	written := runner.contents[0]
+	if strings.Contains(written, "available = no") {
+		t.Errorf("share with primary-group member was deactivated:\n%s", written)
+	}
+	if commands := aclCommands(runner); len(commands) != 1 {
+		t.Errorf("ACLs not granted for primary-group share: %v", commands)
 	}
 }
