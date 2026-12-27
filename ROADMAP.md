@@ -9,6 +9,8 @@ Plans may evolve based on user feedback — suggestions and pull requests are we
   Detect domain join / Winbind status, support `DOMAIN\user` and `@DOMAIN\group` principals in shares, and map network drives with domain credentials.
 - **`sudo` Support for Non-Root SSH Users**
   Allow managing Samba servers where direct `root` SSH login is disabled.
+- **Windows Network Drive Error 1219 Cleanup (`feat/networkdrive-1219-cleanup`)**
+  Targeted per-server cleanup of stale Windows SMB / `IPC$` sessions via `WNetOpenEnumW` / `WNetCancelConnection2W` (no local admin rights required, leaving other servers untouched), plus automatic `IPC$` cleanup when disconnecting the last mapped drive for a server.
 - **Share Disk Usage (`df -h`)**
   Display used and available storage space per share path directly in the Shares overview.
 - **User & Group Storage Quotas**

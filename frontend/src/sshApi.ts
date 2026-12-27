@@ -73,6 +73,10 @@ export function disconnectServer(profileID: string) {
   return getWailsApp().DisconnectServer(profileID);
 }
 
+export function setServerSudoPassword(profileID: string, password: string) {
+  return getWailsApp().SetServerSudoPassword(profileID, password);
+}
+
 export function probeServer(profileID: string) {
   return getWailsApp().ProbeServer(profileID);
 }
@@ -93,8 +97,9 @@ export function createSambaUser(
   profileID: string,
   username: string,
   password: string,
+  description = "",
 ) {
-  return getWailsApp().CreateSambaUser(profileID, username, password);
+  return getWailsApp().CreateSambaUser(profileID, username, password, description);
 }
 
 export function changeSambaUserPassword(
@@ -109,6 +114,18 @@ export function changeSambaUserPassword(
   );
 }
 
+export function updateSambaUserDescription(
+  profileID: string,
+  username: string,
+  description: string,
+) {
+  return getWailsApp().UpdateSambaUserDescription(
+    profileID,
+    username,
+    description,
+  );
+}
+
 export function deleteSambaUser(profileID: string, username: string) {
   return getWailsApp().DeleteSambaUser(profileID, username);
 }
@@ -117,8 +134,20 @@ export function listSambaGroups(profileID: string) {
   return getWailsApp().ListSambaGroups(profileID);
 }
 
-export function createSambaGroup(profileID: string, name: string) {
-  return getWailsApp().CreateSambaGroup(profileID, name);
+export function createSambaGroup(profileID: string, name: string, description = "") {
+  return getWailsApp().CreateSambaGroup(profileID, name, description);
+}
+
+export function updateSambaGroupDescription(
+  profileID: string,
+  group: string,
+  description: string,
+) {
+  return getWailsApp().UpdateSambaGroupDescription(
+    profileID,
+    group,
+    description,
+  );
 }
 
 export function addSambaGroupMember(

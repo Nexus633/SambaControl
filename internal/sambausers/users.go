@@ -13,10 +13,11 @@ import (
 	"SambaClient/internal/remoteerr"
 )
 
-// User is a Samba SAM account. The UID comes from pdbedit -L when available.
+// User is a Samba SAM account. The UID and optional description come from pdbedit -L.
 type User struct {
-	Name string `json:"name"`
-	UID  string `json:"uid"`
+	Name        string `json:"name"`
+	UID         string `json:"uid"`
+	Description string `json:"description,omitempty"`
 }
 
 // Runner executes remote commands. Execute receives stdin so passwords never
@@ -47,11 +48,21 @@ func List(ctx context.Context, runner Runner) ([]User, error) {
 // Create adds an existing Linux account to the Samba database and sets its password.
 // The password is passed twice on stdin and never written to the command line.
 func Create(ctx context.Context, runner Runner, username, password string) error {
+	return CreateWithDescription(ctx, runner, username, password, "")
+}
+
+// CreateWithDescription adds a Samba user with an optional description/note stored
+// in the Samba full name field (-f) and Linux GECOS comment (-c) when creating the user.
+func CreateWithDescription(ctx context.Context, runner Runner, username, password, description string) error {
 	username, err := validateUsername(username)
 	if err != nil {
 		return err
 	}
 	if err := validatePassword(password); err != nil {
+		return err
+	}
+	description, err = validateDescription(description)
+	if err != nil {
 		return err
 	}
 	if err := requireRoot(ctx, runner); err != nil {
@@ -65,7 +76,12 @@ func Create(ctx context.Context, runner Runner, username, password string) error
 	}
 
 	if _, err := runner.Execute(ctx, "id -u "+shellQuote(username), ""); err != nil {
-		if _, err := runner.Execute(ctx, "useradd -m -s /usr/sbin/nologin -g "+shellQuote(group)+" "+shellQuote(username), ""); err != nil {
+		useraddCmd := "useradd -m -s /usr/sbin/nologin"
+		if description != "" {
+			useraddCmd += " -c " + shellQuote(description)
+		}
+		useraddCmd += " -g " + shellQuote(group) + " " + shellQuote(username)
+		if _, err := runner.Execute(ctx, useraddCmd, ""); err != nil {
 			return fmt.Errorf("Linux-Benutzer %s existiert nicht und konnte nicht angelegt werden", username)
 		}
 	} else if _, err := runner.Execute(ctx, "usermod -aG "+shellQuote(group)+" "+shellQuote(username), ""); err != nil {
@@ -73,8 +89,36 @@ func Create(ctx context.Context, runner Runner, username, password string) error
 	}
 
 	stdin := password + "\n" + password + "\n"
-	if _, err := runner.Execute(ctx, "pdbedit -a -u "+shellQuote(username)+" -t", stdin); err != nil {
+	pdbeditCmd := "pdbedit -a -u " + shellQuote(username)
+	if description != "" {
+		pdbeditCmd += " -f " + shellQuote(description)
+	}
+	pdbeditCmd += " -t"
+	if _, err := runner.Execute(ctx, pdbeditCmd, stdin); err != nil {
 		return redactSecretWrap(err, password, "Samba-Benutzer konnte nicht angelegt werden")
+	}
+	return nil
+}
+
+// UpdateDescription updates the Samba full name (-f) and Linux GECOS comment (-c)
+// for an existing Samba account without changing its password.
+func UpdateDescription(ctx context.Context, runner Runner, username, description string) error {
+	username, err := validateUsername(username)
+	if err != nil {
+		return err
+	}
+	description, err = validateDescription(description)
+	if err != nil {
+		return err
+	}
+	if err := requireRoot(ctx, runner); err != nil {
+		return err
+	}
+	if _, err := runner.Execute(ctx, "pdbedit -r -u "+shellQuote(username)+" -f "+shellQuote(description), ""); err != nil {
+		return remoteerr.Wrap(err, "Benutzerbeschreibung konnte nicht aktualisiert werden")
+	}
+	if _, err := runner.Execute(ctx, "id -u "+shellQuote(username), ""); err == nil {
+		_, _ = runner.Execute(ctx, "usermod -c "+shellQuote(description)+" "+shellQuote(username), "")
 	}
 	return nil
 }
@@ -291,6 +335,20 @@ func validateUsername(value string) (string, error) {
 	return username, nil
 }
 
+func validateDescription(value string) (string, error) {
+	description := strings.TrimSpace(value)
+	if description == "" {
+		return "", nil
+	}
+	if len(description) > 120 {
+		return "", fmt.Errorf("Beschreibung darf maximal 120 Zeichen lang sein")
+	}
+	if strings.ContainsAny(description, ":\r\n\x00") {
+		return "", fmt.Errorf("Beschreibung darf keinen Doppelpunkt, Zeilenumbruch oder Nullbyte enthalten")
+	}
+	return description, nil
+}
+
 func validatePassword(password string) error {
 	if strings.TrimSpace(password) == "" {
 		return fmt.Errorf("Passwort darf nicht leer sein")
@@ -353,6 +411,9 @@ func parseUsers(output string) []User {
 		user := User{Name: name}
 		if len(fields) > 1 {
 			user.UID = strings.TrimSpace(fields[1])
+		}
+		if len(fields) > 2 {
+			user.Description = strings.TrimRight(strings.TrimSpace(fields[2]), ",")
 		}
 		users = append(users, user)
 	}

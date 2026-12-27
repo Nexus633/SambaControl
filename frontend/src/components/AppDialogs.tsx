@@ -10,6 +10,7 @@ import ServerOnboardingDialog from './ServerOnboardingDialog';
 import ServerProfileDialog from './ServerProfileDialog';
 import ShareEditDialog, { type ShareForm } from './ShareEditDialog';
 import SSHConnectionDialog from './SSHConnectionDialog';
+import SudoPasswordDialog from './SudoPasswordDialog';
 
 export type ConfirmationAction =
   | { kind: 'delete-profile'; profileID: string }
@@ -30,6 +31,14 @@ type HostKeyPrompt = {
   error: string;
   onCancel: () => void;
   onConfirm: () => void;
+};
+
+type SudoPrompt = {
+  target: ServerProfile | null;
+  busy: boolean;
+  error: string;
+  onCancel: () => void;
+  onSubmit: (password: string) => void;
 };
 
 type Props = {
@@ -55,6 +64,7 @@ type Props = {
   onConfirmAction: () => void;
   passphrasePrompt: PassphrasePrompt;
   hostKeyPrompt: HostKeyPrompt;
+  sudoPrompt: SudoPrompt;
   onboardingProfile: ServerProfile | null;
   onboardingFacts?: HostFacts;
   onboardingSteps?: PrepareStepsMap;
@@ -87,6 +97,7 @@ export default function AppDialogs({
   onConfirmAction,
   passphrasePrompt,
   hostKeyPrompt,
+  sudoPrompt,
   onboardingProfile,
   onboardingFacts,
   onboardingSteps,
@@ -158,6 +169,15 @@ export default function AppDialogs({
           error={hostKeyPrompt.error}
           onCancel={hostKeyPrompt.onCancel}
           onConfirm={hostKeyPrompt.onConfirm}
+        />
+      )}
+      {sudoPrompt.target && (
+        <SudoPasswordDialog
+          profile={sudoPrompt.target}
+          busy={sudoPrompt.busy}
+          error={sudoPrompt.error}
+          onCancel={sudoPrompt.onCancel}
+          onSubmit={sudoPrompt.onSubmit}
         />
       )}
       {onboardingProfile && (

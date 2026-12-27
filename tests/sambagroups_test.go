@@ -201,3 +201,24 @@ func TestDeleteGroupDeletesEmptyGroup(t *testing.T) {
 		t.Fatalf("commands = %v", runner.commands)
 	}
 }
+
+func TestListForAdminHidesPrivateAdminGroup(t *testing.T) {
+	runner := &fakeGroupRunner{
+		outputs: map[string]string{
+			"getent group":  groupEtc,
+			"getent passwd": "alice:x:1000:1000:/home/alice:/bin/bash\nsamba-test:x:1001:1003:/home/samba-test:/usr/sbin/nologin\n",
+		},
+	}
+	groups, err := sambagroups.ListForAdmin(context.Background(), runner, "samba-test")
+	if err != nil {
+		t.Fatalf("ListForAdmin() error = %v", err)
+	}
+	for _, group := range groups {
+		if group.Name == "samba-test" {
+			t.Fatalf("ListForAdmin() included private SSH admin group: %#v", groups)
+		}
+	}
+	if len(groups) != 3 {
+		t.Fatalf("ListForAdmin() = %d groups, want 3: %#v", len(groups), groups)
+	}
+}

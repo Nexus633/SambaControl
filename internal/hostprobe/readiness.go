@@ -132,8 +132,45 @@ func checkACLSupport(ctx context.Context, runner Runner, facts Facts) string {
 	return "ok"
 }
 
+func checkSELinuxWarning(ctx context.Context, runner Runner) string {
+	output, err := probeOutput(ctx, runner, "command -v getenforce >/dev/null 2>&1 && getenforce")
+	if err == nil && strings.EqualFold(strings.TrimSpace(output), "Enforcing") {
+		return "SELinux ist aktiv (Enforcing); Samba-Freigaben benötigen ggf. passende SELinux-Kontexte (samba_share_t)."
+	}
+	return ""
+}
+
+// ApplyPrivilegeMode updates PrivilegeMode, Issues, and Ready on facts.
+func ApplyPrivilegeMode(facts *Facts, mode string) {
+	if facts == nil {
+		return
+	}
+	facts.PrivilegeMode = mode
+	facts.Issues = buildIssues(*facts)
+	facts.Ready = isFactsReady(*facts)
+}
+
+func isFactsReady(facts Facts) bool {
+	if facts.PrivilegeMode == PrivilegeSudoPasswordRequired || facts.PrivilegeMode == PrivilegeSudoUnavailable {
+		return false
+	}
+	return len(facts.MissingCommands) == 0 &&
+		len(facts.MissingPackages) == 0 &&
+		len(facts.InstallCommands) == 0 &&
+		len(facts.ServiceCommands) == 0 &&
+		facts.ConfigValid &&
+		facts.ConfigPrepared &&
+		facts.SambaVersion != "" &&
+		facts.ACLStatus != "unsupported"
+}
+
 func buildIssues(facts Facts) []string {
 	issues := make([]string, 0)
+	if facts.PrivilegeMode == PrivilegeSudoPasswordRequired {
+		issues = append(issues, "Sudo-Passwort erforderlich, um Verwaltungsbefehle als Nicht-Root-Benutzer auszuführen.")
+	} else if facts.PrivilegeMode == PrivilegeSudoUnavailable {
+		issues = append(issues, "sudo ist auf diesem Server nicht verfügbar oder der Benutzer hat keine sudo-Berechtigung.")
+	}
 	for _, command := range facts.MissingCommands {
 		issues = append(issues, "Fehlt: "+command)
 	}

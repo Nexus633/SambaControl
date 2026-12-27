@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 )
@@ -15,10 +16,11 @@ const DefaultBackupRetentionDays = 30
 
 // Settings stores per-server preferences. Only non-secret values are persisted.
 type Settings struct {
-	ProfileID           string    `json:"profileId"`
-	LogLines            int       `json:"logLines"`
-	BackupRetentionDays int       `json:"backupRetentionDays"`
-	UpdatedAt           time.Time `json:"updatedAt"`
+	ProfileID           string            `json:"profileId"`
+	LogLines            int               `json:"logLines"`
+	BackupRetentionDays int               `json:"backupRetentionDays"`
+	GroupDescriptions   map[string]string `json:"groupDescriptions,omitempty"`
+	UpdatedAt           time.Time         `json:"updatedAt"`
 }
 
 // Store persists per-server non-secret preferences in JSON.
@@ -98,11 +100,76 @@ func (s *Store) Save(settings Settings) (Settings, error) {
 
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if settings.GroupDescriptions == nil {
+		if current, ok := s.data[settings.ProfileID]; ok && len(current.GroupDescriptions) > 0 {
+			settings.GroupDescriptions = copyStringMap(current.GroupDescriptions)
+		}
+	}
 	s.data[settings.ProfileID] = settings
 	if err := s.write(); err != nil {
 		return Settings{}, err
 	}
 	return settings, nil
+}
+
+// SetGroupDescription stores or clears an optional local note for a group on profileID.
+func (s *Store) SetGroupDescription(profileID, group, description string) error {
+	if profileID == "" {
+		return fmt.Errorf("server profile ID is required")
+	}
+	group = strings.TrimSpace(group)
+	if group == "" {
+		return fmt.Errorf("Gruppenname ist ungültig")
+	}
+	description, err := ValidateDescription(description)
+	if err != nil {
+		return err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	current, ok := s.data[profileID]
+	if !ok {
+		current = Default(profileID)
+	}
+	if current.GroupDescriptions == nil {
+		current.GroupDescriptions = map[string]string{}
+	}
+	if description == "" {
+		delete(current.GroupDescriptions, group)
+	} else {
+		current.GroupDescriptions[group] = description
+	}
+	current.UpdatedAt = time.Now().UTC()
+	s.data[profileID] = current
+	return s.write()
+}
+
+// DeleteGroupDescription removes any stored description for group on profileID.
+func (s *Store) DeleteGroupDescription(profileID, group string) error {
+	return s.SetGroupDescription(profileID, group, "")
+}
+
+// ValidateDescription checks an optional user or group description.
+func ValidateDescription(value string) (string, error) {
+	description := strings.TrimSpace(value)
+	if description == "" {
+		return "", nil
+	}
+	if len(description) > 120 {
+		return "", fmt.Errorf("Beschreibung darf maximal 120 Zeichen lang sein")
+	}
+	if strings.ContainsAny(description, "\r\n\x00") {
+		return "", fmt.Errorf("Beschreibung darf keinen Zeilenumbruch oder Nullbyte enthalten")
+	}
+	return description, nil
+}
+
+func copyStringMap(src map[string]string) map[string]string {
+	dst := make(map[string]string, len(src))
+	for k, v := range src {
+		dst[k] = v
+	}
+	return dst
 }
 
 // Delete removes the stored settings for a deleted server profile.

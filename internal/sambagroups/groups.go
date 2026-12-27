@@ -12,9 +12,10 @@ import (
 
 // Group is a local group with its members from getent group.
 type Group struct {
-	Name    string   `json:"name"`
-	GID     string   `json:"gid"`
-	Members []string `json:"members"`
+	Name        string   `json:"name"`
+	GID         string   `json:"gid"`
+	Members     []string `json:"members"`
+	Description string   `json:"description,omitempty"`
 }
 
 // Runner exposes read and execute operations on the remote host.
@@ -28,6 +29,12 @@ var userNamePattern = regexp.MustCompile(`^[A-Za-z0-9._-]{1,32}$`)
 
 // List returns regular groups (GID >= 1000) with their members.
 func List(ctx context.Context, runner Runner) ([]Group, error) {
+	return ListForAdmin(ctx, runner, "")
+}
+
+// ListForAdmin returns regular groups (GID >= 1000) with their members, hiding
+// the private primary group of a non-root SSH admin user when it has no other members.
+func ListForAdmin(ctx context.Context, runner Runner, sshAdminUser string) ([]Group, error) {
 	out, err := runner.Output(ctx, "getent group")
 	if err != nil {
 		return nil, remoteerr.Wrap(err, "Gruppen konnten nicht gelesen werden")
@@ -41,7 +48,34 @@ func List(ctx context.Context, runner Runner) ([]Group, error) {
 		return nil, remoteerr.Wrap(passwdErr, "Mitglieder primärer Gruppen konnten nicht gelesen werden")
 	}
 	mergePrimaryMembers(groups, passwdOut)
-	return groups, nil
+	return filterAdminPrivateGroup(groups, sshAdminUser), nil
+}
+
+func filterAdminPrivateGroup(groups []Group, sshAdminUser string) []Group {
+	admin := strings.TrimSpace(sshAdminUser)
+	if admin == "" || strings.EqualFold(admin, "root") {
+		return groups
+	}
+	filtered := make([]Group, 0, len(groups))
+	for _, group := range groups {
+		if isPrivateUserGroup(group, admin) {
+			continue
+		}
+		filtered = append(filtered, group)
+	}
+	return filtered
+}
+
+func isPrivateUserGroup(group Group, username string) bool {
+	if group.Name != username {
+		return false
+	}
+	for _, member := range group.Members {
+		if member != username {
+			return false
+		}
+	}
+	return true
 }
 
 // Create creates a local group. It does not add members.

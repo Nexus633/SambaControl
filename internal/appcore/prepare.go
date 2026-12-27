@@ -36,7 +36,7 @@ func (a *App) PrepareServer(profileID string) (hostprobe.Facts, error) {
 	if profileID == "" || len(profileID) > 128 {
 		return hostprobe.Facts{}, fmt.Errorf("server profile ID is invalid")
 	}
-	client, err := a.activeSession(profileID)
+	runner, err := a.remoteRunner(profileID)
 	if err != nil {
 		return hostprobe.Facts{}, err
 	}
@@ -58,7 +58,13 @@ func (a *App) PrepareServer(profileID string) (hostprobe.Facts, error) {
 			wailsruntime.EventsEmit(a.ctx, prepareProgressEvent, event)
 		}
 	}
-	return PrepareHost(ctx, hostprobe.NewSSHRunner(client), settings.BackupRetentionDays, profileID, a.logs, emit)
+	facts, err := PrepareHost(ctx, runner, settings.BackupRetentionDays, profileID, a.logs, emit)
+	if err == nil {
+		if mode := a.getSessionPrivilegeMode(profileID); mode != "" {
+			hostprobe.ApplyPrivilegeMode(&facts, mode)
+		}
+	}
+	return facts, err
 }
 
 func activeServiceNames(facts hostprobe.Facts) []string {

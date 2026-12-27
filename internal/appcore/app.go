@@ -29,6 +29,9 @@ type App struct {
 	connector          *sshclient.Connector
 	mu                 sync.Mutex
 	sessions           map[string]*ssh.Client
+	sessionUsers       map[string]string
+	sudoPasswords      map[string]string
+	sudoModes          map[string]string
 	logs               *applog.Logger
 	profiles           *serverprofile.Store
 	settings           *serversettings.Store
@@ -75,9 +78,12 @@ func NewAppWithDataDir(dataDir string) *App {
 	}
 	pruneOrphanedProfileData(profiles, settings, credentials, logger)
 	return &App{
-		connector:   sshclient.NewConnector(knownHostsPath),
-		sessions:    make(map[string]*ssh.Client),
-		logs:        logger,
+		connector:     sshclient.NewConnector(knownHostsPath),
+		sessions:      make(map[string]*ssh.Client),
+		sessionUsers:  make(map[string]string),
+		sudoPasswords: make(map[string]string),
+		sudoModes:     make(map[string]string),
+		logs:          logger,
 		profiles:    profiles,
 		settings:    settings,
 		appSettings: appSettings,
@@ -212,6 +218,9 @@ func Shutdown(a *App, ctx context.Context) {
 		clients = append(clients, client)
 	}
 	a.sessions = make(map[string]*ssh.Client)
+	a.sessionUsers = make(map[string]string)
+	a.sudoPasswords = make(map[string]string)
+	a.sudoModes = make(map[string]string)
 	a.mu.Unlock()
 	for _, client := range clients {
 		_ = client.Close()

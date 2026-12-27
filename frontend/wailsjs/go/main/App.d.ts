@@ -32,11 +32,11 @@ export function ConnectServerWithSavedPassword(arg1:string,arg2:serverprofile.Pr
 
 export function CreateSambaDirectory(arg1:string,arg2:string):Promise<void>;
 
-export function CreateSambaGroup(arg1:string,arg2:string):Promise<void>;
+export function CreateSambaGroup(arg1:string,arg2:string,arg3:string):Promise<void>;
 
 export function CreateSambaShare(arg1:string,arg2:string,arg3:string,arg4:string,arg5:boolean,arg6:string):Promise<void>;
 
-export function CreateSambaUser(arg1:string,arg2:string,arg3:string):Promise<void>;
+export function CreateSambaUser(arg1:string,arg2:string,arg3:string,arg4:string):Promise<void>;
 
 export function CreateServerProfile(arg1:serverprofile.Profile):Promise<serverprofile.Profile>;
 
@@ -116,6 +116,12 @@ export function SaveServerSettings(arg1:string,arg2:serversettings.Settings):Pro
 
 export function SelectPrivateKeyFile(arg1:string,arg2:string,arg3:string):Promise<string>;
 
+export function SetServerSudoPassword(arg1:string,arg2:string):Promise<void>;
+
 export function TrustServerHostKey(arg1:serverprofile.Profile,arg2:string):Promise<void>;
 
+export function UpdateSambaGroupDescription(arg1:string,arg2:string,arg3:string):Promise<void>;
+
 export function UpdateSambaShare(arg1:string,arg2:string,arg3:string,arg4:string,arg5:boolean,arg6:string):Promise<void>;
+
+export function UpdateSambaUserDescription(arg1:string,arg2:string,arg3:string):Promise<void>;

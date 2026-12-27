@@ -5,12 +5,14 @@ import type { AuditLevel } from '../components/AuditLogProvider';
 import type { PendingHostKey } from '../components/HostKeyConfirmation';
 import type { ToastTone } from '../components/Toast';
 import { toSSHProfile, type ServerProfile } from '../models/serverProfile';
+import { usePrepareServer } from '../usePrepareServer';
 import {
   connectServer,
   connectServerWithSavedPassword,
   listShares,
   probeServer,
   replaceServerHostKey,
+  setServerSudoPassword,
   trustServerHostKey,
   type HostFacts,
   type Share,
@@ -58,21 +60,9 @@ export function useServerWorkspace({
   const [hostKeyTarget, setHostKeyTarget] = useState<HostKeyTarget | null>(null);
   const [hostKeyBusy, setHostKeyBusy] = useState(false);
   const [hostKeyError, setHostKeyError] = useState('');
-
-  const clearShareData = useCallback((profileID: string) => {
-    setSharesById((current) => {
-      const next = { ...current };
-      delete next[profileID];
-      return next;
-    });
-    setShareErrorsById((current) => {
-      const next = { ...current };
-      delete next[profileID];
-      return next;
-    });
-    setShareLoadingIDs((current) => current.filter((id) => id !== profileID));
-    setOnboardingProfileID((current) => (current === profileID ? null : current));
-  }, []);
+  const [sudoTarget, setSudoTarget] = useState<ServerProfile | null>(null);
+  const [sudoBusy, setSudoBusy] = useState(false);
+  const [sudoError, setSudoError] = useState('');
 
   const runHostProbe = useCallback(async (profileID: string): Promise<HostFacts | null> => {
     setProbingIDs((current) => current.includes(profileID) ? current : [...current, profileID]);
@@ -109,20 +99,81 @@ export function useServerWorkspace({
     }
   }, [addLog, t]);
 
+  const { preparingIDs, prepareErrorsById, prepareStepsById, runPrepare, resetPrepareState } = usePrepareServer(
+    setHostFactsById,
+    {
+      onSuccess: (profileID, facts) => {
+        notify(t('app.serverPrepared'));
+        addLog('success', 'log.serverPrepareFinished');
+        if (facts.ready) void runSharesList(profileID);
+      },
+      onError: (message) => {
+        notify(message, 'error');
+        addLog('error', 'log.serverPrepareFailed', message);
+      },
+    },
+  );
+
+  const clearShareData = useCallback((profileID: string) => {
+    const omit = <T,>(current: Record<string, T>) => {
+      if (!(profileID in current)) return current;
+      const next = { ...current };
+      delete next[profileID];
+      return next;
+    };
+    setSharesById(omit);
+    setShareErrorsById(omit);
+    setHostFactsById(omit);
+    setProbeErrorsById(omit);
+    setShareLoadingIDs((current) => current.filter((id) => id !== profileID));
+    setProbingIDs((current) => current.filter((id) => id !== profileID));
+    resetPrepareState(profileID);
+    setOnboardingProfileID((current) => (current === profileID ? null : current));
+    setSudoTarget((current) => {
+      if (current?.id !== profileID) return current;
+      setSudoError('');
+      return null;
+    });
+  }, [resetPrepareState]);
+
+  const handleProbeResult = useCallback((profileID: string, facts: HostFacts | null) => {
+    if (!facts) return;
+    if (facts.privilegeMode === 'sudo-password-required') {
+      setOnboardingProfileID((current) => (current === profileID ? null : current));
+      const profile = profiles.find((item) => item.id === profileID);
+      if (profile) {
+        setSudoTarget(profile);
+        setSudoError('');
+      }
+      return;
+    }
+    if (facts.privilegeMode === 'sudo-unavailable') {
+      setOnboardingProfileID((current) => (current === profileID ? null : current));
+      return;
+    }
+    if (facts.ready) {
+      setOnboardingProfileID((current) => (current === profileID ? null : current));
+      void runSharesList(profileID);
+      return;
+    }
+    resetPrepareState(profileID);
+    setOnboardingProfileID(profileID);
+  }, [profiles, resetPrepareState, runSharesList]);
+
   const markConnected = useCallback((profileID: string) => {
+    clearShareData(profileID);
     setConnectedIDs((current) => current.includes(profileID) ? current : [...current, profileID]);
     setConnectionError('');
     const profile = profiles.find((item) => item.id === profileID);
     addLog('info', 'log.connectionMadeHost', undefined, { host: profile?.host ?? profileID });
-    void runHostProbe(profileID).then((facts) => {
-      if (!facts) return;
-      if (facts.ready) {
-        void runSharesList(profileID);
-      } else {
-        setOnboardingProfileID(profileID);
-      }
-    });
-  }, [addLog, profiles, runHostProbe, runSharesList, setConnectedIDs, setConnectionError]);
+    void runHostProbe(profileID).then((facts) => handleProbeResult(profileID, facts));
+  }, [addLog, clearShareData, handleProbeResult, profiles, runHostProbe, setConnectedIDs, setConnectionError]);
+
+  const refreshHostProbe = useCallback(async (profileID: string) => {
+    resetPrepareState(profileID);
+    const facts = await runHostProbe(profileID);
+    handleProbeResult(profileID, facts);
+  }, [handleProbeResult, resetPrepareState, runHostProbe]);
 
   function toPendingHostKey(result: SSHConnectResult, useSavedPassword: boolean): PendingHostKey {
     if (!result.fingerprint || !result.publicKey) {
@@ -238,6 +289,34 @@ export function useServerWorkspace({
     }
   }
 
+  async function submitSudoPassword(password: string) {
+    if (!sudoTarget || sudoBusy) return;
+    const target = sudoTarget;
+    setSudoBusy(true);
+    setSudoError('');
+    try {
+      await setServerSudoPassword(target.id, password);
+      setSudoTarget(null);
+      setSudoError('');
+      const facts = await runHostProbe(target.id);
+      handleProbeResult(target.id, facts);
+    } catch (error) {
+      setSudoError(formatBackendError(error, t, t('app.sudoInvalidPassword')));
+    } finally {
+      setSudoBusy(false);
+    }
+  }
+
+  function openSudoPrompt(profile: ServerProfile) {
+    setSudoTarget(profile);
+    setSudoError('');
+  }
+
+  function openOnboarding(profileID: string) {
+    resetPrepareState(profileID);
+    setOnboardingProfileID(profileID);
+  }
+
   return {
     hostFactsById,
     setHostFactsById,
@@ -248,6 +327,13 @@ export function useServerWorkspace({
     shareLoadingIDs,
     onboardingProfileID,
     setOnboardingProfileID,
+    preparingIDs,
+    prepareErrorsById,
+    prepareStepsById,
+    runPrepare,
+    resetPrepareState,
+    openOnboarding,
+    refreshHostProbe,
     passphrasePrompt: {
       target: passphraseTarget,
       busy: passphraseBusy,
@@ -270,6 +356,18 @@ export function useServerWorkspace({
       },
       onConfirm: () => void confirmHostKey(),
     },
+    sudoPrompt: {
+      target: sudoTarget,
+      busy: sudoBusy,
+      error: sudoError,
+      onCancel: () => {
+        if (sudoBusy) return;
+        setSudoTarget(null);
+        setSudoError('');
+      },
+      onSubmit: (password: string) => void submitSudoPassword(password),
+    },
+    openSudoPrompt,
     clearShareData,
     runHostProbe,
     runSharesList,

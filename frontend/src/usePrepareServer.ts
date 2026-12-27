@@ -85,8 +85,18 @@ export function usePrepareServer(
   }, []);
 
   const resetPrepareState = useCallback((profileID: string) => {
-    setPrepareErrorsById((current) => ({ ...current, [profileID]: '' }));
-    setPrepareStepsById((current) => ({ ...current, [profileID]: createInitialSteps(false) }));
+    setPrepareErrorsById((current) => {
+      if (!(profileID in current)) return current;
+      const next = { ...current };
+      delete next[profileID];
+      return next;
+    });
+    setPrepareStepsById((current) => {
+      if (!(profileID in current)) return current;
+      const next = { ...current };
+      delete next[profileID];
+      return next;
+    });
   }, []);
 
   async function runPrepare(profileID: string) {

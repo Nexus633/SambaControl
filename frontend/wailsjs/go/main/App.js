@@ -38,16 +38,16 @@ export function CreateSambaDirectory(arg1, arg2) {
   return window['go']['main']['App']['CreateSambaDirectory'](arg1, arg2);
 }
 
-export function CreateSambaGroup(arg1, arg2) {
-  return window['go']['main']['App']['CreateSambaGroup'](arg1, arg2);
+export function CreateSambaGroup(arg1, arg2, arg3) {
+  return window['go']['main']['App']['CreateSambaGroup'](arg1, arg2, arg3);
 }
 
 export function CreateSambaShare(arg1, arg2, arg3, arg4, arg5, arg6) {
   return window['go']['main']['App']['CreateSambaShare'](arg1, arg2, arg3, arg4, arg5, arg6);
 }
 
-export function CreateSambaUser(arg1, arg2, arg3) {
-  return window['go']['main']['App']['CreateSambaUser'](arg1, arg2, arg3);
+export function CreateSambaUser(arg1, arg2, arg3, arg4) {
+  return window['go']['main']['App']['CreateSambaUser'](arg1, arg2, arg3, arg4);
 }
 
 export function CreateServerProfile(arg1) {
@@ -206,10 +206,22 @@ export function SelectPrivateKeyFile(arg1, arg2, arg3) {
   return window['go']['main']['App']['SelectPrivateKeyFile'](arg1, arg2, arg3);
 }
 
+export function SetServerSudoPassword(arg1, arg2) {
+  return window['go']['main']['App']['SetServerSudoPassword'](arg1, arg2);
+}
+
 export function TrustServerHostKey(arg1, arg2) {
   return window['go']['main']['App']['TrustServerHostKey'](arg1, arg2);
 }
 
+export function UpdateSambaGroupDescription(arg1, arg2, arg3) {
+  return window['go']['main']['App']['UpdateSambaGroupDescription'](arg1, arg2, arg3);
+}
+
 export function UpdateSambaShare(arg1, arg2, arg3, arg4, arg5, arg6) {
   return window['go']['main']['App']['UpdateSambaShare'](arg1, arg2, arg3, arg4, arg5, arg6);
+}
+
+export function UpdateSambaUserDescription(arg1, arg2, arg3) {
+  return window['go']['main']['App']['UpdateSambaUserDescription'](arg1, arg2, arg3);
 }

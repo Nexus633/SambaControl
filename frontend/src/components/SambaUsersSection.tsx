@@ -14,12 +14,13 @@ type Props = {
   loading: boolean;
   error?: string;
   onRefresh: () => void;
-  onCreate: (username: string, password: string) => Promise<void>;
+  onCreate: (username: string, password: string, description: string) => Promise<void>;
   onChangePassword: (username: string, password: string) => Promise<void>;
+  onUpdateDescription: (username: string, description: string) => Promise<void>;
   onDeleteUser: (username: string) => Promise<void>;
 };
 
-type DialogState = { mode: 'create' | 'password'; username: string } | null;
+type DialogState = { mode: 'create' | 'password'; username: string; description: string } | null;
 
 export default function SambaUsersSection({
   active,
@@ -29,6 +30,7 @@ export default function SambaUsersSection({
   onRefresh,
   onCreate,
   onChangePassword,
+  onUpdateDescription,
   onDeleteUser,
 }: Props) {
   const { t } = useLanguage();
@@ -39,19 +41,30 @@ export default function SambaUsersSection({
   const { notify } = useToast();
   const { add: addLog } = useAuditLog();
 
-  async function submit(username: string, password: string) {
+  async function submit(username: string, password: string, description: string) {
     if (!dialog || dialogBusy) return;
     setDialogBusy(true);
     setDialogError('');
     try {
       if (dialog.mode === 'create') {
-        await onCreate(username, password);
+        await onCreate(username, password, description);
         notify(t('app.userCreated', { username }));
         addLog('success', 'log.userCreated', undefined, { username });
       } else {
-        await onChangePassword(dialog.username, password);
-        notify(t('app.userPasswordChanged'));
-        addLog('success', 'log.userPasswordChanged');
+        const descriptionChanged = description !== dialog.description.trim();
+        if (password !== '') {
+          await onChangePassword(dialog.username, password);
+        }
+        if (descriptionChanged) {
+          await onUpdateDescription(dialog.username, description);
+        }
+        if (password !== '') {
+          notify(t('app.userPasswordChanged'));
+          addLog('success', 'log.userPasswordChanged');
+        } else if (descriptionChanged) {
+          notify(t('app.userUpdated'));
+          addLog('success', 'log.userUpdated');
+        }
       }
       setDialog(null);
     } catch (error) {
@@ -93,11 +106,11 @@ export default function SambaUsersSection({
             onRefresh={onRefresh}
             onCreate={() => {
               setDialogError('');
-              setDialog({ mode: 'create', username: '' });
+              setDialog({ mode: 'create', username: '', description: '' });
             }}
-            onChangePassword={(username) => {
+            onChangePassword={(user) => {
               setDialogError('');
-              setDialog({ mode: 'password', username });
+              setDialog({ mode: 'password', username: user.name, description: user.description ?? '' });
             }}
             onDelete={(username) => {
               setDeleting(username);
@@ -107,12 +120,13 @@ export default function SambaUsersSection({
             <SambaUserDialog
               mode={dialog.mode}
               username={dialog.username}
+              initialDescription={dialog.description}
               busy={dialogBusy}
               error={dialogError}
               onCancel={() => {
                 if (!dialogBusy) setDialog(null);
               }}
-              onSubmit={(username, password) => void submit(username, password)}
+              onSubmit={(username, password, description) => void submit(username, password, description)}
             />
           )}
           {deleting && (

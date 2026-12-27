@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import SambaUsersSection from './SambaUsersSection';
-import { changeSambaUserPassword, createSambaUser, deleteSambaUser, listSambaUsers, type SambaUser } from '../sshApi';
+import {
+  changeSambaUserPassword,
+  createSambaUser,
+  deleteSambaUser,
+  listSambaUsers,
+  updateSambaUserDescription,
+  type SambaUser,
+} from '../sshApi';
 import { useLanguage } from '../i18n';
 
 type Props = {
@@ -36,13 +43,18 @@ export default function SambaUsersManager({ profileID, active }: Props) {
     void runList();
   }, [active, profileID, runList]);
 
-  async function create(username: string, password: string) {
-    await createSambaUser(profileID, username, password);
+  async function create(username: string, password: string, description: string) {
+    await createSambaUser(profileID, username, password, description);
     await runList();
   }
 
   async function change(username: string, password: string) {
     await changeSambaUserPassword(profileID, username, password);
+    await runList();
+  }
+
+  async function updateDescription(username: string, description: string) {
+    await updateSambaUserDescription(profileID, username, description);
     await runList();
   }
 
@@ -58,8 +70,9 @@ export default function SambaUsersManager({ profileID, active }: Props) {
       loading={loading}
       error={error || undefined}
       onRefresh={() => void runList()}
-      onCreate={(username, password) => create(username, password)}
+      onCreate={(username, password, description) => create(username, password, description)}
       onChangePassword={(username, password) => change(username, password)}
+      onUpdateDescription={(username, description) => updateDescription(username, description)}
       onDeleteUser={(username) => remove(username)}
     />
   );

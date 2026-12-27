@@ -12,14 +12,17 @@ import (
 
 func TestListSambaUsersParsesPdBeditOutput(t *testing.T) {
 	runner := &fakeUserRunner{outputs: map[string]string{
-		"pdbedit -L": "samba-test:1000:11111111-2222-3333-4444-555555555555\nroot:0:aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee\n",
+		"pdbedit -L": "samba-test:1000:Backup Account\nroot:0:\n",
 	}}
 
 	users, err := sambausers.List(context.Background(), runner)
 	if err != nil {
 		t.Fatalf("List() error = %v", err)
 	}
-	want := []sambausers.User{{Name: "samba-test", UID: "1000"}, {Name: "root", UID: "0"}}
+	want := []sambausers.User{
+		{Name: "samba-test", UID: "1000", Description: "Backup Account"},
+		{Name: "root", UID: "0"},
+	}
 	if !reflect.DeepEqual(users, want) {
 		t.Fatalf("List() = %#v, want %#v", users, want)
 	}
@@ -422,4 +425,56 @@ func (r *fakeUserRunner) Execute(_ context.Context, command, stdin string) (stri
 		return "0", nil
 	}
 	return "", nil
+}
+
+func TestCreateSambaUserWithDescriptionPassesCommentAndFullName(t *testing.T) {
+	runner := &fakeUserRunner{
+		outputs: map[string]string{},
+		errs: map[string]error{
+			"id -u 'alice'": errors.New("no such user"),
+		},
+	}
+	if err := sambausers.CreateWithDescription(context.Background(), runner, "alice", "samba-secret", "Backup Konto"); err != nil {
+		t.Fatalf("CreateWithDescription() error = %v", err)
+	}
+	wantCommands := []string{
+		"id -un",
+		"id -u",
+		"getent group 'alice'",
+		"groupadd 'alice'",
+		"id -u 'alice'",
+		"useradd -m -s /usr/sbin/nologin -c 'Backup Konto' -g 'alice' 'alice'",
+		"pdbedit -a -u 'alice' -f 'Backup Konto' -t",
+	}
+	if !reflect.DeepEqual(runner.commands, wantCommands) {
+		t.Fatalf("commands = %v, want %v", runner.commands, wantCommands)
+	}
+}
+
+func TestCreateSambaUserRejectsColonInDescription(t *testing.T) {
+	runner := &fakeUserRunner{outputs: map[string]string{"id -u": "0"}}
+	err := sambausers.CreateWithDescription(context.Background(), runner, "alice", "secret", "bad:desc")
+	if err == nil || !strings.Contains(err.Error(), "Doppelpunkt") {
+		t.Fatalf("CreateWithDescription() error = %v, want colon rejection", err)
+	}
+}
+
+func TestUpdateSambaUserDescription(t *testing.T) {
+	runner := &fakeUserRunner{outputs: map[string]string{"id -u 'alice'": "1001"}}
+	if err := sambausers.UpdateDescription(context.Background(), runner, "alice", "Neue Notiz"); err != nil {
+		t.Fatalf("UpdateDescription() error = %v", err)
+	}
+	want := []string{
+		"id -un",
+		"id -u",
+		"pdbedit -r -u 'alice' -f 'Neue Notiz'",
+		"id -u 'alice'",
+		"usermod -c 'Neue Notiz' 'alice'",
+	}
+	if !reflect.DeepEqual(runner.commands, want) {
+		t.Fatalf("commands = %v, want %v", runner.commands, want)
+	}
+	if err := sambausers.UpdateDescription(context.Background(), runner, "alice", "bad:desc"); err == nil {
+		t.Fatal("UpdateDescription() allowed colon in description")
+	}
 }

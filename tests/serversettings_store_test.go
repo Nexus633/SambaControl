@@ -134,3 +134,37 @@ func TestServerSettingsDeleteAndPrune(t *testing.T) {
 		t.Fatalf("settings.json after deleting last entry = %q, want \"{}\"", string(raw))
 	}
 }
+
+func TestServerSettingsGroupDescriptionsAndSavePreservation(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "settings.json")
+	store, err := serversettings.NewStore(path)
+	if err != nil {
+		t.Fatalf("NewStore() error = %v", err)
+	}
+
+	if err := store.SetGroupDescription("srv-1", "media", "Medienfreigabe"); err != nil {
+		t.Fatalf("SetGroupDescription() error = %v", err)
+	}
+	if _, err := store.Save(serversettings.Settings{ProfileID: "srv-1", LogLines: 350}); err != nil {
+		t.Fatalf("Save() error = %v", err)
+	}
+
+	got, err := store.Get("srv-1")
+	if err != nil {
+		t.Fatalf("Get() error = %v", err)
+	}
+	if got.LogLines != 350 || got.GroupDescriptions["media"] != "Medienfreigabe" {
+		t.Fatalf("Get() after Save = %#v, want LogLines=350 and preserved description", got)
+	}
+
+	if err := store.DeleteGroupDescription("srv-1", "media"); err != nil {
+		t.Fatalf("DeleteGroupDescription() error = %v", err)
+	}
+	got, err = store.Get("srv-1")
+	if err != nil {
+		t.Fatalf("Get() after DeleteGroupDescription = %v", err)
+	}
+	if _, exists := got.GroupDescriptions["media"]; exists {
+		t.Fatalf("group description still present after DeleteGroupDescription: %#v", got.GroupDescriptions)
+	}
+}

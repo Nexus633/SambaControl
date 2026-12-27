@@ -28,6 +28,7 @@ type Props = {
   onDisconnect: () => void;
   onRefreshProbe: () => void;
   onOpenOnboarding: () => void;
+  onRequestSudo?: () => void;
   onRefreshShares: () => void;
   onCreateShare: () => void;
   onEditShare: (share: Share) => void;
@@ -54,6 +55,7 @@ export default function ServerWorkspaceView({
   onDisconnect,
   onRefreshProbe,
   onOpenOnboarding,
+  onRequestSudo,
   onRefreshShares,
   onCreateShare,
   onEditShare,
@@ -61,9 +63,18 @@ export default function ServerWorkspaceView({
 }: Props) {
   const { t } = useLanguage();
   const serverReady = Boolean(selectedConnected && hostFacts?.ready);
+  const isRootSession = Boolean(selectedConnected && (hostFacts?.privilegeMode === 'root' || selectedProfile?.username.trim().toLowerCase() === 'root'));
 
   return (
     <>
+      {isRootSession && (
+        <div className="root-security-banner" role="alert">
+          <div>
+            <strong>{t('app.rootSecurityTitle')}</strong>
+            <p>{t('app.rootSecurityMessage')}</p>
+          </div>
+        </div>
+      )}
       <PageHeader
         view={view}
         onViewChange={onViewChange}
@@ -102,6 +113,7 @@ export default function ServerWorkspaceView({
           loading={probing}
           onRefresh={onRefreshProbe}
           onOpenOnboarding={onOpenOnboarding}
+          onRequestSudo={onRequestSudo}
           preparing={preparing}
           prepareError={prepareError}
         />
@@ -116,14 +128,34 @@ export default function ServerWorkspaceView({
                 <h3>{t('app.hostPreflightSystem')}</h3>
               </div>
             ) : hostFacts && !hostFacts.ready ? (
-              <div className="table-empty">
-                <div className="empty-symbol" aria-hidden="true">!</div>
-                <h3>{t('app.onboardingRequiredTitle')}</h3>
-                <p>{t('app.onboardingRequiredHint')}</p>
-                <button className="primary-button" type="button" onClick={onOpenOnboarding} disabled={preparing}>
-                  {t('app.onboardingOpenButton')}
-                </button>
-              </div>
+              hostFacts.privilegeMode === 'sudo-password-required' && onRequestSudo ? (
+                <div className="table-empty">
+                  <div className="empty-symbol" aria-hidden="true">!</div>
+                  <h3>{t('app.sudoBannerTitle')}</h3>
+                  <p>{t('app.sudoBannerMessage')}</p>
+                  <button className="primary-button" type="button" onClick={onRequestSudo} disabled={probing || preparing}>
+                    {t('app.sudoEnterPassword')}
+                  </button>
+                </div>
+              ) : hostFacts.privilegeMode === 'sudo-unavailable' ? (
+                <div className="table-empty">
+                  <div className="empty-symbol" aria-hidden="true">!</div>
+                  <h3>{t('app.sudoUnavailableTitle')}</h3>
+                  <p>{t('app.sudoUnavailableMessage')}</p>
+                  <button className="secondary-button" type="button" onClick={onRefreshProbe} disabled={probing}>
+                    {t('app.hostPreflightRefresh')}
+                  </button>
+                </div>
+              ) : (
+                <div className="table-empty">
+                  <div className="empty-symbol" aria-hidden="true">!</div>
+                  <h3>{t('app.onboardingRequiredTitle')}</h3>
+                  <p>{t('app.onboardingRequiredHint')}</p>
+                  <button className="primary-button" type="button" onClick={onOpenOnboarding} disabled={preparing}>
+                    {t('app.onboardingOpenButton')}
+                  </button>
+                </div>
+              )
             ) : (
               <SharesPanel
                 profileID={selectedProfile.id}

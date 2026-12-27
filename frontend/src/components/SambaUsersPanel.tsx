@@ -8,7 +8,7 @@ type Props = {
   busy: boolean;
   onRefresh: () => void;
   onCreate: () => void;
-  onChangePassword: (username: string) => void;
+  onChangePassword: (user: SambaUser) => void;
   onDelete: (username: string) => void;
 };
 
@@ -34,7 +34,7 @@ export default function SambaUsersPanel({ users, loading, error, busy, onRefresh
       </div>
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="table-header users-table" role="row">
-        <span>{t('app.user')}</span><span>{t('app.uid')}</span><span>{t('app.actions')}</span>
+        <span>{t('app.user')}</span><span>{t('app.uid')}</span><span>{t('app.description')}</span><span>{t('app.actions')}</span>
       </div>
       {!error && users.length === 0 && (
         <div className="table-empty">
@@ -53,8 +53,9 @@ export default function SambaUsersPanel({ users, loading, error, busy, onRefresh
             <div className="table-row user-row users-table" role="row" key={user.name}>
               <span role="cell"><strong>{user.name}</strong></span>
               <span role="cell" className="monospace">{user.uid || '—'}</span>
+              <span role="cell">{user.description || '—'}</span>
               <span role="cell" className="row-actions">
-                <button className="tiny-button" type="button" disabled={busy} onClick={() => onChangePassword(user.name)}>
+                <button className="tiny-button" type="button" disabled={busy} onClick={() => onChangePassword(user)}>
                   {t('app.userPassword')}
                 </button>
                 <button className="tiny-button danger-text" type="button" disabled={busy} onClick={() => onDelete(user.name)}>

@@ -6,7 +6,6 @@ import (
 
 	"SambaClient/internal/applog"
 	"SambaClient/internal/appsettings"
-	"SambaClient/internal/hostprobe"
 	"SambaClient/internal/sambashares"
 	"SambaClient/internal/serverprofile"
 	"SambaClient/internal/serversettings"
@@ -47,6 +46,7 @@ func (a *App) DeleteServerProfile(profileID string) error {
 		}
 		return err
 	}
+	a.clearSessionSudo(profileID)
 	if a.settings != nil {
 		if err := a.settings.Delete(profileID); err != nil && a.logs != nil {
 			a.logs.Error("log.serverSettingsDeleteFailed", profileID+": "+err.Error())
@@ -87,9 +87,9 @@ func (a *App) SaveServerSettings(profileID string, settings serversettings.Setti
 		return serversettings.Settings{}, err
 	}
 	if old.BackupRetentionDays != saved.BackupRetentionDays {
-		if client, sessionErr := a.activeSession(profileID); sessionErr == nil {
+		if runner, sessionErr := a.remoteRunner(profileID); sessionErr == nil {
 			ctx, cancel := a.commandContext()
-			cleanupErr := sambashares.CleanupBackups(ctx, hostprobe.NewSSHRunner(client), saved.BackupRetentionDays)
+			cleanupErr := sambashares.CleanupBackups(ctx, runner, saved.BackupRetentionDays)
 			cancel()
 			if cleanupErr != nil && a.logs != nil {
 				a.logs.Error("log.backupsCleanupFailed", profileID+": "+cleanupErr.Error())

@@ -8,6 +8,7 @@ type Props = {
   error?: string;
   onRefresh: () => void;
   onOpenOnboarding: () => void;
+  onRequestSudo?: () => void;
   preparing: boolean;
   prepareError?: string;
 };
@@ -18,6 +19,7 @@ export default function HostPreflightPanel({
   error,
   onRefresh,
   onOpenOnboarding,
+  onRequestSudo,
   preparing,
   prepareError,
 }: Props) {
@@ -30,7 +32,9 @@ export default function HostPreflightPanel({
   const warnings = facts?.warnings ?? [];
   const binaries = facts?.binaries ?? {};
   const serviceNames = facts?.serviceNames ?? [];
-  const showOnboarding = !!facts && !facts.ready;
+  const needsSudoPassword = facts?.privilegeMode === 'sudo-password-required';
+  const sudoUnavailable = facts?.privilegeMode === 'sudo-unavailable';
+  const showOnboarding = !!facts && !facts.ready && !needsSudoPassword && !sudoUnavailable;
 
   return (
     <section className="host-facts" aria-label={t('app.hostPreflight')}>
@@ -47,6 +51,25 @@ export default function HostPreflightPanel({
       </div>
       <p className="host-facts-description">{t('app.hostPreflightHint')}</p>
       {error && <p className="form-error" role="alert">{error}</p>}
+      {needsSudoPassword && onRequestSudo && (
+        <div className="onboarding-banner">
+          <div>
+            <strong>{t('app.sudoBannerTitle')}</strong>
+            <p>{t('app.sudoBannerMessage')}</p>
+          </div>
+          <button className="primary-button" type="button" onClick={onRequestSudo} disabled={loading || preparing}>
+            {t('app.sudoEnterPassword')}
+          </button>
+        </div>
+      )}
+      {sudoUnavailable && (
+        <div className="onboarding-banner is-danger" role="alert">
+          <div>
+            <strong>{t('app.sudoUnavailableTitle')}</strong>
+            <p>{t('app.sudoUnavailableMessage')}</p>
+          </div>
+        </div>
+      )}
       {showOnboarding && facts && (
         <div className="onboarding-banner">
           <div>
@@ -58,7 +81,7 @@ export default function HostPreflightPanel({
           </button>
         </div>
       )}
-      {prepareError && <p className="form-error" role="alert">{prepareError}</p>}
+      {prepareError && !needsSudoPassword && !sudoUnavailable && <p className="form-error" role="alert">{prepareError}</p>}
       {!facts && !error && (
         <p className="host-probe-pending">{loading ? t('app.hostPreflightSystem') : t('app.hostPreflightConnectHint')}</p>
       )}

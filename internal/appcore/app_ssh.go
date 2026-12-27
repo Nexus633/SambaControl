@@ -67,7 +67,17 @@ func (a *App) ConnectServer(profileID string, profile serverprofile.Profile, aut
 		_ = previous.Close()
 	}
 	a.sessions[profileID] = client
+	if a.sessionUsers == nil {
+		a.sessionUsers = make(map[string]string)
+	}
+	a.sessionUsers[profileID] = strings.TrimSpace(profile.Username)
 	a.mu.Unlock()
+	if auth.Method == sshclient.PasswordAuth && auth.Password != "" && !strings.EqualFold(strings.TrimSpace(profile.Username), "root") {
+		a.setSessionSudoPassword(profileID, auth.Password)
+	} else {
+		a.clearSessionSudo(profileID)
+	}
+	a.setSessionPrivilegeMode(profileID, "")
 	if a.logs != nil {
 		a.logs.Info("log.sshConnected", profileID)
 	}
@@ -119,7 +129,14 @@ func (a *App) ProbeServer(profileID string) (hostprobe.Facts, error) {
 	}
 	ctx, cancel := context.WithTimeout(ctx, 25*time.Second)
 	defer cancel()
-	return hostprobe.Probe(ctx, hostprobe.NewSSHRunner(client))
+	facts, err := hostprobe.ProbeSSH(ctx, client, a.getSessionSudoPassword(profileID))
+	if err == nil {
+		a.setSessionPrivilegeMode(profileID, facts.PrivilegeMode)
+		if facts.PrivilegeMode != hostprobe.PrivilegeSudoPassword {
+			a.setSessionSudoPassword(profileID, "")
+		}
+	}
+	return facts, err
 }
 
 // SelectPrivateKeyFile opens the native file picker without storing key contents.
@@ -186,6 +203,9 @@ func (a *App) DisconnectServer(profileID string) error {
 	a.mu.Lock()
 	client := a.sessions[profileID]
 	delete(a.sessions, profileID)
+	delete(a.sessionUsers, profileID)
+	delete(a.sudoPasswords, profileID)
+	delete(a.sudoModes, profileID)
 	a.mu.Unlock()
 	if client == nil {
 		if a.logs != nil {

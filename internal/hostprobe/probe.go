@@ -37,6 +37,7 @@ type Facts struct {
 	ServiceCommands []string          `json:"serviceCommands"`
 	Services        []ServiceStatus   `json:"services"`
 	ACLStatus       string            `json:"aclStatus"`
+	PrivilegeMode   string            `json:"privilegeMode,omitempty"`
 	Issues          []string          `json:"issues"`
 	Warnings        []string          `json:"warnings"`
 }
@@ -52,12 +53,14 @@ type Runner interface {
 	Output(context.Context, string) (string, error)
 }
 
-// SSHRunner executes diagnostics through an established SSH client.
+// SSHRunner executes commands through an established SSH client.
 type SSHRunner struct {
-	client *ssh.Client
+	client          *ssh.Client
+	useSudo         bool
+	getSudoPassword func() string
 }
 
-// NewSSHRunner adapts an SSH client to the read-only diagnostic runner.
+// NewSSHRunner adapts an SSH client to the remote command runner.
 func NewSSHRunner(client *ssh.Client) *SSHRunner {
 	return &SSHRunner{client: client}
 }
@@ -68,36 +71,19 @@ func (r *SSHRunner) Execute(ctx context.Context, command, stdin string) (string,
 	if r == nil || r.client == nil {
 		return "", fmt.Errorf("SSH client is unavailable")
 	}
-	if err := ctx.Err(); err != nil {
-		return "", err
+	if r.useSudo {
+		return r.executeWithSudo(ctx, command, stdin, false)
 	}
-	session, err := r.client.NewSession()
-	if err != nil {
-		return "", err
-	}
-	defer session.Close()
-
-	session.Stdin = strings.NewReader(stdin)
-	var output []byte
-	var commandErr error
-	done := make(chan struct{})
-	go func() {
-		output, commandErr = session.CombinedOutput(command)
-		close(done)
-	}()
-	select {
-	case <-done:
-		return strings.TrimSpace(string(output)), commandErr
-	case <-ctx.Done():
-		_ = session.Close()
-		return "", ctx.Err()
-	}
+	return r.executeRaw(ctx, command, stdin)
 }
 
 // Output runs the supplied diagnostic command and closes its session on cancellation.
 func (r *SSHRunner) Output(ctx context.Context, command string) (string, error) {
 	if r == nil || r.client == nil {
 		return "", fmt.Errorf("SSH client is unavailable")
+	}
+	if r.useSudo {
+		return r.executeWithSudo(ctx, command, "", true)
 	}
 	if err := ctx.Err(); err != nil {
 		return "", err
@@ -216,7 +202,10 @@ func Probe(ctx context.Context, runner Runner) (Facts, error) {
 	if facts.TestparmPath != "" {
 		configPath, pathErr := runBinary(ctx, runner, "testparm", "-s --parameter-name='config file'")
 		if pathErr == nil {
-			facts.ConfigPath = strings.TrimSpace(configPath)
+			trimmed := strings.TrimSpace(configPath)
+			if strings.HasPrefix(trimmed, "/") && !strings.ContainsAny(trimmed, "\r\n") {
+				facts.ConfigPath = trimmed
+			}
 		}
 		_, validationErr := runBinary(ctx, runner, "testparm", "-s >/dev/null 2>&1")
 		if err := ctx.Err(); err != nil {
@@ -242,6 +231,9 @@ func Probe(ctx context.Context, runner Runner) (Facts, error) {
 	facts.Services = checkServices(ctx, runner, facts)
 	facts.ServiceCommands = buildServiceCommands(facts)
 	facts.ACLStatus = checkACLSupport(ctx, runner, facts)
+	if selinuxWarning := checkSELinuxWarning(ctx, runner); selinuxWarning != "" {
+		facts.Warnings = append(facts.Warnings, selinuxWarning)
+	}
 	_, layoutErr := probeOutput(ctx, runner, layoutCheckCommand)
 	if err := ctx.Err(); err != nil {
 		return facts, err
@@ -249,7 +241,21 @@ func Probe(ctx context.Context, runner Runner) (Facts, error) {
 	facts.ConfigPrepared = layoutErr == nil
 	facts.Issues = buildIssues(facts)
 	facts.PreflightPassed = facts.OSName != "" && facts.OSVersion != "" && facts.OSFamily != "other" && facts.InitSystem != "unknown" && facts.SmbdPath != "" && facts.TestparmPath != "" && facts.SambaVersion != "" && facts.ConfigValid
-	facts.Ready = len(facts.MissingCommands) == 0 && len(facts.MissingPackages) == 0 && len(facts.InstallCommands) == 0 && len(facts.ServiceCommands) == 0 && facts.ConfigValid && facts.ConfigPrepared && facts.SambaVersion != "" && facts.ACLStatus != "unsupported"
+	facts.Ready = isFactsReady(facts)
+	return facts, nil
+}
+
+// ProbeSSH detects root/sudo privileges for the SSH client and runs Probe using elevation when available.
+func ProbeSSH(ctx context.Context, client *ssh.Client, sudoPassword string) (Facts, error) {
+	raw := NewSSHRunner(client)
+	mode := DetectPrivilege(ctx, raw, sudoPassword)
+	useSudo := mode == PrivilegeSudoNoPasswd || mode == PrivilegeSudoPassword
+	probeRunner := NewSudoSSHRunner(client, useSudo, func() string { return sudoPassword })
+	facts, err := Probe(ctx, probeRunner)
+	if err != nil {
+		return facts, err
+	}
+	ApplyPrivilegeMode(&facts, mode)
 	return facts, nil
 }
 

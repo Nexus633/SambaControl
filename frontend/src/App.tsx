@@ -13,7 +13,6 @@ import {
 import type { View } from './components/PageHeader';
 import ErrorBoundary from './components/ErrorBoundary';
 import type { ShareForm } from './components/ShareEditDialog';
-import { usePrepareServer } from './usePrepareServer';
 import { useAppPreferences } from './hooks/useAppPreferences';
 import { useAppUpdater } from './hooks/useAppUpdater';
 import { useProfileActions } from './hooks/useProfileActions';
@@ -104,23 +103,6 @@ function AppWorkspace() {
     addLog,
   });
 
-  const { preparingIDs, prepareErrorsById, prepareStepsById, runPrepare, resetPrepareState } = usePrepareServer(
-    workspace.setHostFactsById,
-    {
-      onSuccess: (profileID, facts) => {
-        notify(t('app.serverPrepared'));
-        addLog('success', 'log.serverPrepareFinished');
-        if (facts.ready) {
-          void workspace.runSharesList(profileID);
-        }
-      },
-      onError: (message) => {
-        notify(message, 'error');
-        addLog('error', 'log.serverPrepareFailed', message);
-      },
-    },
-  );
-
   const selectedConnected = Boolean(selectedProfile && connectedIDs.includes(selectedProfile.id));
   const confirmationProfile = confirmation
     ? profiles.find((profile) => profile.id === confirmation.profileID) ?? null
@@ -154,7 +136,14 @@ function AppWorkspace() {
     setConnectionError,
     notify,
     refreshProfiles,
-    clearShareData: workspace.clearShareData,
+    clearShareData: (profileID) => {
+      workspace.clearShareData(profileID);
+      if (selectedId === profileID) {
+        setShareDialog(null);
+        setShareDialogError('');
+        setView((current) => (current === 'appSettings' ? current : 'shares'));
+      }
+    },
     addLog,
   });
 
@@ -288,8 +277,8 @@ function AppWorkspace() {
               hostFacts={selectedProfile ? workspace.hostFactsById[selectedProfile.id] : undefined}
               probeError={selectedProfile ? workspace.probeErrorsById[selectedProfile.id] : undefined}
               probing={Boolean(selectedProfile && workspace.probingIDs.includes(selectedProfile.id))}
-              preparing={Boolean(selectedProfile && preparingIDs.includes(selectedProfile.id))}
-              prepareError={selectedProfile ? prepareErrorsById[selectedProfile.id] : undefined}
+              preparing={Boolean(selectedProfile && workspace.preparingIDs.includes(selectedProfile.id))}
+              prepareError={selectedProfile ? workspace.prepareErrorsById[selectedProfile.id] : undefined}
               shares={selectedProfile ? workspace.sharesById[selectedProfile.id] ?? [] : []}
               sharesLoading={Boolean(selectedProfile && workspace.shareLoadingIDs.includes(selectedProfile.id))}
               sharesError={selectedProfile ? workspace.shareErrorsById[selectedProfile.id] : undefined}
@@ -306,12 +295,9 @@ function AppWorkspace() {
                   setConfirmation({ kind: 'disconnect', profileID: selectedProfile.id });
                 }
               }}
-              onRefreshProbe={() => selectedProfile && void workspace.runHostProbe(selectedProfile.id)}
-              onOpenOnboarding={() => {
-                if (!selectedProfile) return;
-                resetPrepareState(selectedProfile.id);
-                workspace.setOnboardingProfileID(selectedProfile.id);
-              }}
+              onRefreshProbe={() => selectedProfile && void workspace.refreshHostProbe(selectedProfile.id)}
+              onRequestSudo={() => selectedProfile && workspace.openSudoPrompt(selectedProfile)}
+              onOpenOnboarding={() => selectedProfile && workspace.openOnboarding(selectedProfile.id)}
               onRefreshShares={() => selectedProfile && void workspace.runSharesList(selectedProfile.id)}
               onCreateShare={() => {
                 setShareDialogError('');
@@ -360,12 +346,13 @@ function AppWorkspace() {
         onConfirmAction={() => void confirmAction()}
         passphrasePrompt={workspace.passphrasePrompt}
         hostKeyPrompt={workspace.hostKeyPrompt}
+        sudoPrompt={workspace.sudoPrompt}
         onboardingProfile={onboardingProfile}
         onboardingFacts={onboardingProfile ? workspace.hostFactsById[onboardingProfile.id] : undefined}
-        onboardingSteps={onboardingProfile ? prepareStepsById[onboardingProfile.id] : undefined}
-        onboardingPreparing={Boolean(onboardingProfile && preparingIDs.includes(onboardingProfile.id))}
-        onboardingError={onboardingProfile ? prepareErrorsById[onboardingProfile.id] : undefined}
-        onRunOnboarding={() => onboardingProfile && void runPrepare(onboardingProfile.id)}
+        onboardingSteps={onboardingProfile ? workspace.prepareStepsById[onboardingProfile.id] : undefined}
+        onboardingPreparing={Boolean(onboardingProfile && workspace.preparingIDs.includes(onboardingProfile.id))}
+        onboardingError={onboardingProfile ? workspace.prepareErrorsById[onboardingProfile.id] : undefined}
+        onRunOnboarding={() => onboardingProfile && void workspace.runPrepare(onboardingProfile.id)}
         onCloseOnboarding={() => workspace.setOnboardingProfileID(null)}
       />
     </div>

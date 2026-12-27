@@ -122,6 +122,7 @@ export namespace hostprobe {
 	    serviceCommands: string[];
 	    services: ServiceStatus[];
 	    aclStatus: string;
+	    privilegeMode?: string;
 	    issues: string[];
 	    warnings: string[];
 	
@@ -152,6 +153,7 @@ export namespace hostprobe {
 	        this.serviceCommands = source["serviceCommands"];
 	        this.services = this.convertValues(source["services"], ServiceStatus);
 	        this.aclStatus = source["aclStatus"];
+	        this.privilegeMode = source["privilegeMode"];
 	        this.issues = source["issues"];
 	        this.warnings = source["warnings"];
 	    }
@@ -227,6 +229,7 @@ export namespace sambagroups {
 	    name: string;
 	    gid: string;
 	    members: string[];
+	    description?: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new Group(source);
@@ -237,6 +240,7 @@ export namespace sambagroups {
 	        this.name = source["name"];
 	        this.gid = source["gid"];
 	        this.members = source["members"];
+	        this.description = source["description"];
 	    }
 	}
 
@@ -327,6 +331,7 @@ export namespace sambausers {
 	export class User {
 	    name: string;
 	    uid: string;
+	    description?: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new User(source);
@@ -336,6 +341,7 @@ export namespace sambausers {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.name = source["name"];
 	        this.uid = source["uid"];
+	        this.description = source["description"];
 	    }
 	}
 
@@ -374,6 +380,7 @@ export namespace serversettings {
 	    profileId: string;
 	    logLines: number;
 	    backupRetentionDays: number;
+	    groupDescriptions?: Record<string, string>;
 	    // Go type: time
 	    updatedAt: any;
 	
@@ -386,6 +393,7 @@ export namespace serversettings {
 	        this.profileId = source["profileId"];
 	        this.logLines = source["logLines"];
 	        this.backupRetentionDays = source["backupRetentionDays"];
+	        this.groupDescriptions = source["groupDescriptions"];
 	        this.updatedAt = this.convertValues(source["updatedAt"], null);
 	    }
 	

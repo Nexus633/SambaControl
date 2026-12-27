@@ -52,6 +52,7 @@ export type HostFacts = {
   serviceCommands: string[];
   services: { name: string; active: boolean }[];
   aclStatus: string;
+  privilegeMode?: string;
   issues: string[];
   warnings: string[];
 };
@@ -69,12 +70,14 @@ export type Share = {
 export type SambaUser = {
   name: string;
   uid: string;
+  description?: string;
 };
 
 export type Group = {
   name: string;
   gid: string;
   members: string[];
+  description?: string;
 };
 
 export type DirectoryEntry = {
@@ -185,6 +188,7 @@ export type WailsApp = {
   TrustServerHostKey(profile: SSHProfile, publicKey: string): Promise<void>;
   ReplaceServerHostKey(profile: SSHProfile, publicKey: string): Promise<void>;
   DisconnectServer(profileID: string): Promise<void>;
+  SetServerSudoPassword(profileID: string, password: string): Promise<void>;
   ProbeServer(profileID: string): Promise<HostFacts>;
   PrepareServer(profileID: string): Promise<HostFacts>;
   ListShares(profileID: string): Promise<Share[]>;
@@ -193,15 +197,30 @@ export type WailsApp = {
     profileID: string,
     username: string,
     password: string,
+    description: string,
   ): Promise<void>;
   ChangeSambaUserPassword(
     profileID: string,
     username: string,
     newPassword: string,
   ): Promise<void>;
+  UpdateSambaUserDescription(
+    profileID: string,
+    username: string,
+    description: string,
+  ): Promise<void>;
   DeleteSambaUser(profileID: string, username: string): Promise<void>;
   ListSambaGroups(profileID: string): Promise<Group[]>;
-  CreateSambaGroup(profileID: string, name: string): Promise<void>;
+  CreateSambaGroup(
+    profileID: string,
+    name: string,
+    description: string,
+  ): Promise<void>;
+  UpdateSambaGroupDescription(
+    profileID: string,
+    group: string,
+    description: string,
+  ): Promise<void>;
   AddSambaGroupMember(
     profileID: string,
     group: string,

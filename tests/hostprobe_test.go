@@ -137,6 +137,7 @@ ID_LIKE=debian`,
 		"systemctl is-active --quiet nmbd.service":                                                                        true,
 		"tmpdir=$(mktemp -d) && setfacl -m u:nobody:rwx \"$tmpdir\" >/dev/null 2>&1; rc=$?; rm -rf \"$tmpdir\"; exit $rc": true,
 		"testparm -s --parameter-name='config file'":                                                                      true, "testparm -s >/dev/null 2>&1": true,
+		"command -v getenforce >/dev/null 2>&1 && getenforce":                                                               true,
 		"test -d /etc/samba/smb.d && test -d /etc/samba/backups && test -f /etc/samba/smb.d/00-global.conf && test -f /etc/samba/smb.d/managed-includes.conf": true,
 	}
 	for _, command := range runner.commands {
@@ -292,6 +293,22 @@ func TestProbeReportsMissingManagedConfigLayout(t *testing.T) {
 	}
 	if !containsString(facts.Issues, "Samba-Konfigurationsstruktur (/etc/samba/smb.d, /etc/samba/backups) ist noch nicht eingerichtet.") {
 		t.Fatalf("Issues = %v, want missing config layout issue", facts.Issues)
+	}
+}
+
+func TestProbeIgnoresMultilineTestparmBannerInConfigPath(t *testing.T) {
+	runner := &fakeHostRunner{outputs: map[string]string{
+		"cat /etc/os-release": "NAME=\"Debian GNU/Linux\"\nID=debian\nVERSION_ID=\"13\"\nID_LIKE=debian",
+		"cat /proc/1/comm":    "systemd\n",
+		"command -v testparm": "/usr/bin/testparm\n",
+		"testparm -s --parameter-name='config file'": "Load smb config files from /etc/samba/smb.conf\nLoaded services file OK.\nWeak crypto is allowed by GnuTLS (e.g. NTLM as a compatibility fallback)\n/etc/samba/smb.conf",
+	}}
+	facts, err := hostprobe.Probe(context.Background(), runner)
+	if err != nil {
+		t.Fatalf("Probe() error = %v", err)
+	}
+	if facts.ConfigPath != "/etc/samba/smb.conf" {
+		t.Fatalf("ConfigPath = %q, want /etc/samba/smb.conf fallback", facts.ConfigPath)
 	}
 }
 

@@ -60,11 +60,12 @@ describe('Samba users, groups, and shares', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Benutzer anlegen' }));
     const dialog = screen.getByRole('dialog', { name: 'Samba-Benutzer anlegen' });
     fireEvent.change(within(dialog).getByLabelText('Benutzername'), { target: { value: 'alice' } });
+    fireEvent.change(within(dialog).getByLabelText('Beschreibung / Notiz (optional)'), { target: { value: 'Backup Konto' } });
     fireEvent.change(within(dialog).getByLabelText('Passwort'), { target: { value: 'samba-secret' } });
     fireEvent.change(within(dialog).getByLabelText('Passwort bestätigen'), { target: { value: 'samba-secret' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Benutzer anlegen' }));
 
-    await waitFor(() => expect(backend.CreateSambaUser).toHaveBeenCalledWith('srv-1', 'alice', 'samba-secret'));
+    await waitFor(() => expect(backend.CreateSambaUser).toHaveBeenCalledWith('srv-1', 'alice', 'samba-secret', 'Backup Konto'));
     expect(await screen.findByText('alice')).toBeTruthy();
     expect(await screen.findByText('Benutzer alice angelegt.')).toBeTruthy();
     expect(screen.queryByRole('dialog', { name: 'Samba-Benutzer anlegen' })).toBeNull();
@@ -88,11 +89,37 @@ describe('Samba users, groups, and shares', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Passwort' }));
     const dialog = screen.getByRole('dialog', { name: 'Passwort ändern: samba-test' });
     fireEvent.change(within(dialog).getByLabelText('Neues Passwort'), { target: { value: 'new-secret' } });
+    fireEvent.change(within(dialog).getByLabelText('Passwort bestätigen'), { target: { value: 'other-secret' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Passwort ändern' }));
+    expect(within(dialog).getByText('Passwörter stimmen nicht überein.')).toBeTruthy();
+    expect(backend.ChangeSambaUserPassword).not.toHaveBeenCalled();
+
+    fireEvent.change(within(dialog).getByLabelText('Passwort bestätigen'), { target: { value: 'new-secret' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Passwort ändern' }));
 
     await waitFor(() => expect(backend.ChangeSambaUserPassword).toHaveBeenCalledWith('srv-1', 'samba-test', 'new-secret'));
     expect(screen.queryByRole('dialog', { name: 'Passwort ändern: samba-test' })).toBeNull();
     expect(await screen.findByText('Passwort geändert und offene SMB-Sitzungen geschlossen.')).toBeTruthy();
+  });
+
+  it('updates only the user description without changing the password', async () => {
+    const backend = installBackend();
+    backend.ConnectServer.mockResolvedValue({ connected: true, requiresTrust: false });
+    backend.ListSambaUsers
+      .mockResolvedValueOnce([{ name: 'samba-test', uid: '1000', description: 'Alt' }])
+      .mockResolvedValue([{ name: 'samba-test', uid: '1000', description: 'Neu' }]);
+    await connectWithPassword();
+    selectView('Samba-Benutzer');
+    await screen.findByText('Alt');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Passwort' }));
+    const dialog = screen.getByRole('dialog', { name: 'Passwort ändern: samba-test' });
+    fireEvent.change(within(dialog).getByLabelText('Beschreibung / Notiz (optional)'), { target: { value: 'Neu' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Passwort ändern' }));
+
+    await waitFor(() => expect(backend.UpdateSambaUserDescription).toHaveBeenCalledWith('srv-1', 'samba-test', 'Neu'));
+    expect(backend.ChangeSambaUserPassword).not.toHaveBeenCalled();
+    expect(await screen.findByText('Neu')).toBeTruthy();
   });
 
   it('creates a share through the dialog and refreshes the list', async () => {
@@ -250,9 +277,10 @@ describe('Samba users, groups, and shares', () => {
     fireEvent.click(screen.getByRole('button', { name: '+ Gruppe anlegen' }));
     const createDialog = screen.getByRole('dialog', { name: /Gruppe anlegen/ });
     fireEvent.change(within(createDialog).getByLabelText('Gruppenname'), { target: { value: 'team' } });
+    fireEvent.change(within(createDialog).getByLabelText('Beschreibung / Notiz (optional)'), { target: { value: 'Medien Zugriff' } });
     fireEvent.click(within(createDialog).getByRole('button', { name: 'Gruppe anlegen' }));
 
-    await waitFor(() => expect(backend.CreateSambaGroup).toHaveBeenCalledWith('srv-1', 'team'));
+    await waitFor(() => expect(backend.CreateSambaGroup).toHaveBeenCalledWith('srv-1', 'team', 'Medien Zugriff'));
     expect(await screen.findByText('team')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Mitglieder' }));
@@ -262,6 +290,10 @@ describe('Samba users, groups, and shares', () => {
 
     await waitFor(() => expect(backend.AddSambaGroupMember).toHaveBeenCalledWith('srv-1', 'team', 'alice'));
     expect(within(memberDialog).getByText('alice')).toBeTruthy();
+
+    fireEvent.change(within(memberDialog).getByLabelText('Beschreibung / Notiz (optional)'), { target: { value: 'Neue Team-Notiz' } });
+    fireEvent.click(within(memberDialog).getByRole('button', { name: 'Speichern' }));
+    await waitFor(() => expect(backend.UpdateSambaGroupDescription).toHaveBeenCalledWith('srv-1', 'team', 'Neue Team-Notiz'));
   });
 
   it('renders a group whose members arrive as null', async () => {

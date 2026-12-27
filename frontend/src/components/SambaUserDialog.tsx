@@ -4,19 +4,29 @@ import { useLanguage } from '../i18n';
 type Props = {
   mode: 'create' | 'password';
   username: string;
+  initialDescription?: string;
   busy: boolean;
   error?: string;
   onCancel: () => void;
-  onSubmit: (username: string, password: string) => void;
+  onSubmit: (username: string, password: string, description: string) => void;
 };
 
 const usernamePattern = /^[A-Za-z0-9._-]{1,32}$/;
 
-export default function SambaUserDialog({ mode, username, busy, error, onCancel, onSubmit }: Props) {
+export default function SambaUserDialog({
+  mode,
+  username,
+  initialDescription = '',
+  busy,
+  error,
+  onCancel,
+  onSubmit,
+}: Props) {
   const { t } = useLanguage();
   const isCreate = mode === 'create';
   const titleId = useId();
   const [value, setValue] = useState(username);
+  const [description, setDescription] = useState(initialDescription);
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [localError, setLocalError] = useState('');
@@ -24,8 +34,19 @@ export default function SambaUserDialog({ mode, username, busy, error, onCancel,
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const trimmed = value.trim();
+    const trimmedDescription = description.trim();
     if (isCreate && !usernamePattern.test(trimmed)) {
       setLocalError(t('app.userInvalid'));
+      return;
+    }
+    if (trimmedDescription.includes(':')) {
+      setLocalError(t('app.descriptionNoColon'));
+      return;
+    }
+    const descriptionChanged = !isCreate && trimmedDescription !== initialDescription.trim();
+    if (!isCreate && !password && !confirm && descriptionChanged) {
+      setLocalError('');
+      onSubmit(username, '', trimmedDescription);
       return;
     }
     if (!password) {
@@ -36,12 +57,12 @@ export default function SambaUserDialog({ mode, username, busy, error, onCancel,
       setLocalError(t('app.passwordTooLong'));
       return;
     }
-    if (isCreate && password !== confirm) {
+    if (password !== confirm) {
       setLocalError(t('app.passwordMismatch'));
       return;
     }
     setLocalError('');
-    onSubmit(isCreate ? trimmed : username, password);
+    onSubmit(isCreate ? trimmed : username, password, trimmedDescription);
   }
 
   return (
@@ -77,6 +98,17 @@ export default function SambaUserDialog({ mode, username, busy, error, onCancel,
             />
           </label>
           <label className="form-field">
+            <span>{t('app.userDescriptionLabel')}</span>
+            <input
+              value={description}
+              disabled={busy}
+              maxLength={120}
+              autoComplete="off"
+              placeholder={t('app.userDescriptionPlaceholder')}
+              onChange={(event) => setDescription(event.target.value)}
+            />
+          </label>
+          <label className="form-field">
             <span>{isCreate ? t('app.password') : t('app.newPassword')}</span>
             <input
               type="password"
@@ -86,18 +118,16 @@ export default function SambaUserDialog({ mode, username, busy, error, onCancel,
               onChange={(event) => setPassword(event.target.value)}
             />
           </label>
-          {isCreate && (
-            <label className="form-field">
-              <span>{t('app.confirmPassword')}</span>
-              <input
-                type="password"
-                value={confirm}
-                autoComplete="new-password"
-                disabled={busy}
-                onChange={(event) => setConfirm(event.target.value)}
-              />
-            </label>
-          )}
+          <label className="form-field">
+            <span>{t('app.confirmPassword')}</span>
+            <input
+              type="password"
+              value={confirm}
+              autoComplete="new-password"
+              disabled={busy}
+              onChange={(event) => setConfirm(event.target.value)}
+            />
+          </label>
           {(localError || error) && <p className="form-error" role="alert">{localError || error}</p>}
           <div className="dialog-actions">
             <button className="secondary-button" type="button" onClick={onCancel} disabled={busy}>

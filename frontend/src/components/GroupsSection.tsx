@@ -7,6 +7,7 @@ import {
   listSambaGroups,
   listSambaUsers,
   removeSambaGroupMember,
+  updateSambaGroupDescription,
   type Group,
   type SambaUser,
 } from '../sshApi';
@@ -35,8 +36,10 @@ export default function GroupsSection({ profileID, active }: Props) {
   const [busy, setBusy] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [createName, setCreateName] = useState('');
+  const [createDescription, setCreateDescription] = useState('');
   const [createError, setCreateError] = useState('');
   const [managingName, setManagingName] = useState<string | null>(null);
+  const [editDescription, setEditDescription] = useState('');
   const [newMember, setNewMember] = useState('');
   const [deleteName, setDeleteName] = useState<string | null>(null);
   const createTitleId = useId();
@@ -90,9 +93,10 @@ export default function GroupsSection({ profileID, active }: Props) {
     setCreateError('');
     setError('');
     try {
-      await createSambaGroup(profileID, name);
+      await createSambaGroup(profileID, name, createDescription.trim());
       setCreateOpen(false);
       setCreateName('');
+      setCreateDescription('');
       await load();
     } catch (err) {
       setCreateError(errorMessage(err, t, t('app.groupCreateError')));
@@ -150,6 +154,7 @@ export default function GroupsSection({ profileID, active }: Props) {
             onClick={() => {
               setCreateError('');
               setCreateName('');
+              setCreateDescription('');
               setCreateOpen(true);
             }}
             disabled={busy}
@@ -172,7 +177,7 @@ export default function GroupsSection({ profileID, active }: Props) {
       ) : (
         <>
           <div className="table-header groups" role="row">
-            <span>{t('app.groups')}</span><span>{t('app.gid')}</span><span>{t('app.peerUsers')}</span><span>{t('app.groupMemberCount')}</span><span>{t('app.actions')}</span>
+            <span>{t('app.groups')}</span><span>{t('app.gid')}</span><span>{t('app.description')}</span><span>{t('app.peerUsers')}</span><span>{t('app.groupMemberCount')}</span><span>{t('app.actions')}</span>
           </div>
           <div className="table-body" role="rowgroup">
             {groups.map((group) => {
@@ -181,6 +186,7 @@ export default function GroupsSection({ profileID, active }: Props) {
                 <div className="table-row groups" role="row" key={group.name}>
                   <span role="cell"><strong>{group.name}</strong></span>
                   <span role="cell" className="monospace">{group.gid}</span>
+                  <span role="cell">{group.description || '—'}</span>
                   <span role="cell">{members.length ? members.join(', ') : '—'}</span>
                   <span role="cell">{members.length}</span>
                   <span role="cell" className="row-actions">
@@ -189,6 +195,7 @@ export default function GroupsSection({ profileID, active }: Props) {
                       type="button"
                       onClick={() => {
                         setManagingName(group.name);
+                        setEditDescription(group.description ?? '');
                         setNewMember('');
                       }}
                     >
@@ -236,6 +243,17 @@ export default function GroupsSection({ profileID, active }: Props) {
                   onChange={(event) => setCreateName(event.target.value)}
                 />
               </label>
+              <label className="form-field">
+                <span>{t('app.groupDescriptionLabel')}</span>
+                <input
+                  value={createDescription}
+                  disabled={busy}
+                  maxLength={120}
+                  autoComplete="off"
+                  placeholder={t('app.groupDescriptionPlaceholder')}
+                  onChange={(event) => setCreateDescription(event.target.value)}
+                />
+              </label>
               {(createError || error) && <p className="form-error" role="alert">{createError || error}</p>}
               <div className="dialog-actions">
                 <button className="secondary-button" type="button" onClick={() => setCreateOpen(false)} disabled={busy}>
@@ -270,6 +288,34 @@ export default function GroupsSection({ profileID, active }: Props) {
             <p className="dialog-description">
               {t('app.groupMembersDescription')}
             </p>
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                void run(() => updateSambaGroupDescription(profileID, managingGroup.name, editDescription.trim()));
+              }}
+              noValidate
+            >
+              <label className="form-field">
+                <span>{t('app.groupDescriptionLabel')}</span>
+                <div className="path-input-row">
+                  <input
+                    value={editDescription}
+                    disabled={busy}
+                    maxLength={120}
+                    autoComplete="off"
+                    placeholder={t('app.groupDescriptionPlaceholder')}
+                    onChange={(event) => setEditDescription(event.target.value)}
+                  />
+                  <button
+                    className="secondary-button"
+                    type="submit"
+                    disabled={busy || editDescription.trim() === (managingGroup.description ?? '').trim()}
+                  >
+                    {t('app.save')}
+                  </button>
+                </div>
+              </label>
+            </form>
             {managingMembers.length === 0 ? (
               <p className="table-empty">{t('app.groupMembersEmpty')}</p>
             ) : (
