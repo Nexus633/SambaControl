@@ -40,7 +40,8 @@
 | :--- | :--- | :--- |
 | **Windows x64** (10 ab 1809 / 11) | [Aktueller Windows-Installer](https://github.com/Nexus633/SambaControl/releases/latest) | Regulärer Installer (keine lokalen Admin-Rechte erforderlich). SHA-256-Prüfsummen (`checksums.txt`) liegen jedem Release bei. |
 
-> **Hinweis:** Aktuell wird ausschließlich der Windows-Installer veröffentlicht (kein portables Build).
+> **Hinweis:** Aktuell wird ausschließlich der Windows-Installer veröffentlicht (kein portables Build).  
+> **Windows SmartScreen:** Da der Installer noch nicht mit einem kostenpflichtigen Code-Signing-Zertifikat signiert ist, zeigt Windows Defender SmartScreen beim ersten Start ggf. eine Warnung an (*Weitere Informationen → Trotzdem ausführen*). Die Datei-Integrität lässt sich über die `checksums.txt` (SHA-256) im jeweiligen Release prüfen.
 
 ## Funktionsumfang
 

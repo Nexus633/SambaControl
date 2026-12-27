@@ -40,7 +40,8 @@
 | :--- | :--- | :--- |
 | **Windows x64** (10 1809+ / 11) | [Latest Windows Installer](https://github.com/Nexus633/SambaControl/releases/latest) | Standard installer (no local admin rights required). SHA-256 checksums (`checksums.txt`) are attached to every release. |
 
-> **Note:** Currently, only the standard Windows installer is provided (no portable build yet).
+> **Note:** Currently, only the standard Windows installer is provided (no portable build yet).  
+> **Windows SmartScreen:** Because the installer is not signed with a commercial code-signing certificate yet, Windows Defender SmartScreen may show a warning on first launch (*More info → Run anyway*). You can verify the file integrity using the `checksums.txt` SHA-256 hash attached to each release.
 
 ## Features
 

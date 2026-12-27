@@ -17,7 +17,11 @@ AppVerName={#AppName} {#AppVersion}
 AppPublisher={#AppPublisher}
 AppPublisherURL={#AppURL}
 AppSupportURL={#AppURL}
+AppUpdatesURL={#AppURL}/releases
 VersionInfoVersion={#AppVersion}.0
+VersionInfoCopyright=Copyright (c) 2026 {#AppPublisher}
+VersionInfoDescription={#AppName} Setup
+UninstallDisplayName={#AppName}
 DefaultDirName={localappdata}\Programs\Samba Control
 DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes
@@ -30,13 +34,16 @@ Compression=lzma2/ultra64
 SolidCompression=yes
 WizardStyle=modern
 LicenseFile=..\LICENSE
+ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
+ShowLanguageDialog=no
 CloseApplications=yes
 RestartApplications=no
 UsedUserAreasWarning=no
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
+Name: "german"; MessagesFile: "compiler:Languages\German.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
