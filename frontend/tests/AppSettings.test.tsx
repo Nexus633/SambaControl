@@ -68,31 +68,40 @@ describe('app and server settings', () => {
     expect(backend.ListServerProfiles).toHaveBeenCalled();
   });
 
-  it('checks GitHub updates for the built-in repository without an input field', async () => {
+  it('checks GitHub updates via backend, shows non-empty changelog, and renders GitHub Sponsors link', async () => {
     const backend = installBackend();
+    backend.CheckForUpdates.mockResolvedValue({
+      currentVersion: '1.0.0',
+      latestVersion: '1.1.0',
+      updateAvailable: true,
+      downloaded: false,
+      releaseNotes: '- Fix layout\n- Add changelog preview',
+    });
     await renderWithProfile();
     fireEvent.click(screen.getByRole('button', { name: /App-Einstellungen/ }));
 
     expect(screen.queryByRole('textbox', { name: 'GitHub-Seite' })).toBeNull();
     expect(screen.getByRole('link', { name: 'https://github.com/Nexus633/SambaControl' })).toBeTruthy();
+    const sponsorsLink = screen.getByRole('link', { name: 'GitHub Sponsors' }) as HTMLAnchorElement;
+    expect(sponsorsLink.href).toBe('https://github.com/sponsors/Nexus633');
 
-    const originalFetch = global.fetch;
-    global.fetch = vi.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({ tag_name: 'v0.2.0' }),
-    }) as unknown as typeof fetch;
+    fireEvent.click(screen.getByRole('button', { name: 'Update prüfen' }));
+    expect(await screen.findByText('Neue Version verfügbar: v1.1.0')).toBeTruthy();
+    expect(screen.queryByText(/Add changelog preview/)).toBeNull();
 
-    try {
-      fireEvent.click(screen.getByRole('button', { name: 'Update prüfen' }));
-      expect(await screen.findByText(/Neue Version verfügbar: v0.2.0/)).toBeTruthy();
-      expect(global.fetch).toHaveBeenCalledWith(
-        'https://api.github.com/repos/Nexus633/SambaControl/releases/latest',
-        expect.objectContaining({ headers: expect.objectContaining({ Accept: 'application/vnd.github+json' }) }),
-      );
-    } finally {
-      global.fetch = originalFetch;
-    }
-    expect(backend.GetAppLogs).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Changelog anzeigen' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText(/Add changelog preview/)).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Schließen' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(backend.CheckForUpdates).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Automatisch nach Updates suchen und herunterladen' }));
+    await waitFor(() =>
+      expect(backend.SaveAppSettings).toHaveBeenCalledWith(
+        expect.objectContaining({ autoCheckUpdates: true }),
+      ),
+    );
   });
 
   it('switches the interface language from the language selector', async () => {
@@ -127,64 +136,39 @@ describe('app and server settings', () => {
     expect(await screen.findByText('SSH connection to 192.168.1.20 established.')).toBeTruthy();
   });
 
-  it('imports a JSON backup with server profiles', async () => {
+  it('imports a backup via native file dialog and ignores cancellation cleanly', async () => {
     const backend = installBackend();
     await renderWithProfile();
     fireEvent.click(screen.getByRole('button', { name: /App-Einstellungen/ }));
 
-    const file = new File(
-      [JSON.stringify({
-        profiles: [{ id: 'srv-2', name: 'Backup-Server', host: '10.0.0.5', port: 2222, username: 'admin' }],
-        serverSettings: [{ profileId: 'srv-2', logLines: 500, backupRetentionDays: 30, updatedAt: '2026-12-25T00:00:00Z' }],
-      })],
-      'backup.json',
-      { type: 'application/json' },
-    );
-    const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement;
-    fireEvent.change(fileInput, { target: { files: [file] } });
+    expect(document.querySelector('input[type="file"]')).toBeNull();
 
-    await waitFor(() => expect(backend.CreateServerProfile).toHaveBeenCalledWith(expect.objectContaining({ name: 'Backup-Server' })));
-    await waitFor(() => expect(backend.SaveServerSettings).toHaveBeenCalledWith('srv-2', expect.objectContaining({ logLines: 500 })));
+    const listCallsBefore = backend.ListServerProfiles.mock.calls.length;
+    backend.ImportBackup.mockResolvedValueOnce('');
+    fireEvent.click(screen.getByRole('button', { name: 'Backup importieren' }));
+    await waitFor(() => expect(backend.ImportBackup).toHaveBeenCalledWith('Backup importieren', 'JSON-Backup (*.json)'));
+    expect(backend.ListServerProfiles.mock.calls.length).toBe(listCallsBefore);
+    expect(screen.queryByRole('status')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Backup importieren' }));
+    await waitFor(() => expect(backend.ListServerProfiles.mock.calls.length).toBeGreaterThan(listCallsBefore));
     expect(await screen.findByText('Backup importiert.')).toBeTruthy();
   });
 
-  it('exports profiles, server settings and app logs as JSON', async () => {
+  it('exports a backup via native save dialog and ignores cancellation cleanly', async () => {
     const backend = installBackend();
-    backend.GetAppLogs.mockResolvedValue([
-      { timestamp: new Date().toISOString(), level: 'info', message: 'Samba-Benutzer "alice" angelegt.' },
-    ]);
     await renderWithProfile();
     fireEvent.click(screen.getByRole('button', { name: /App-Einstellungen/ }));
 
-    let exportedBlob: Blob | null = null;
-    const originalCreate = URL.createObjectURL;
-    const originalRevoke = URL.revokeObjectURL;
-    const originalClick = HTMLAnchorElement.prototype.click;
-    URL.createObjectURL = vi.fn((blob: Blob) => {
-      exportedBlob = blob;
-      return 'blob:test';
-    }) as unknown as typeof URL.createObjectURL;
-    URL.revokeObjectURL = vi.fn();
-    HTMLAnchorElement.prototype.click = vi.fn();
+    backend.ExportBackup.mockResolvedValueOnce('');
+    fireEvent.click(screen.getByRole('button', { name: 'Backup exportieren' }));
+    await waitFor(() =>
+      expect(backend.ExportBackup).toHaveBeenCalledWith('1.0.0', 'Backup exportieren', 'JSON-Backup (*.json)'),
+    );
+    expect(screen.queryByRole('status')).toBeNull();
 
-    try {
-      fireEvent.click(screen.getByRole('button', { name: 'Backup exportieren' }));
-      await waitFor(() => expect(exportedBlob).not.toBeNull());
-      const payload = JSON.parse(await exportedBlob!.text()) as {
-        profiles: unknown[];
-        serverSettings: unknown[];
-        appLogs: unknown[];
-      };
-      expect(payload.profiles).toEqual(expect.any(Array));
-      expect(payload.serverSettings).toEqual(expect.any(Array));
-      expect(payload.appLogs).toEqual([
-        expect.objectContaining({ message: 'Samba-Benutzer "alice" angelegt.' }),
-      ]);
-    } finally {
-      URL.createObjectURL = originalCreate;
-      URL.revokeObjectURL = originalRevoke;
-      HTMLAnchorElement.prototype.click = originalClick;
-    }
+    fireEvent.click(screen.getByRole('button', { name: 'Backup exportieren' }));
+    expect(await screen.findByText('Backup exportiert.')).toBeTruthy();
   });
 
   it('loads and saves server settings and Samba logs', async () => {

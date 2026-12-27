@@ -152,3 +152,42 @@ func TestCredentialStoreValidationAndEdgeCases(t *testing.T) {
 		t.Fatalf("inMem.Delete() error = %v", err)
 	}
 }
+
+func TestCredentialStorePruneRemovesOnlyOrphans(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "credentials.bin")
+	store, err := credential.New(path)
+	if err != nil {
+		t.Fatalf("New() error = %v", err)
+	}
+	if err := store.Set("keep-1", "pw-keep"); err != nil {
+		t.Fatalf("Set(keep-1) error = %v", err)
+	}
+	if err := store.Set("orphan-1", "pw-orphan"); err != nil {
+		t.Fatalf("Set(orphan-1) error = %v", err)
+	}
+
+	if err := store.Prune(map[string]struct{}{"keep-1": {}}); err != nil {
+		t.Fatalf("Prune() error = %v", err)
+	}
+	reloaded, err := credential.New(path)
+	if err != nil {
+		t.Fatalf("reload New() error = %v", err)
+	}
+	if got, err := reloaded.Get("keep-1"); err != nil || got != "pw-keep" {
+		t.Fatalf("Get(keep-1) = (%q, %v), want %q", got, err, "pw-keep")
+	}
+	if got, err := reloaded.Get("orphan-1"); err != nil || got != "" {
+		t.Fatalf("Get(orphan-1) = (%q, %v), want empty", got, err)
+	}
+
+	if err := reloaded.Prune(map[string]struct{}{}); err != nil {
+		t.Fatalf("Prune(empty) error = %v", err)
+	}
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("ReadFile() error = %v", err)
+	}
+	if strings.TrimSpace(string(raw)) != "{}" {
+		t.Fatalf("credentials.bin after pruning all = %q, want \"{}\"", string(raw))
+	}
+}

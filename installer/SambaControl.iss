@@ -3,7 +3,9 @@
 ;   iscc installer\SambaControl.iss
 
 #define AppName "Samba Control"
-#define AppVersion "1.0.0"
+#ifndef AppVersion
+  #define AppVersion "1.0.0"
+#endif
 #define AppPublisher "Nexus633"
 #define AppURL "https://github.com/Nexus633/SambaControl"
 
@@ -15,7 +17,7 @@ AppVerName={#AppName} {#AppVersion}
 AppPublisher={#AppPublisher}
 AppPublisherURL={#AppURL}
 AppSupportURL={#AppURL}
-VersionInfoVersion=1.0.0.0
+VersionInfoVersion={#AppVersion}.0
 DefaultDirName={localappdata}\Programs\Samba Control
 DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes

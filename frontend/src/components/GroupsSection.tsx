@@ -11,14 +11,15 @@ import {
   type SambaUser,
 } from '../sshApi';
 import { useLanguage } from '../i18n';
+import { formatBackendError } from '../lib/backendMessages';
 
 type Props = {
   profileID: string;
   active: boolean;
 };
 
-function errorMessage(error: unknown, fallback: string) {
-  return error instanceof Error ? error.message : fallback;
+function errorMessage(error: unknown, t: (key: string, vars?: Record<string, string | number>) => string, fallback: string) {
+  return formatBackendError(error, t, fallback);
 }
 
 function membersOf(group: Group): string[] {
@@ -38,7 +39,6 @@ export default function GroupsSection({ profileID, active }: Props) {
   const [managingName, setManagingName] = useState<string | null>(null);
   const [newMember, setNewMember] = useState('');
   const [deleteName, setDeleteName] = useState<string | null>(null);
-  const titleId = useId();
   const createTitleId = useId();
   const manageTitleId = useId();
 
@@ -50,7 +50,7 @@ export default function GroupsSection({ profileID, active }: Props) {
       setGroups(nextGroups ?? []);
       setUsers(nextUsers ?? []);
     } catch (err) {
-      setError(errorMessage(err, t('app.groupsLoadError')));
+      setError(errorMessage(err, t, t('app.groupsLoadError')));
     } finally {
       setLoading(false);
     }
@@ -73,7 +73,7 @@ export default function GroupsSection({ profileID, active }: Props) {
       await action();
       await load();
     } catch (err) {
-      setError(errorMessage(err, t('app.groupActionError')));
+      setError(errorMessage(err, t, t('app.groupActionError')));
     } finally {
       setBusy(false);
     }
@@ -95,7 +95,7 @@ export default function GroupsSection({ profileID, active }: Props) {
       setCreateName('');
       await load();
     } catch (err) {
-      setCreateError(errorMessage(err, t('app.groupCreateError')));
+      setCreateError(errorMessage(err, t, t('app.groupCreateError')));
     } finally {
       setBusy(false);
     }
@@ -232,7 +232,7 @@ export default function GroupsSection({ profileID, active }: Props) {
                   value={createName}
                   disabled={busy}
                   autoComplete="off"
-                  placeholder="z. B. buchhaltung"
+                  placeholder={t('app.exampleGroup')}
                   onChange={(event) => setCreateName(event.target.value)}
                 />
               </label>

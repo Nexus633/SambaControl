@@ -1,5 +1,6 @@
 import type { HostFacts } from '../sshApi';
 import { useLanguage } from '../i18n';
+import { translateBackendText } from '../lib/backendMessages';
 
 type Props = {
   facts?: HostFacts;
@@ -83,7 +84,7 @@ export default function HostPreflightPanel({
           )}
           {warnings.length > 0 && (
             <ul className="host-probe-warnings">
-              {warnings.map((warning) => <li key={warning}>{warning}</li>)}
+              {warnings.map((warning) => <li key={warning}>{translateBackendText(warning, t)}</li>)}
             </ul>
           )}
         </>

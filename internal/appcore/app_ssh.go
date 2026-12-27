@@ -38,6 +38,12 @@ func (a *App) ConnectServer(profileID string, profile serverprofile.Profile, aut
 			}
 			return sshclient.ConnectResult{RequiresPassphrase: true}, nil
 		}
+		if errors.Is(err, sshclient.ErrHostKeyChanged) {
+			if a.logs != nil {
+				a.logs.Error("log.sshHostKeyChanged", profileID)
+			}
+			return result, nil
+		}
 		if a.logs != nil {
 			a.logs.Error("log.sshConnectionFailed", profileID+": "+err.Error())
 		}
@@ -76,6 +82,24 @@ func (a *App) TrustServerHostKey(profile serverprofile.Profile, publicKey string
 	return a.connector.TrustHostKey(profile, publicKey)
 }
 
+// ReplaceServerHostKey replaces an existing known_hosts entry for this host and port
+// after the user explicitly verified the changed server identity.
+func (a *App) ReplaceServerHostKey(profile serverprofile.Profile, publicKey string) error {
+	if a.connector == nil {
+		return fmt.Errorf("SSH connector is unavailable")
+	}
+	if err := a.connector.ReplaceHostKey(profile, publicKey); err != nil {
+		if a.logs != nil {
+			a.logs.Error("log.sshHostKeyReplaceFailed", profile.Host+": "+err.Error())
+		}
+		return err
+	}
+	if a.logs != nil {
+		a.logs.Info("log.sshHostKeyReplaced", profile.Host)
+	}
+	return nil
+}
+
 // ProbeServer runs read-only OS and Samba checks through an active SSH session.
 func (a *App) ProbeServer(profileID string) (hostprobe.Facts, error) {
 	profileID = strings.TrimSpace(profileID)
@@ -99,9 +123,18 @@ func (a *App) ProbeServer(profileID string) (hostprobe.Facts, error) {
 }
 
 // SelectPrivateKeyFile opens the native file picker without storing key contents.
-func (a *App) SelectPrivateKeyFile() (string, error) {
+func (a *App) SelectPrivateKeyFile(dialogTitle, keyFilterLabel, allFilesLabel string) (string, error) {
 	if a.ctx == nil {
 		return "", fmt.Errorf("desktop file picker is not ready")
+	}
+	if strings.TrimSpace(dialogTitle) == "" {
+		dialogTitle = "Select SSH private key"
+	}
+	if strings.TrimSpace(keyFilterLabel) == "" {
+		keyFilterLabel = "OpenSSH / PEM keys"
+	}
+	if strings.TrimSpace(allFilesLabel) == "" {
+		allFilesLabel = "All files"
 	}
 	defaultDirectory, err := os.UserHomeDir()
 	if err != nil {
@@ -114,11 +147,11 @@ func (a *App) SelectPrivateKeyFile() (string, error) {
 		}
 	}
 	return wailsruntime.OpenFileDialog(a.ctx, wailsruntime.OpenDialogOptions{
-		Title:            "Privaten SSH-Schlüssel auswählen",
+		Title:            dialogTitle,
 		DefaultDirectory: defaultDirectory,
 		Filters: []wailsruntime.FileFilter{
-			{DisplayName: "OpenSSH-/PEM-Schlüssel", Pattern: "id_*;*.pem;*.key"},
-			{DisplayName: "Alle Dateien", Pattern: "*"},
+			{DisplayName: keyFilterLabel, Pattern: "id_*;*.pem;*.key"},
+			{DisplayName: allFilesLabel, Pattern: "*"},
 		},
 	})
 }

@@ -23,8 +23,10 @@ export type SSHAuth = {
 export type SSHConnectResult = {
   connected: boolean;
   requiresTrust: boolean;
+  hostKeyChanged?: boolean;
   requiresPassphrase?: boolean;
   fingerprint?: string;
+  previousFingerprints?: string[];
   publicKey?: string;
 };
 
@@ -107,6 +109,20 @@ export type DirectoryAccessIssue = {
   reason: string;
 };
 
+export type UpdateStatus = {
+  currentVersion: string;
+  latestVersion?: string;
+  updateAvailable: boolean;
+  downloaded: boolean;
+  installerPath?: string;
+  releaseUrl?: string;
+  releaseNotes?: string;
+  assetName?: string;
+  assetUrl?: string;
+  expectedSha256?: string;
+  mockMode?: boolean;
+};
+
 export type WailsApp = {
   ListServerProfiles(): Promise<ServerProfile[]>;
   CreateServerProfile(profile: ServerProfile): Promise<ServerProfile>;
@@ -118,6 +134,16 @@ export type WailsApp = {
   ): Promise<ServerSettings>;
   GetAppSettings(): Promise<AppSettings>;
   SaveAppSettings(settings: AppSettings): Promise<AppSettings>;
+  ExportBackup(
+    version: string,
+    dialogTitle: string,
+    filterLabel: string,
+  ): Promise<string>;
+  ImportBackup(dialogTitle: string, filterLabel: string): Promise<string>;
+  GetAppVersion(): Promise<string>;
+  CheckForUpdates(): Promise<UpdateStatus>;
+  DownloadUpdate(): Promise<UpdateStatus>;
+  InstallUpdateAndRestart(): Promise<void>;
   GetSambaLogs(profileID: string, lines: number): Promise<SambaLogResult>;
   GetSambaConfig(profileID: string): Promise<string>;
   SaveSambaConfig(profileID: string, content: string): Promise<void>;
@@ -157,6 +183,7 @@ export type WailsApp = {
   GetServerPassword(profileID: string): Promise<string>;
   DeleteServerPassword(profileID: string): Promise<void>;
   TrustServerHostKey(profile: SSHProfile, publicKey: string): Promise<void>;
+  ReplaceServerHostKey(profile: SSHProfile, publicKey: string): Promise<void>;
   DisconnectServer(profileID: string): Promise<void>;
   ProbeServer(profileID: string): Promise<HostFacts>;
   PrepareServer(profileID: string): Promise<HostFacts>;
@@ -213,5 +240,9 @@ export type WailsApp = {
     path: string,
     validUsers: string,
   ): Promise<DirectoryAccessIssue[]>;
-  SelectPrivateKeyFile(): Promise<string>;
+  SelectPrivateKeyFile(
+    dialogTitle: string,
+    keyFilterLabel: string,
+    allFilesLabel: string,
+  ): Promise<string>;
 };

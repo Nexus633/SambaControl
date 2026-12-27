@@ -101,7 +101,12 @@ describe('SSH connection and host preflight', () => {
     fireEvent.change(screen.getByLabelText('Authentifizierung'), { target: { value: 'private-key' } });
     fireEvent.click(screen.getByRole('button', { name: 'Durchsuchen…' }));
     expect(await screen.findByDisplayValue(selectedPath)).toBeTruthy();
-    expect(backend.SelectPrivateKeyFile).toHaveBeenCalledTimes(1);
+    expect(backend.SelectPrivateKeyFile).toHaveBeenNthCalledWith(
+      1,
+      'Privaten SSH-Schlüssel auswählen',
+      'OpenSSH-/PEM-Schlüssel',
+      'Alle Dateien',
+    );
 
     fireEvent.click(screen.getByRole('button', { name: 'Durchsuchen…' }));
     expect(await screen.findByDisplayValue(selectedPath)).toBeTruthy();
@@ -110,12 +115,16 @@ describe('SSH connection and host preflight', () => {
 
   it('sends private-key authentication details only for the active connection attempt', async () => {
     const backend = installBackend();
+    backend.SelectPrivateKeyFile.mockResolvedValueOnce('C:\\Users\\Andre\\.ssh\\id_ed25519');
     backend.ConnectServer.mockResolvedValue({ connected: true, requiresTrust: false });
     await renderWithProfile();
 
     fireEvent.click(screen.getByRole('button', { name: 'SSH verbinden' }));
     fireEvent.change(screen.getByLabelText('Authentifizierung'), { target: { value: 'private-key' } });
-    fireEvent.change(screen.getByLabelText('Pfad zum privaten Schlüssel'), { target: { value: 'C:\\Users\\Andre\\.ssh\\id_ed25519' } });
+    const keyInput = screen.getByLabelText('Pfad zum privaten Schlüssel') as HTMLInputElement;
+    expect(keyInput.readOnly).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Durchsuchen…' }));
+    expect(await screen.findByDisplayValue('C:\\Users\\Andre\\.ssh\\id_ed25519')).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Schlüssel-Passphrase'), { target: { value: 'temporary-passphrase' } });
     fireEvent.click(screen.getByRole('button', { name: 'SSH-Verbindung starten' }));
 
@@ -131,6 +140,7 @@ describe('SSH connection and host preflight', () => {
 
   it('asks for a key passphrase in the manual dialog and reconnects', async () => {
     const backend = installBackend();
+    backend.SelectPrivateKeyFile.mockResolvedValueOnce('C:\\Users\\Andre\\.ssh\\id_ed25519');
     backend.ConnectServer
       .mockResolvedValueOnce({ connected: false, requiresTrust: false, requiresPassphrase: true })
       .mockResolvedValueOnce({ connected: true, requiresTrust: false });
@@ -138,7 +148,8 @@ describe('SSH connection and host preflight', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'SSH verbinden' }));
     fireEvent.change(screen.getByLabelText('Authentifizierung'), { target: { value: 'private-key' } });
-    fireEvent.change(screen.getByLabelText('Pfad zum privaten Schlüssel'), { target: { value: 'C:\\Users\\Andre\\.ssh\\id_ed25519' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Durchsuchen…' }));
+    expect(await screen.findByDisplayValue('C:\\Users\\Andre\\.ssh\\id_ed25519')).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Schlüssel-Passphrase'), { target: { value: 'key-passphrase' } });
     fireEvent.click(screen.getByRole('button', { name: 'SSH-Verbindung starten' }));
     expect(await screen.findByText('Passphrase erforderlich')).toBeTruthy();

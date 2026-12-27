@@ -8,6 +8,7 @@ import {
   type SambaUser,
 } from "../sshApi";
 import { useLanguage } from "../i18n";
+import { formatBackendError } from "../lib/backendMessages";
 import { useToast } from "./Toast";
 import { sendNativeNotification } from "../lib/notifications";
 
@@ -133,11 +134,7 @@ export default function NetworkDriveDialog({
       });
       onMapped();
     } catch (submitError) {
-      setError(
-        submitError instanceof Error
-          ? submitError.message
-          : t("app.networkDriveError"),
-      );
+      setError(formatBackendError(submitError, t, t("app.networkDriveError")));
     } finally {
       setSubmitting(false);
     }

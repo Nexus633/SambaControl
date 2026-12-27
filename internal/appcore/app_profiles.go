@@ -35,13 +35,27 @@ func (a *App) CreateServerProfile(profile serverprofile.Profile) (serverprofile.
 	return saved, nil
 }
 
-// DeleteServerProfile removes a profile from the JSON store.
+// DeleteServerProfile removes a profile from the JSON store along with its
+// per-server settings and stored credentials.
 func (a *App) DeleteServerProfile(profileID string) error {
+	if a.profiles == nil {
+		return fmt.Errorf("profile store is unavailable")
+	}
 	if err := a.profiles.Delete(profileID); err != nil {
 		if a.logs != nil {
 			a.logs.Error("log.profileDeleteFailed", profileID+": "+err.Error())
 		}
 		return err
+	}
+	if a.settings != nil {
+		if err := a.settings.Delete(profileID); err != nil && a.logs != nil {
+			a.logs.Error("log.serverSettingsDeleteFailed", profileID+": "+err.Error())
+		}
+	}
+	if a.credentials != nil {
+		if err := a.credentials.Delete(profileID); err != nil && a.logs != nil {
+			a.logs.Error("log.credentialDeleteFailed", profileID+": "+err.Error())
+		}
 	}
 	if a.logs != nil {
 		a.logs.Info("log.profileDeleted", profileID)

@@ -3,6 +3,7 @@ import {
   connectServer,
   connectServerWithSavedPassword,
   getServerPassword,
+  replaceServerHostKey,
   saveServerPassword,
   selectPrivateKeyFile,
   trustServerHostKey,
@@ -10,6 +11,8 @@ import {
 } from '../sshApi';
 import { toSSHProfile, type ServerProfile } from '../models/serverProfile';
 import { useLanguage } from '../i18n';
+import { formatBackendError } from '../lib/backendMessages';
+import HostKeyConfirmation, { type PendingHostKey } from './HostKeyConfirmation';
 
 type Props = {
   profile: ServerProfile;
@@ -17,8 +20,6 @@ type Props = {
   onConnected: (profileID: string) => void;
   onPasswordSaved?: () => void;
 };
-
-type PendingHostKey = { fingerprint: string; publicKey: string };
 
 export default function SSHConnectionDialog({ profile, onClose, onConnected, onPasswordSaved }: Props) {
   const { t } = useLanguage();
@@ -48,10 +49,14 @@ export default function SSHConnectionDialog({ profile, onClose, onConnected, onP
     setSelectingKey(true);
     setConnectionError('');
     try {
-      const path = await selectPrivateKeyFile();
+      const path = await selectPrivateKeyFile(
+        t('app.selectPrivateKeyTitle'),
+        t('app.selectPrivateKeyFilter'),
+        t('app.selectAllFilesFilter'),
+      );
       if (path) setPrivateKeyPath(path);
     } catch (error) {
-      setConnectionError(error instanceof Error ? error.message : t('app.opening'));
+      setConnectionError(formatBackendError(error, t, t('app.opening')));
     } finally {
       setSelectingKey(false);
     }
@@ -73,11 +78,17 @@ export default function SSHConnectionDialog({ profile, onClose, onConnected, onP
     const result = useSavedPassword
       ? await connectServerWithSavedPassword(profile.id, toSSHProfile(profile), auth)
       : await connectServer(profile.id, toSSHProfile(profile), auth);
-    if (result.requiresTrust) {
+    if (result.requiresTrust || result.hostKeyChanged) {
       if (!result.fingerprint || !result.publicKey) {
-        throw new Error(t('app.hostKeyUnknown'));
+        throw new Error(result.hostKeyChanged ? t('app.hostKeyChanged') : t('app.hostKeyUnknown'));
       }
-      setPendingHostKey({ fingerprint: result.fingerprint, publicKey: result.publicKey });
+      setPendingHostKey({
+        fingerprint: result.fingerprint,
+        previousFingerprints: result.previousFingerprints,
+        publicKey: result.publicKey,
+        changed: Boolean(result.hostKeyChanged),
+        useSavedPassword,
+      });
       return;
     }
     if (result.requiresPassphrase) {
@@ -109,7 +120,7 @@ export default function SSHConnectionDialog({ profile, onClose, onConnected, onP
     try {
       await connect(currentAuth(), false);
     } catch (error) {
-      setConnectionError(error instanceof Error ? error.message : t('app.connectionError'));
+      setConnectionError(formatBackendError(error, t, t('app.connectionError')));
     } finally {
       setConnecting(false);
     }
@@ -125,22 +136,28 @@ export default function SSHConnectionDialog({ profile, onClose, onConnected, onP
     try {
       await connect({ method: 'password', password: '' }, true);
     } catch (error) {
-      setConnectionError(error instanceof Error ? error.message : t('app.noStoredPassword'));
+      setConnectionError(formatBackendError(error, t, t('app.noStoredPassword')));
     } finally {
       setConnecting(false);
     }
   }
 
-  async function trustHostAndReconnect() {
+  async function confirmHostKeyAndReconnect() {
     if (!pendingHostKey) return;
     setConnecting(true);
     setConnectionError('');
     try {
-      await trustServerHostKey(toSSHProfile(profile), pendingHostKey.publicKey);
+      const sshProfile = toSSHProfile(profile);
+      if (pendingHostKey.changed) {
+        await replaceServerHostKey(sshProfile, pendingHostKey.publicKey);
+      } else {
+        await trustServerHostKey(sshProfile, pendingHostKey.publicKey);
+      }
+      const useSaved = Boolean(pendingHostKey.useSavedPassword);
       setPendingHostKey(null);
-      await connect(currentAuth(), false);
+      await connect(useSaved ? { method: 'password', password: '' } : currentAuth(), useSaved);
     } catch (error) {
-      setConnectionError(error instanceof Error ? error.message : t('app.connectionError'));
+      setConnectionError(formatBackendError(error, t, t('app.connectionError')));
     } finally {
       setConnecting(false);
     }
@@ -160,20 +177,13 @@ export default function SSHConnectionDialog({ profile, onClose, onConnected, onP
         <div className="connection-target monospace">{profile.username}@{profile.host}:{profile.port}</div>
 
         {pendingHostKey ? (
-          <div className="host-key-confirmation">
-            <div className="host-key-warning">
-              <strong>{t('app.hostKeyUnknown')}</strong>
-              <p>{t('app.hostKeyMessage')}</p>
-              <code>{pendingHostKey.fingerprint}</code>
-            </div>
-            {connectionError && <p className="form-error" role="alert">{connectionError}</p>}
-            <div className="dialog-actions">
-              <button className="secondary-button" type="button" onClick={onClose}>{t('app.cancel')}</button>
-              <button className="primary-button" type="button" disabled={connecting} onClick={trustHostAndReconnect}>
-                {connecting ? t('app.connecting') : t('app.hostKeyTrust')}
-              </button>
-            </div>
-          </div>
+          <HostKeyConfirmation
+            pending={pendingHostKey}
+            busy={connecting}
+            error={connectionError}
+            onCancel={onClose}
+            onConfirm={() => void confirmHostKeyAndReconnect()}
+          />
         ) : (
           <form onSubmit={startConnection} noValidate>
             <label className="form-field">
@@ -202,7 +212,7 @@ export default function SSHConnectionDialog({ profile, onClose, onConnected, onP
                 <label className="form-field">
                   <span>{t('app.keyPath')}</span>
                   <div className="key-path-row">
-                    <input autoComplete="off" value={privateKeyPath} onChange={(event) => setPrivateKeyPath(event.target.value)} placeholder="C:\\Users\\Name\\.ssh\\id_ed25519" />
+                    <input readOnly autoComplete="off" value={privateKeyPath} placeholder={t('app.keyPathPlaceholder')} />
                     <button className="secondary-button" type="button" disabled={connecting || selectingKey} onClick={() => void browsePrivateKey()}>
                       {selectingKey ? t('app.opening') : t('app.browse')}
                     </button>

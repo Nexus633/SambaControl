@@ -47,6 +47,7 @@ export namespace appsettings {
 	export class Settings {
 	    language: string;
 	    showSpecialShares: boolean;
+	    autoCheckUpdates: boolean;
 	    // Go type: time
 	    updatedAt: any;
 	
@@ -58,6 +59,7 @@ export namespace appsettings {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.language = source["language"];
 	        this.showSpecialShares = source["showSpecialShares"];
+	        this.autoCheckUpdates = source["autoCheckUpdates"];
 	        this.updatedAt = this.convertValues(source["updatedAt"], null);
 	    }
 	
@@ -431,8 +433,10 @@ export namespace sshclient {
 	export class ConnectResult {
 	    connected: boolean;
 	    requiresTrust: boolean;
+	    hostKeyChanged?: boolean;
 	    requiresPassphrase: boolean;
 	    fingerprint?: string;
+	    previousFingerprints?: string[];
 	    publicKey?: string;
 	
 	    static createFrom(source: any = {}) {
@@ -443,9 +447,48 @@ export namespace sshclient {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.connected = source["connected"];
 	        this.requiresTrust = source["requiresTrust"];
+	        this.hostKeyChanged = source["hostKeyChanged"];
 	        this.requiresPassphrase = source["requiresPassphrase"];
 	        this.fingerprint = source["fingerprint"];
+	        this.previousFingerprints = source["previousFingerprints"];
 	        this.publicKey = source["publicKey"];
+	    }
+	}
+
+}
+
+export namespace updater {
+	
+	export class Status {
+	    currentVersion: string;
+	    latestVersion?: string;
+	    updateAvailable: boolean;
+	    downloaded: boolean;
+	    installerPath?: string;
+	    releaseUrl?: string;
+	    releaseNotes?: string;
+	    assetName?: string;
+	    assetUrl?: string;
+	    expectedSha256?: string;
+	    mockMode?: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new Status(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.currentVersion = source["currentVersion"];
+	        this.latestVersion = source["latestVersion"];
+	        this.updateAvailable = source["updateAvailable"];
+	        this.downloaded = source["downloaded"];
+	        this.installerPath = source["installerPath"];
+	        this.releaseUrl = source["releaseUrl"];
+	        this.releaseNotes = source["releaseNotes"];
+	        this.assetName = source["assetName"];
+	        this.assetUrl = source["assetUrl"];
+	        this.expectedSha256 = source["expectedSha256"];
+	        this.mockMode = source["mockMode"];
 	    }
 	}
 

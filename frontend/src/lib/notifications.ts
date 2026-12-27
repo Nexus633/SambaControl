@@ -22,7 +22,9 @@ export function sendNativeNotification(options: NotificationOptions): void {
         "error",
         "log.nativeNotificationFailed",
         detail,
-      ).catch(() => {});
+      ).catch((logErr: unknown) => {
+        console.warn("Failed to log notification error:", logErr);
+      });
     });
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
@@ -30,6 +32,8 @@ export function sendNativeNotification(options: NotificationOptions): void {
       "error",
       "log.nativeNotificationFailed",
       detail,
-    ).catch(() => {});
+    ).catch((logErr: unknown) => {
+      console.warn("Failed to log notification error:", logErr);
+    });
   }
 }

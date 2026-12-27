@@ -12,6 +12,7 @@ import ConnectionsPanel from './ConnectionsPanel';
 import { buildSambaConfig, parseSambaConfig, type SambaConfigValues } from '../lib/sambaConfig';
 import { useToast } from './Toast';
 import { useLanguage } from '../i18n';
+import { formatBackendError, translateBackendText } from '../lib/backendMessages';
 
 export default function ServerSettingsPanel({ profileID }: { profileID: string }) {
   const { notify } = useToast();
@@ -39,7 +40,7 @@ export default function ServerSettingsPanel({ profileID }: { profileID: string }
       setSettings(nextSettings);
       setLogs(nextLogs);
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : t('app.serverSettingsLoadError'));
+      setError(formatBackendError(loadError, t, t('app.serverSettingsLoadError')));
     } finally {
       setLoading(false);
     }
@@ -62,7 +63,7 @@ export default function ServerSettingsPanel({ profileID }: { profileID: string }
         if (active) setConfig(content);
       })
       .catch((loadError) => {
-        if (active) setConfigError(loadError instanceof Error ? loadError.message : t('app.serverSettingsConfigLoadError'));
+        if (active) setConfigError(formatBackendError(loadError, t, t('app.serverSettingsConfigLoadError')));
       })
       .finally(() => {
         if (active) setConfigLoading(false);
@@ -80,7 +81,7 @@ export default function ServerSettingsPanel({ profileID }: { profileID: string }
       notify(successMessage);
       return true;
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : t('app.serverSettingsSaveError'));
+      setError(formatBackendError(saveError, t, t('app.serverSettingsSaveError')));
       notify(t('app.serverSettingsSaveError'), 'error');
       return false;
     }
@@ -91,7 +92,7 @@ export default function ServerSettingsPanel({ profileID }: { profileID: string }
       setLogs(await getSambaLogs(profileID, settings?.logLines ?? 200));
       setError('');
     } catch (logError) {
-      setError(logError instanceof Error ? logError.message : t('app.serverSettingsLogError'));
+      setError(formatBackendError(logError, t, t('app.serverSettingsLogError')));
     }
   }
 
@@ -101,7 +102,7 @@ export default function ServerSettingsPanel({ profileID }: { profileID: string }
     try {
       setConfig(await getSambaConfig(profileID));
     } catch (reloadError) {
-      setConfigError(reloadError instanceof Error ? reloadError.message : t('app.serverSettingsConfigLoadError'));
+      setConfigError(formatBackendError(reloadError, t, t('app.serverSettingsConfigLoadError')));
     } finally {
       setConfigLoading(false);
     }
@@ -125,7 +126,7 @@ export default function ServerSettingsPanel({ profileID }: { profileID: string }
       setConfigValues(parseSambaConfig(content));
       notify(t('app.serverSettingsConfigSaved'));
     } catch (saveError) {
-      setConfigError(saveError instanceof Error ? saveError.message : t('app.serverSettingsConfigSaveError'));
+      setConfigError(formatBackendError(saveError, t, t('app.serverSettingsConfigSaveError')));
       notify(t('app.serverSettingsConfigSaveError'), 'error');
     } finally {
       setConfigSaving(false);
@@ -297,7 +298,12 @@ export default function ServerSettingsPanel({ profileID }: { profileID: string }
                     <h2>{t('app.serverSettingsLogs')}</h2>
                     <p>{t('app.serverSettingsLogsHint')}</p>
                   </div>
-                  <span className="settings-count">{logs?.entries.length ?? 0}</span>
+                  <div className="toolbar-actions">
+                    {logs?.source && logs.source !== 'unavailable' && (
+                      <span className="settings-badge">{logs.source}</span>
+                    )}
+                    <span className="settings-count">{logs?.entries.length ?? 0}</span>
+                  </div>
                 </div>
                 <div className="settings-toolbar">
                   <label className="settings-field">
@@ -318,7 +324,7 @@ export default function ServerSettingsPanel({ profileID }: { profileID: string }
                     </button>
                   </div>
                 </div>
-                {logs?.warning && <p className="settings-hint">{logs.warning}</p>}
+                {logs?.warning && <p className="settings-hint">{translateBackendText(logs.warning, t)}</p>}
                 {logs ? (
                   <pre className="log-output">{logs.entries.length ? logs.entries.join('\n') : t('app.serverSettingsNoEntries')}</pre>
                 ) : (

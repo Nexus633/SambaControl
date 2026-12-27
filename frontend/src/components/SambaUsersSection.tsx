@@ -5,6 +5,7 @@ import SambaUsersPanel from './SambaUsersPanel';
 import { useAuditLog } from './AuditLogProvider';
 import { useToast } from './Toast';
 import { useLanguage } from '../i18n';
+import { formatBackendError } from '../lib/backendMessages';
 import type { SambaUser } from '../sshApi';
 
 type Props = {
@@ -54,7 +55,7 @@ export default function SambaUsersSection({
       }
       setDialog(null);
     } catch (error) {
-      setDialogError(error instanceof Error ? error.message : t('app.actionFailed'));
+      setDialogError(formatBackendError(error, t, t('app.actionFailed')));
     } finally {
       setDialogBusy(false);
     }
@@ -68,7 +69,7 @@ export default function SambaUsersSection({
       addLog('success', 'log.userDeleted');
       setDeleting(null);
     } catch (error) {
-      const message = error instanceof Error ? error.message : t('app.userDeleteError');
+      const message = formatBackendError(error, t, t('app.userDeleteError'));
       notify(message, 'error');
       addLog('error', 'log.userDeleteFailed', message);
     }

@@ -1,20 +1,21 @@
 import { useCallback, useEffect, useState } from 'react';
 import { LanguageProvider, useLanguage } from './i18n';
+import { formatBackendError } from './lib/backendMessages';
 import {
   createSambaShare,
   updateSambaShare,
   deleteSambaShare,
-  getAppSettings,
   getServerPassword,
   listServerProfiles,
   recordAppEventWithParams,
-  saveAppSettings,
   type Share,
 } from './sshApi';
 import type { View } from './components/PageHeader';
 import ErrorBoundary from './components/ErrorBoundary';
 import type { ShareForm } from './components/ShareEditDialog';
 import { usePrepareServer } from './usePrepareServer';
+import { useAppPreferences } from './hooks/useAppPreferences';
+import { useAppUpdater } from './hooks/useAppUpdater';
 import { useProfileActions } from './hooks/useProfileActions';
 import { useServerWorkspace } from './hooks/useServerWorkspace';
 import { AuditLogProvider, useAuditLog } from './components/AuditLogProvider';
@@ -23,6 +24,7 @@ import AppSettingsPanel from './components/AppSettingsPanel';
 import ServerSidebar from './components/ServerSidebar';
 import ServerWorkspaceView from './components/ServerWorkspaceView';
 import { ToastProvider, useToast } from './components/Toast';
+import UpdateBanner from './components/UpdateBanner';
 import appIcon from './assets/images/app-icon.png';
 import type { ServerProfile } from './models/serverProfile';
 import './App.css';
@@ -42,7 +44,6 @@ function AppWorkspace() {
   const [confirmation, setConfirmation] = useState<ConfirmationAction | null>(null);
   const [confirmationBusy, setConfirmationBusy] = useState(false);
   const [confirmationError, setConfirmationError] = useState('');
-  const [showSpecialShares, setShowSpecialShares] = useState(false);
   const [shareDialog, setShareDialog] = useState<{ mode: 'create' | 'edit'; share?: Share } | null>(null);
   const [shareDialogBusy, setShareDialogBusy] = useState(false);
   const [shareDialogError, setShareDialogError] = useState('');
@@ -62,7 +63,7 @@ function AppWorkspace() {
         ? current
         : items[0]?.id ?? null);
     } catch (error) {
-      const message = error instanceof Error ? error.message : t('app.profilesLoadError');
+      const message = formatBackendError(error, t, t('app.profilesLoadError'));
       setProfilesError(message);
       addLog('error', 'log.profilesLoadFailed', message);
     } finally {
@@ -86,27 +87,12 @@ function AppWorkspace() {
     void refreshProfiles();
   }, [refreshProfiles]);
 
-  useEffect(() => {
-    let active = true;
-    void getAppSettings()
-      .then((saved) => {
-        if (active) setShowSpecialShares(Boolean(saved.showSpecialShares));
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const handleShowSpecialSharesChange = useCallback((next: boolean) => {
-    setShowSpecialShares(next);
-    void getAppSettings()
-      .then((current) => saveAppSettings({ ...current, showSpecialShares: next }))
-      .catch((error: unknown) => {
-        const message = error instanceof Error ? error.message : String(error);
-        addLog('error', 'log.appSettingsSaveFailed', message);
-      });
-  }, [addLog]);
+  const preferences = useAppPreferences(addLog);
+  const updater = useAppUpdater({
+    autoCheckUpdates: preferences.autoCheckUpdates,
+    preferencesLoaded: preferences.loaded,
+    notify,
+  });
 
   const workspace = useServerWorkspace({
     profiles,
@@ -193,7 +179,7 @@ function AppWorkspace() {
       }
     } catch (error) {
       failed = true;
-      const message = error instanceof Error ? error.message : t('app.actionError');
+      const message = formatBackendError(error, t, t('app.actionError'));
       setConfirmationError(message);
       notify(message, 'error');
       addLog('error', isShareDelete ? 'log.shareDeleteFailed' : 'log.actionFailed', message);
@@ -223,7 +209,7 @@ function AppWorkspace() {
       notify(t('app.shareSaved', { label }));
       addLog('success', mode === 'edit' ? 'log.shareUpdated' : 'log.shareCreated', selectedProfile.id);
     } catch (error) {
-      const message = error instanceof Error ? error.message : t('app.shareSaveError');
+      const message = formatBackendError(error, t, t('app.shareSaveError'));
       setShareDialogError(message);
       addLog('error', 'log.shareSaveFailed', message);
     } finally {
@@ -275,12 +261,23 @@ function AppWorkspace() {
         />
 
         <main className="main-content">
+          {updater.bannerVisible && updater.status && (
+            <UpdateBanner
+              status={updater.status}
+              installing={updater.installing}
+              onRestartAndUpdate={() => void updater.installAndRestart()}
+              onDismiss={updater.dismissBanner}
+            />
+          )}
           {view === 'appSettings' ? (
             <AppSettingsPanel
               onBack={() => setView(settingsReturnView)}
               onDataChanged={() => void refreshProfiles()}
-              showSpecialShares={showSpecialShares}
-              onShowSpecialSharesChange={handleShowSpecialSharesChange}
+              showSpecialShares={preferences.showSpecialShares}
+              onShowSpecialSharesChange={preferences.updateShowSpecialShares}
+              autoCheckUpdates={preferences.autoCheckUpdates}
+              onAutoCheckUpdatesChange={preferences.updateAutoCheckUpdates}
+              updater={updater}
             />
           ) : (
             <ServerWorkspaceView
@@ -296,7 +293,7 @@ function AppWorkspace() {
               shares={selectedProfile ? workspace.sharesById[selectedProfile.id] ?? [] : []}
               sharesLoading={Boolean(selectedProfile && workspace.shareLoadingIDs.includes(selectedProfile.id))}
               sharesError={selectedProfile ? workspace.shareErrorsById[selectedProfile.id] : undefined}
-              showSpecialShares={showSpecialShares}
+              showSpecialShares={preferences.showSpecialShares}
               connectionError={connectionError}
               storageError={storageError}
               onConnect={() => {
@@ -361,15 +358,8 @@ function AppWorkspace() {
         confirmationError={confirmationError}
         onCancelConfirmation={() => setConfirmation(null)}
         onConfirmAction={() => void confirmAction()}
-        passphraseTarget={workspace.passphraseTarget}
-        passphraseBusy={workspace.passphraseBusy}
-        passphraseError={workspace.passphraseError}
-        onCancelPassphrase={() => {
-          if (workspace.passphraseBusy) return;
-          workspace.setPassphraseTarget(null);
-          workspace.setPassphraseError('');
-        }}
-        onSubmitPassphrase={(passphrase) => void workspace.submitPassphrase(passphrase)}
+        passphrasePrompt={workspace.passphrasePrompt}
+        hostKeyPrompt={workspace.hostKeyPrompt}
         onboardingProfile={onboardingProfile}
         onboardingFacts={onboardingProfile ? workspace.hostFactsById[onboardingProfile.id] : undefined}
         onboardingSteps={onboardingProfile ? prepareStepsById[onboardingProfile.id] : undefined}

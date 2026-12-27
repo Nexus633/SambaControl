@@ -6,6 +6,7 @@ import (
 	"crypto/ed25519"
 	"crypto/rand"
 	"encoding/pem"
+	"errors"
 	"net"
 	"os"
 	"path/filepath"
@@ -123,8 +124,14 @@ func TestSSHConnectionRejectsChangedKnownHostKey(t *testing.T) {
 	if err == nil {
 		t.Fatalf("Connect() = (%#v, %v, nil), want changed host key rejected", result, client)
 	}
+	if !errors.Is(err, sshclient.ErrHostKeyChanged) {
+		t.Fatalf("Connect() error = %v, want ErrHostKeyChanged", err)
+	}
 	if result.RequiresTrust || client != nil {
 		t.Fatalf("changed key result = (%#v, %v), want no pending trust or client", result, client)
+	}
+	if !result.HostKeyChanged || result.Fingerprint == "" || result.PublicKey == "" || len(result.PreviousFingerprints) != 1 {
+		t.Fatalf("changed key result = %#v, want HostKeyChanged details with previous fingerprint", result)
 	}
 	if got := server.passwordAttempts.Load(); got != 0 {
 		t.Fatalf("password authentication attempts for changed key = %d, want 0", got)

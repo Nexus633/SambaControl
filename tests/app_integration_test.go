@@ -4,11 +4,14 @@ import (
 	"crypto/ed25519"
 	"crypto/rand"
 	"net"
+	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"testing"
 
 	"SambaClient/internal/appcore"
+	"SambaClient/internal/credential"
 	"SambaClient/internal/serverprofile"
 	"SambaClient/internal/serversettings"
 	"SambaClient/internal/sshclient"
@@ -170,5 +173,124 @@ func TestAppConnectServerUnknownHostKeyPromptsTrustWithoutPanic(t *testing.T) {
 	}
 	if err := app.DisconnectServer(created.ID); err != nil {
 		t.Fatalf("DisconnectServer() error = %v", err)
+	}
+}
+
+func TestAppDeleteServerProfileCleansUpSettingsAndCredentials(t *testing.T) {
+	dataDir := t.TempDir()
+	app := appcore.NewAppWithDataDir(dataDir)
+
+	p1, err := app.CreateServerProfile(serverprofile.Profile{
+		Name: "Server 1", Host: "s1.example.internal", Port: 22, Username: "admin",
+	})
+	if err != nil {
+		t.Fatalf("CreateServerProfile(p1) error = %v", err)
+	}
+	p2, err := app.CreateServerProfile(serverprofile.Profile{
+		Name: "Server 2", Host: "s2.example.internal", Port: 22, Username: "admin",
+	})
+	if err != nil {
+		t.Fatalf("CreateServerProfile(p2) error = %v", err)
+	}
+
+	if _, err := app.SaveServerSettings(p1.ID, serversettings.Settings{ProfileID: p1.ID, LogLines: 300}); err != nil {
+		t.Fatalf("SaveServerSettings(p1) error = %v", err)
+	}
+	if _, err := app.SaveServerSettings(p2.ID, serversettings.Settings{ProfileID: p2.ID, LogLines: 400}); err != nil {
+		t.Fatalf("SaveServerSettings(p2) error = %v", err)
+	}
+	if err := app.SaveServerPassword(p1.ID, "pw-1"); err != nil {
+		t.Fatalf("SaveServerPassword(p1) error = %v", err)
+	}
+	if err := app.SaveServerPassword(p2.ID, "pw-2"); err != nil {
+		t.Fatalf("SaveServerPassword(p2) error = %v", err)
+	}
+
+	if err := app.DeleteServerProfile(p1.ID); err != nil {
+		t.Fatalf("DeleteServerProfile(p1) error = %v", err)
+	}
+	if got, err := app.GetServerPassword(p1.ID); err != nil || got != "" {
+		t.Fatalf("GetServerPassword(p1) after delete = (%q, %v), want empty", got, err)
+	}
+	if got, err := app.GetServerPassword(p2.ID); err != nil || got != "pw-2" {
+		t.Fatalf("GetServerPassword(p2) = (%q, %v), want %q", got, err, "pw-2")
+	}
+	if got, err := app.GetServerSettings(p1.ID); err != nil || got.LogLines != 200 {
+		t.Fatalf("GetServerSettings(p1) after delete = (%#v, %v), want default 200", got, err)
+	}
+	if got, err := app.GetServerSettings(p2.ID); err != nil || got.LogLines != 400 {
+		t.Fatalf("GetServerSettings(p2) = (%#v, %v), want 400", got, err)
+	}
+
+	if err := app.DeleteServerProfile(p2.ID); err != nil {
+		t.Fatalf("DeleteServerProfile(p2) error = %v", err)
+	}
+	settingsBytes, err := os.ReadFile(filepath.Join(dataDir, "settings.json"))
+	if err != nil {
+		t.Fatalf("ReadFile(settings.json) error = %v", err)
+	}
+	if strings.TrimSpace(string(settingsBytes)) != "{}" {
+		t.Fatalf("settings.json = %q, want \"{}\"", string(settingsBytes))
+	}
+	credBytes, err := os.ReadFile(filepath.Join(dataDir, "credentials.bin"))
+	if err != nil {
+		t.Fatalf("ReadFile(credentials.bin) error = %v", err)
+	}
+	if strings.TrimSpace(string(credBytes)) != "{}" {
+		t.Fatalf("credentials.bin = %q, want \"{}\"", string(credBytes))
+	}
+}
+
+func TestAppStartupPrunesOrphanedSettingsAndCredentials(t *testing.T) {
+	dataDir := t.TempDir()
+	profiles, err := serverprofile.NewStore(filepath.Join(dataDir, "profiles.json"))
+	if err != nil {
+		t.Fatalf("serverprofile.NewStore() error = %v", err)
+	}
+	valid, err := profiles.Upsert(serverprofile.Profile{
+		Name: "Valid", Host: "valid.example.internal", Port: 22, Username: "admin",
+	})
+	if err != nil {
+		t.Fatalf("Upsert(valid) error = %v", err)
+	}
+
+	settings, err := serversettings.NewStore(filepath.Join(dataDir, "settings.json"))
+	if err != nil {
+		t.Fatalf("serversettings.NewStore() error = %v", err)
+	}
+	if _, err := settings.Save(serversettings.Settings{ProfileID: valid.ID, LogLines: 350}); err != nil {
+		t.Fatalf("Save(valid) error = %v", err)
+	}
+	if _, err := settings.Save(serversettings.Settings{ProfileID: "orphaned-id", LogLines: 100}); err != nil {
+		t.Fatalf("Save(orphaned) error = %v", err)
+	}
+
+	creds, err := credential.New(filepath.Join(dataDir, "credentials.bin"))
+	if err != nil {
+		t.Fatalf("credential.New() error = %v", err)
+	}
+	if err := creds.Set(valid.ID, "valid-pw"); err != nil {
+		t.Fatalf("Set(valid) error = %v", err)
+	}
+	if err := creds.Set("orphaned-id", "orphan-pw"); err != nil {
+		t.Fatalf("Set(orphaned) error = %v", err)
+	}
+
+	app := appcore.NewAppWithDataDir(dataDir)
+	if got, err := app.GetServerSettings(valid.ID); err != nil || got.LogLines != 350 {
+		t.Fatalf("GetServerSettings(valid) = (%#v, %v), want 350", got, err)
+	}
+	if got, err := app.GetServerPassword(valid.ID); err != nil || got != "valid-pw" {
+		t.Fatalf("GetServerPassword(valid) = (%q, %v), want %q", got, err, "valid-pw")
+	}
+	if got, err := app.GetServerPassword("orphaned-id"); err != nil || got != "" {
+		t.Fatalf("GetServerPassword(orphaned) = (%q, %v), want empty", got, err)
+	}
+	settingsBytes, err := os.ReadFile(filepath.Join(dataDir, "settings.json"))
+	if err != nil {
+		t.Fatalf("ReadFile(settings.json) error = %v", err)
+	}
+	if strings.Contains(string(settingsBytes), "orphaned-id") {
+		t.Fatalf("settings.json still contains orphaned-id: %s", string(settingsBytes))
 	}
 }

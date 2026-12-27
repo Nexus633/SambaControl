@@ -3,6 +3,8 @@ import type { ServerProfile } from '../models/serverProfile';
 import type { HostFacts, Share } from '../sshApi';
 import type { PrepareStepsMap } from '../usePrepareServer';
 import ConfirmDialog from './ConfirmDialog';
+import HostKeyDialog from './HostKeyDialog';
+import type { PendingHostKey } from './HostKeyConfirmation';
 import PassphraseDialog from './PassphraseDialog';
 import ServerOnboardingDialog from './ServerOnboardingDialog';
 import ServerProfileDialog from './ServerProfileDialog';
@@ -13,6 +15,22 @@ export type ConfirmationAction =
   | { kind: 'delete-profile'; profileID: string }
   | { kind: 'disconnect'; profileID: string }
   | { kind: 'delete-share'; profileID: string; shareName: string };
+
+type PassphrasePrompt = {
+  target: { profile: ServerProfile; keyPath: string } | null;
+  busy: boolean;
+  error: string;
+  onCancel: () => void;
+  onSubmit: (passphrase: string) => void;
+};
+
+type HostKeyPrompt = {
+  target: { profile: ServerProfile; pending: PendingHostKey } | null;
+  busy: boolean;
+  error: string;
+  onCancel: () => void;
+  onConfirm: () => void;
+};
 
 type Props = {
   serverDialogOpen: boolean;
@@ -35,11 +53,8 @@ type Props = {
   confirmationError: string;
   onCancelConfirmation: () => void;
   onConfirmAction: () => void;
-  passphraseTarget: { profile: ServerProfile; keyPath: string } | null;
-  passphraseBusy: boolean;
-  passphraseError: string;
-  onCancelPassphrase: () => void;
-  onSubmitPassphrase: (passphrase: string) => void;
+  passphrasePrompt: PassphrasePrompt;
+  hostKeyPrompt: HostKeyPrompt;
   onboardingProfile: ServerProfile | null;
   onboardingFacts?: HostFacts;
   onboardingSteps?: PrepareStepsMap;
@@ -70,11 +85,8 @@ export default function AppDialogs({
   confirmationError,
   onCancelConfirmation,
   onConfirmAction,
-  passphraseTarget,
-  passphraseBusy,
-  passphraseError,
-  onCancelPassphrase,
-  onSubmitPassphrase,
+  passphrasePrompt,
+  hostKeyPrompt,
   onboardingProfile,
   onboardingFacts,
   onboardingSteps,
@@ -128,14 +140,24 @@ export default function AppDialogs({
           onConfirm={onConfirmAction}
         />
       )}
-      {passphraseTarget && (
+      {passphrasePrompt.target && (
         <PassphraseDialog
-          profile={passphraseTarget.profile}
-          keyPath={passphraseTarget.keyPath}
-          busy={passphraseBusy}
-          error={passphraseError}
-          onCancel={onCancelPassphrase}
-          onSubmit={onSubmitPassphrase}
+          profile={passphrasePrompt.target.profile}
+          keyPath={passphrasePrompt.target.keyPath}
+          busy={passphrasePrompt.busy}
+          error={passphrasePrompt.error}
+          onCancel={passphrasePrompt.onCancel}
+          onSubmit={passphrasePrompt.onSubmit}
+        />
+      )}
+      {hostKeyPrompt.target && (
+        <HostKeyDialog
+          profile={hostKeyPrompt.target.profile}
+          pending={hostKeyPrompt.target.pending}
+          busy={hostKeyPrompt.busy}
+          error={hostKeyPrompt.error}
+          onCancel={hostKeyPrompt.onCancel}
+          onConfirm={hostKeyPrompt.onConfirm}
         />
       )}
       {onboardingProfile && (

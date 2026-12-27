@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import { useLanguage } from '../i18n';
+import { translateBackendText } from '../lib/backendMessages';
 import type { ServerProfile } from '../models/serverProfile';
 import type { HostFacts } from '../sshApi';
 import {
@@ -155,7 +156,7 @@ export default function ServerOnboardingDialog({
             <summary>{t('app.onboardingPlanSummary')}</summary>
             {issues.length > 0 && (
               <ul>
-                {issues.map((issue) => <li key={issue}>{issue}</li>)}
+                {issues.map((issue) => <li key={issue}>{translateBackendText(issue, t)}</li>)}
               </ul>
             )}
             {plan.length > 0 && <pre className="command-plan">{plan.join('\n')}</pre>}

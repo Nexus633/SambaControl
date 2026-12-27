@@ -35,16 +35,21 @@ type Auth struct {
 }
 
 // ConnectResult describes either a completed handshake, a host key awaiting
-// explicit trust, or a private key that needs a passphrase.
+// explicit trust or replacement, or a private key that needs a passphrase.
 type ConnectResult struct {
-	Connected          bool   `json:"connected"`
-	RequiresTrust      bool   `json:"requiresTrust"`
-	RequiresPassphrase bool   `json:"requiresPassphrase"`
-	Fingerprint        string `json:"fingerprint,omitempty"`
-	PublicKey          string `json:"publicKey,omitempty"`
+	Connected            bool     `json:"connected"`
+	RequiresTrust        bool     `json:"requiresTrust"`
+	HostKeyChanged       bool     `json:"hostKeyChanged,omitempty"`
+	RequiresPassphrase   bool     `json:"requiresPassphrase"`
+	Fingerprint          string   `json:"fingerprint,omitempty"`
+	PreviousFingerprints []string `json:"previousFingerprints,omitempty"`
+	PublicKey            string   `json:"publicKey,omitempty"`
 }
 
-var ErrPassphraseRequired = errors.New("SSH private key requires a passphrase")
+var (
+	ErrPassphraseRequired = errors.New("SSH private key requires a passphrase")
+	ErrHostKeyChanged     = errors.New("SSH host key does not match known_hosts; verify the server identity before changing trusted keys")
+)
 
 // Connector establishes SSH sessions with strict known_hosts verification.
 type Connector struct {
@@ -94,6 +99,8 @@ func (c *Connector) Connect(ctx context.Context, profile serverprofile.Profile, 
 
 	address := net.JoinHostPort(profile.Host, strconv.Itoa(profile.Port))
 	var pendingKey *ssh.PublicKey
+	var hostKeyChanged bool
+	var previousFingerprints []string
 	config := &ssh.ClientConfig{
 		User: profile.Username,
 		Auth: authMethods,
@@ -103,8 +110,12 @@ func (c *Connector) Connect(ctx context.Context, profile serverprofile.Profile, 
 				return nil
 			}
 			var keyErr *knownhosts.KeyError
-			if errors.As(verifyErr, &keyErr) && len(keyErr.Want) == 0 {
+			if errors.As(verifyErr, &keyErr) {
 				pendingKey = &key
+				if len(keyErr.Want) > 0 {
+					hostKeyChanged = true
+					previousFingerprints = uniqueFingerprints(keyErr.Want)
+				}
 			}
 			return verifyErr
 		},
@@ -130,10 +141,20 @@ func (c *Connector) Connect(ctx context.Context, profile serverprofile.Profile, 
 		_ = connection.Close()
 		if pendingKey != nil {
 			key := *pendingKey
+			fingerprint := ssh.FingerprintSHA256(key)
+			encodedKey := base64.StdEncoding.EncodeToString(key.Marshal())
+			if hostKeyChanged {
+				return ConnectResult{
+					HostKeyChanged:       true,
+					Fingerprint:          fingerprint,
+					PreviousFingerprints: previousFingerprints,
+					PublicKey:            encodedKey,
+				}, nil, ErrHostKeyChanged
+			}
 			return ConnectResult{
 				RequiresTrust: true,
-				Fingerprint:   ssh.FingerprintSHA256(key),
-				PublicKey:     base64.StdEncoding.EncodeToString(key.Marshal()),
+				Fingerprint:   fingerprint,
+				PublicKey:     encodedKey,
 			}, nil, nil
 		}
 		if strings.Contains(strings.ToLower(err.Error()), "knownhosts") || strings.Contains(strings.ToLower(err.Error()), "host key") {
@@ -150,58 +171,18 @@ func (c *Connector) Connect(ctx context.Context, profile serverprofile.Profile, 
 	return ConnectResult{Connected: true}, client, nil
 }
 
-// TrustHostKey writes a user-confirmed public host key to known_hosts for this exact host and port.
-func (c *Connector) TrustHostKey(profile serverprofile.Profile, encodedPublicKey string) error {
-	if err := profile.Validate(); err != nil {
-		return err
-	}
-	if len(encodedPublicKey) > 16*1024 {
-		return fmt.Errorf("server public key is too large")
-	}
-	publicKeyBytes, err := base64.StdEncoding.DecodeString(encodedPublicKey)
-	if err != nil {
-		return fmt.Errorf("server public key is invalid")
-	}
-	publicKey, err := ssh.ParsePublicKey(publicKeyBytes)
-	if err != nil {
-		return fmt.Errorf("server public key is invalid")
-	}
-	if c.knownHostsPath == "" {
-		return fmt.Errorf("known_hosts path is not configured")
-	}
-
-	c.trustMu.Lock()
-	defer c.trustMu.Unlock()
-	if err := ensureKnownHostsFile(c.knownHostsPath); err != nil {
-		return fmt.Errorf("prepare SSH host-key file: %w", err)
-	}
-	address := net.JoinHostPort(profile.Host, strconv.Itoa(profile.Port))
-	line := knownhosts.Line([]string{address}, publicKey)
-	contents, err := os.ReadFile(c.knownHostsPath)
-	if err != nil {
-		return fmt.Errorf("read SSH host-key file: %w", err)
-	}
-	if strings.Contains(string(contents), line) {
-		return nil
-	}
-
-	file, err := os.OpenFile(c.knownHostsPath, os.O_APPEND|os.O_WRONLY, 0o600)
-	if err != nil {
-		return fmt.Errorf("open SSH host-key file: %w", err)
-	}
-	defer file.Close()
-	if len(contents) > 0 && contents[len(contents)-1] != '\n' {
-		if _, err := file.WriteString("\n"); err != nil {
-			return fmt.Errorf("update SSH host-key file: %w", err)
+func uniqueFingerprints(want []knownhosts.KnownKey) []string {
+	seen := make(map[string]struct{}, len(want))
+	fingerprints := make([]string, 0, len(want))
+	for _, entry := range want {
+		fp := ssh.FingerprintSHA256(entry.Key)
+		if _, ok := seen[fp]; ok {
+			continue
 		}
+		seen[fp] = struct{}{}
+		fingerprints = append(fingerprints, fp)
 	}
-	if _, err := file.WriteString(line + "\n"); err != nil {
-		return fmt.Errorf("update SSH host-key file: %w", err)
-	}
-	if err := file.Sync(); err != nil {
-		return fmt.Errorf("flush SSH host-key file: %w", err)
-	}
-	return nil
+	return fingerprints
 }
 
 func (a Auth) methods() ([]ssh.AuthMethod, error) {
@@ -236,15 +217,4 @@ func (a Auth) methods() ([]ssh.AuthMethod, error) {
 	default:
 		return nil, fmt.Errorf("unsupported SSH authentication method")
 	}
-}
-
-func ensureKnownHostsFile(path string) error {
-	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
-		return err
-	}
-	file, err := os.OpenFile(path, os.O_CREATE|os.O_RDWR, 0o600)
-	if err != nil {
-		return err
-	}
-	return file.Close()
 }

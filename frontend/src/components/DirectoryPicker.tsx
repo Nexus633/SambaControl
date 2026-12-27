@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { createSambaDirectory, listSambaDirectories, type DirectoryEntry } from '../sshApi';
 import { useLanguage } from '../i18n';
+import { formatBackendError } from '../lib/backendMessages';
 
 type Props = {
   profileID: string;
@@ -9,19 +10,8 @@ type Props = {
   onClose: () => void;
 };
 
-function errorMessage(error: unknown, fallback: string) {
-  return error instanceof Error ? error.message : fallback;
-}
-
-function breadcrumbs(path: string) {
-  const items = [{ label: '/', path: '/' }];
-  if (path === '/') return items;
-  let current = '';
-  for (const part of path.split('/').filter(Boolean)) {
-    current = `${current}/${part}`;
-    items.push({ label: part, path: current });
-  }
-  return items;
+function errorMessage(error: unknown, t: (key: string, vars?: Record<string, string | number>) => string, fallback: string) {
+  return formatBackendError(error, t, fallback);
 }
 
 function parentPath(path: string) {
@@ -48,7 +38,7 @@ export default function DirectoryPicker({ profileID, initialPath, onSelect, onCl
         setEntries(next ?? []);
       } catch (err) {
         setEntries([]);
-        setError(errorMessage(err, t('app.directoryLoadError')));
+        setError(errorMessage(err, t, t('app.directoryLoadError')));
       } finally {
         setLoading(false);
       }
@@ -71,7 +61,14 @@ export default function DirectoryPicker({ profileID, initialPath, onSelect, onCl
       setError(t('app.directoryCreateRequired'));
       return;
     }
-    if (name.includes('/') || name.includes('\0')) {
+    if (
+      name === '.' ||
+      name === '..' ||
+      name.includes('/') ||
+      name.includes('\0') ||
+      name.includes('%') ||
+      name.endsWith('.')
+    ) {
       setError(t('app.directoryInvalidName'));
       return;
     }
@@ -83,7 +80,7 @@ export default function DirectoryPicker({ profileID, initialPath, onSelect, onCl
       setNewFolderName('');
       setCurrentPath(target);
     } catch (err) {
-      setError(errorMessage(err, t('app.directoryCreateError')));
+      setError(errorMessage(err, t, t('app.directoryCreateError')));
     } finally {
       setCreating(false);
     }
@@ -128,7 +125,7 @@ export default function DirectoryPicker({ profileID, initialPath, onSelect, onCl
             <input
               value={newFolderName}
               disabled={creating}
-              placeholder="z. B. projekte"
+              placeholder={t('app.exampleFolder')}
               autoComplete="off"
               onChange={(event) => setNewFolderName(event.target.value)}
             />

@@ -92,6 +92,22 @@ export function installBackend() {
       appSettings = { ...settings, updatedAt: new Date().toISOString() };
       return { ...appSettings };
     }),
+    ExportBackup: vi.fn().mockResolvedValue("C:\\Users\\Andre\\Documents\\samba-control-backup.json"),
+    ImportBackup: vi.fn().mockResolvedValue("C:\\Users\\Andre\\Documents\\samba-control-backup.json"),
+    GetAppVersion: vi.fn().mockResolvedValue("1.0.0"),
+    CheckForUpdates: vi.fn().mockResolvedValue({
+      currentVersion: "1.0.0",
+      latestVersion: "1.0.0",
+      updateAvailable: false,
+      downloaded: false,
+    }),
+    DownloadUpdate: vi.fn().mockResolvedValue({
+      currentVersion: "1.0.0",
+      latestVersion: "1.0.0",
+      updateAvailable: false,
+      downloaded: false,
+    }),
+    InstallUpdateAndRestart: vi.fn().mockResolvedValue(undefined),
     GetSambaLogs: vi.fn(async (): Promise<SambaLogResult> => ({
       source: "systemd-journald",
       entries: ["2026-12-25INFO smbd test log"],
@@ -107,6 +123,7 @@ export function installBackend() {
     GetServerPassword: vi.fn().mockResolvedValue(""),
     DeleteServerPassword: vi.fn().mockResolvedValue(undefined),
     TrustServerHostKey: vi.fn().mockResolvedValue(undefined),
+    ReplaceServerHostKey: vi.fn().mockResolvedValue(undefined),
     DisconnectServer: vi.fn().mockResolvedValue(undefined),
     ProbeServer: vi.fn().mockResolvedValue(readyHostFacts),
     PrepareServer: vi.fn().mockResolvedValue(readyHostFacts),

@@ -28,7 +28,11 @@ export default function ServerProfileDialog({ onClose, onSave }: Props) {
   async function browseKey() {
     setSelectingKey(true);
     try {
-      const path = await selectPrivateKeyFile();
+      const path = await selectPrivateKeyFile(
+        t('app.selectPrivateKeyTitle'),
+        t('app.selectPrivateKeyFilter'),
+        t('app.selectAllFilesFilter'),
+      );
       if (path) setDraft({ ...draft, keyPath: path });
     } catch {
       // The file dialog is optional; keep the form usable.
@@ -108,7 +112,18 @@ export default function ServerProfileDialog({ onClose, onSave }: Props) {
           <label className="form-field">
             <span>{t('app.profileSSHKey')}</span>
             <div className="path-input-row">
-              <input value={draft.keyPath} onChange={(event) => setDraft({ ...draft, keyPath: event.target.value })} placeholder={t('app.keyPathPlaceholder')} />
+              <input value={draft.keyPath} readOnly placeholder={t('app.keyPathPlaceholder')} autoComplete="off" />
+              {draft.keyPath && (
+                <button
+                  className="secondary-button"
+                  type="button"
+                  aria-label={t('app.clearKeyPath')}
+                  title={t('app.clearKeyPath')}
+                  onClick={() => setDraft({ ...draft, keyPath: '' })}
+                >
+                  ×
+                </button>
+              )}
               <button className="secondary-button" type="button" disabled={selectingKey} onClick={() => void browseKey()}>
                 {selectingKey ? t('app.opening') : t('app.browse')}
               </button>

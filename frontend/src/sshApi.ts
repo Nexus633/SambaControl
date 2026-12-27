@@ -19,6 +19,7 @@ export type {
   SSHAuth,
   SSHConnectResult,
   SSHProfile,
+  UpdateStatus,
 } from "./models/sambaApi";
 
 type WailsWindow = Window & {
@@ -28,9 +29,7 @@ type WailsWindow = Window & {
 function getWailsApp(): WailsApp {
   const app = (window as WailsWindow).go?.main?.App;
   if (!app)
-    throw new Error(
-      "SSH-Verbindungen sind nur in der Desktop-Anwendung verfügbar.",
-    );
+    throw new Error("desktop-app-required");
   return app;
 }
 
@@ -64,6 +63,10 @@ export function deleteServerPassword(profileID: string) {
 
 export function trustServerHostKey(profile: SSHProfile, publicKey: string) {
   return getWailsApp().TrustServerHostKey(profile, publicKey);
+}
+
+export function replaceServerHostKey(profile: SSHProfile, publicKey: string) {
+  return getWailsApp().ReplaceServerHostKey(profile, publicKey);
 }
 
 export function disconnectServer(profileID: string) {
@@ -194,8 +197,16 @@ export function checkDirectoryAccess(
   return getWailsApp().CheckDirectoryAccess(profileID, path, validUsers);
 }
 
-export function selectPrivateKeyFile() {
-  return getWailsApp().SelectPrivateKeyFile();
+export function selectPrivateKeyFile(
+  dialogTitle: string,
+  keyFilterLabel: string,
+  allFilesLabel: string,
+) {
+  return getWailsApp().SelectPrivateKeyFile(
+    dialogTitle,
+    keyFilterLabel,
+    allFilesLabel,
+  );
 }
 
 export function listServerProfiles() {
@@ -304,6 +315,34 @@ export function getAppLogs(limit: number) {
 
 export function clearAppLogs() {
   return getWailsApp().ClearAppLogs();
+}
+
+export function exportBackupFile(
+  version: string,
+  dialogTitle: string,
+  filterLabel: string,
+) {
+  return getWailsApp().ExportBackup(version, dialogTitle, filterLabel);
+}
+
+export function importBackupFile(dialogTitle: string, filterLabel: string) {
+  return getWailsApp().ImportBackup(dialogTitle, filterLabel);
+}
+
+export function getAppVersion() {
+  return getWailsApp().GetAppVersion();
+}
+
+export function checkForUpdates() {
+  return getWailsApp().CheckForUpdates();
+}
+
+export function downloadUpdate() {
+  return getWailsApp().DownloadUpdate();
+}
+
+export function installUpdateAndRestart() {
+  return getWailsApp().InstallUpdateAndRestart();
 }
 
 export function recordAppEvent(level: string, message: string, detail: string) {

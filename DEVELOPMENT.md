@@ -10,7 +10,7 @@ For user-facing documentation, installation, features, security notes, and licen
 | Layer | Technology | Notes |
 | :--- | :--- | :--- |
 | **Desktop Framework** | Wails | Connects the Go backend with the React frontend |
-| **Backend** | Go | Handles SSH sessions (password / private key), local data store, and remote Samba management |
+| **Backend** | Go | `main.go` + `internal/appcore/` bridge and `internal/<domain>/` packages (SSH, DPAPI store, Samba, updater) |
 | **Frontend** | React + TypeScript | Located in `frontend/` |
 | **Local Storage** | App Data Store | Stores server profiles and server settings locally |
 | **Installer** | Inno Setup 6 | Packages the Windows executable into a setup installer |
@@ -25,7 +25,10 @@ Run the desktop build from the repository root. Artifacts are generated in `buil
 # Start development server with live reload
 wails dev
 
-# Build production Windows binary
+# Full production build (tests, stripped Wails binary, Inno Setup installer, checksums.txt)
+.\Build.ps1 -Version 1.0.0
+
+# Build Windows binary only
 wails build
 ```
 
@@ -65,11 +68,10 @@ npm run build
 
 ## Packaging (Windows Installer)
 
-The installer script is located at `installer/SambaControl.iss`. It packages `build/bin/SambaControl.exe`, so make sure to run `wails build` first.
+The installer script is located at `installer/SambaControl.iss`. You can build both the binary and the installer (including `installer/dist/checksums.txt`) in one step via `.\Build.ps1 -Version 1.0.0`, or invoke Inno Setup directly after `wails build`:
 
 ```sh
-cd installer
-iscc SambaControl.iss
+iscc /DAppVersion=1.0.0 installer\SambaControl.iss
 ```
 
-- **Output directory:** `installer/dist/`
+- **Output directory:** `installer/dist/` (`SambaControl-<version>-setup.exe` and `checksums.txt`)

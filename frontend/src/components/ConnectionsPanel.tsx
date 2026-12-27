@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { SambaConnection } from '../sshApi';
 import { getSambaConnections } from '../sshApi';
 import { useLanguage } from '../i18n';
+import { formatBackendError } from '../lib/backendMessages';
 
 type Props = { profileID: string };
 
@@ -17,7 +18,7 @@ export default function ConnectionsPanel({ profileID }: Props) {
     try {
       setConnections(await getSambaConnections(profileID));
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : t('app.connectionsError'));
+      setError(formatBackendError(loadError, t, t('app.connectionsError')));
     } finally {
       setLoading(false);
     }

@@ -2,6 +2,7 @@ import type { Share, NetworkDriveMapping } from "../sshApi";
 import { listNetworkDriveLetters, listNetworkDriveMappings } from "../sshApi";
 import { useCallback, useEffect, useState } from "react";
 import { useLanguage } from "../i18n";
+import { formatBackendError } from "../lib/backendMessages";
 import NetworkDriveDialog from "./NetworkDriveDialog";
 import NetworkDriveDialogs from "./NetworkDriveDialogs";
 
@@ -58,9 +59,7 @@ export default function SharesPanel({
       setMappingError("");
     } catch (mappingError) {
       setMappingError(
-        mappingError instanceof Error
-          ? mappingError.message
-          : t("app.mappingsError"),
+        formatBackendError(mappingError, t, t("app.mappingsError")),
       );
     }
   }, [t]);
@@ -87,9 +86,7 @@ export default function SharesPanel({
       setDialogOpen(true);
     } catch (mappingError) {
       setDialogError(
-        mappingError instanceof Error
-          ? mappingError.message
-          : t("app.networkDriveError"),
+        formatBackendError(mappingError, t, t("app.networkDriveError")),
       );
     }
   }
@@ -139,8 +136,8 @@ export default function SharesPanel({
       <div className="table-header shares-table" role="row">
         <span>{t("app.shareName")}</span>
         <span>{t("app.sharePath")}</span>
-        <span>{t("app.shareComment")}</span>
-        <span>{t("app.shareReadOnly")}</span>
+        <span>{t("app.shareCommentColumn")}</span>
+        <span>{t("app.shareAccessColumn")}</span>
         <span>{t("app.sharesActions")}</span>
       </div>
       {!error && visibleShares.length === 0 && (

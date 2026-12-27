@@ -6,6 +6,7 @@ import {
 } from "../sshApi";
 import type { ServerProfile } from "../models/serverProfile";
 import type { AuditLevel } from "../components/AuditLogProvider";
+import { formatBackendError } from "../lib/backendMessages";
 import type { ToastTone } from "../components/Toast";
 import { useLanguage } from "../i18n";
 
@@ -41,8 +42,7 @@ export function useProfileActions(deps: ProfileActionsDeps) {
       deps.notify(t("app.profileSaved", { name: saved.name }));
       return true;
     } catch (error) {
-      const message =
-        error instanceof Error ? error.message : t("app.profileSaveError");
+      const message = formatBackendError(error, t, t("app.profileSaveError"));
       deps.setStorageError(message);
       deps.addLog("error", "log.profileSaveFailed", message);
       deps.notify(t("app.profileSaveError"), "error");
@@ -74,8 +74,7 @@ export function useProfileActions(deps: ProfileActionsDeps) {
       );
       deps.notify(t("app.profileRemoved", { name: profile.name }));
     } catch (error) {
-      const message =
-        error instanceof Error ? error.message : t("app.profilesDeleteError");
+      const message = formatBackendError(error, t, t("app.profilesDeleteError"));
       deps.setStorageError(message);
       deps.addLog("error", "log.profileDeleteFailed", message);
       deps.notify(t("app.profilesDeleteError"), "error");
@@ -93,8 +92,7 @@ export function useProfileActions(deps: ProfileActionsDeps) {
       deps.addLog("success", "log.disconnectedServerNamed", profileID, { name });
       deps.notify(t("app.disconnectedServer", { name }));
     } catch (error) {
-      const message =
-        error instanceof Error ? error.message : t("app.connectionError");
+      const message = formatBackendError(error, t, t("app.connectionError"));
       deps.setConnectionError(message);
       deps.addLog("error", "log.connectionError", message);
       deps.notify(t("app.connectionError"), "error");

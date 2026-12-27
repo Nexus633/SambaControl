@@ -207,3 +207,82 @@ func TestListNetworkDriveMappingsAndRemove(t *testing.T) {
 		t.Errorf("removed = %v, want [Z:]", driver.removed)
 	}
 }
+
+func TestRemoveNetworkDriveInUseLogsLocalizedKeyWithoutRawPrompt(t *testing.T) {
+	app := appcore.NewAppWithDataDir(t.TempDir())
+	driver := &fakeNetworkDriver{
+		err: &networkdrive.CommandError{
+			Message: "internal in-use failure",
+			Detail:  "Entweder sind Dateien geöffnet, oder die Suche in den Verzeichnissen auf H: ist noch nicht abgeschlossen. Soll die Verbindung getrennt werden? (J/N) [N]: Es wurde keine gültige Antwort gegeben.",
+			InUse:   true,
+		},
+	}
+	appcore.SetNetwork(app, networkdrive.NewManagerWithDriver(driver))
+
+	err := app.RemoveNetworkDrive("h:")
+	if err == nil || !strings.Contains(err.Error(), "network-drive-detach-in-use") {
+		t.Fatalf("RemoveNetworkDrive() error = %v, want network-drive-detach-in-use", err)
+	}
+
+	entries, err := app.GetAppLogs(10)
+	if err != nil {
+		t.Fatalf("GetAppLogs() error = %v", err)
+	}
+	if len(entries) != 1 {
+		t.Fatalf("len(GetAppLogs()) = %d, want 1", len(entries))
+	}
+	if entries[0].Message != "log.networkDriveDetachInUse" {
+		t.Fatalf("entry.Message = %q, want %q", entries[0].Message, "log.networkDriveDetachInUse")
+	}
+	if entries[0].Params["drive"] != "H:" {
+		t.Fatalf("entry.Params[drive] = %q, want %q", entries[0].Params["drive"], "H:")
+	}
+	if entries[0].Detail != "" {
+		t.Fatalf("entry.Detail = %q, want empty", entries[0].Detail)
+	}
+}
+
+func TestNetworkDriveSuccessOperationsWriteLocalizedLogs(t *testing.T) {
+	app := appcore.NewAppWithDataDir(t.TempDir())
+	driver := &fakeNetworkDriver{}
+	appcore.SetNetwork(app, networkdrive.NewManagerWithDriver(driver))
+
+	created, err := app.CreateServerProfile(serverprofile.Profile{
+		Name: "NAS", Host: "nas.example", Port: 22, Username: "admin",
+	})
+	if err != nil {
+		t.Fatalf("CreateServerProfile() error = %v", err)
+	}
+	if err := app.AddNetworkDrive(created.ID, "archive", "h:", "smb-user", "super-secret-pw", true); err != nil {
+		t.Fatalf("AddNetworkDrive() error = %v", err)
+	}
+	if err := app.RemoveNetworkDrive("h:"); err != nil {
+		t.Fatalf("RemoveNetworkDrive() error = %v", err)
+	}
+	if err := app.ForceRemoveNetworkDrive("h:"); err != nil {
+		t.Fatalf("ForceRemoveNetworkDrive() error = %v", err)
+	}
+
+	entries, err := app.GetAppLogs(10)
+	if err != nil {
+		t.Fatalf("GetAppLogs() error = %v", err)
+	}
+	found := map[string]bool{}
+	for _, entry := range entries {
+		if strings.Contains(entry.Detail, "super-secret-pw") || strings.Contains(entry.Detail, "smb-user") {
+			t.Fatalf("log entry leaked credential material: %#v", entry)
+		}
+		if entry.Message == "log.networkDriveConnected" && entry.Params["drive"] == "H:" && entry.Detail == `\\nas.example\archive` {
+			found["connected"] = true
+		}
+		if entry.Message == "log.networkDriveDetached" && entry.Params["drive"] == "H:" {
+			found["detached"] = true
+		}
+		if entry.Message == "log.networkDriveForceDetached" && entry.Params["drive"] == "H:" {
+			found["forceDetached"] = true
+		}
+	}
+	if !found["connected"] || !found["detached"] || !found["forceDetached"] {
+		t.Fatalf("missing expected network drive log entries: %#v (logs=%#v)", found, entries)
+	}
+}

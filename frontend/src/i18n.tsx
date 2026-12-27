@@ -62,7 +62,9 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
       .then((current) => saveAppSettings({ ...current, language: next }))
       .catch((error: unknown) => {
         const detail = error instanceof Error ? error.message : String(error);
-        void recordAppEvent('error', 'log.appSettingsSaveFailed', detail).catch(() => {});
+        void recordAppEvent('error', 'log.appSettingsSaveFailed', detail).catch((logErr: unknown) => {
+          console.warn('Failed to log settings save error:', logErr);
+        });
       });
   }, []);
 

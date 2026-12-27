@@ -17,6 +17,7 @@ export type ServerSettings = {
 export type AppSettings = {
   language: '' | 'de' | 'en';
   showSpecialShares: boolean;
+  autoCheckUpdates?: boolean;
   updatedAt?: string;
 };
 

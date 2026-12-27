@@ -8,5 +8,12 @@
   "frontend:dev:serverUrl": "auto",
   "author": {
     "name": "Nexus633"
+  },
+  "info": {
+    "companyName": "Nexus633",
+    "productName": "Samba Control",
+    "productVersion": "1.0.0",
+    "copyright": "Copyright (c) 2026 Nexus633",
+    "comments": "Manage Linux Samba servers over SSH from Windows"
   }
 }

@@ -41,6 +41,7 @@ type Facts struct {
 	Warnings        []string          `json:"warnings"`
 }
 
+// ServiceStatus reports whether a detected Samba systemd unit is active.
 type ServiceStatus struct {
 	Name   string `json:"name"`
 	Active bool   `json:"active"`

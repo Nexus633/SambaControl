@@ -1,0 +1,27 @@
+# Changelog
+
+All notable changes to **Samba Control** are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [1.0.0] - 2026-12-27
+
+Initial public release of **Samba Control** — a native Windows desktop application (Go / Wails + React) for managing Linux Samba servers over SSH.
+
+### Added
+- **Server Profiles & Quick Connect:** Store multiple server profiles locally with password or private SSH key authentication, quick connect, and optional Windows DPAPI-encrypted password storage (automatically cleaned up along with server settings when a profile is removed).
+- **Strict SSH Host-Key Verification:** Interactive fingerprint confirmation for unknown or changed SSH host keys in `known_hosts` (supporting hashed `|1|` entries, preserving `@cert-authority`, and rejecting `@revoked` keys).
+- **Server Check & Guided Onboarding:** Read-only inspection of OS, Samba version, configuration, systemd services, and required tools, generating a reviewable setup plan before installing packages or creating `/etc/samba/smb.d` and `/etc/samba/backups`.
+- **Transactional Share Management:** Create, edit, and delete shares as isolated drop-in files with automatic backups, `testparm -s` validation, Samba reload, automatic rollback on error, POSIX ACL permission setup, and a built-in directory browser supporting folders with spaces.
+- **Samba User & Group Management:** List, create, delete, and update passwords for Samba accounts (automatic `nologin` Linux account creation when missing, closing active SMB sessions before destructive actions), plus Linux group and membership management.
+- **Global Configuration & Diagnostics:** Structured and raw `00-global.conf` editor, live Samba logs (`journald` or `log.smbd` fallback), and active SMB connections viewer (`smbstatus -j`).
+- **Windows Network Drive Mapping:** Mount SMB shares to free Windows drive letters via Win32 `WNetAddConnection2W`, safely detach drives with confirmed force-detach for open files, decode OEM/CP850 console output, and display native Windows notifications.
+- **Auto-Updater & Changelog Modal:** Optional automatic GitHub Release update check and background download with SHA-256 checksum & PE executable verification, a Changelog modal, and one-click restart into the installer.
+- **Backup & Localization:** Native Windows Explorer JSON backup export/import (profiles, settings, and app logs without secrets), full English and German UI with localized backend messages, and production build automation (`Build.ps1` with Inno Setup installer and `checksums.txt`).
+
+### Security
+- Credentials, passphrases, and private keys are never written to plaintext logs, backups, profiles, or command-line arguments (`pdbedit`/`smbpasswd` receive passwords exclusively via `stdin`).
+- Strict input validation and POSIX `shellQuote` escaping for all remote commands, path traversal and `%` variable-expansion guards, and HTTPS-only verified update downloads.
+
+[1.0.0]: https://github.com/Nexus633/SambaControl/releases/tag/v1.0.0

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState, type Dispatch, type SetStateAction } from 'react';
 import { EventsOn } from '../wailsjs/runtime/runtime';
+import { useLanguage } from './i18n';
+import { formatBackendError } from './lib/backendMessages';
 import { prepareServer, type HostFacts } from './sshApi';
 
 export type PrepareStepID = 'probe' | 'packages' | 'services' | 'config' | 'verify';
@@ -50,6 +52,7 @@ export function usePrepareServer(
   setHostFactsById: Dispatch<SetStateAction<Record<string, HostFacts>>>,
   options: PrepareOptions = {},
 ) {
+  const { t } = useLanguage();
   const [preparingIDs, setPreparingIDs] = useState<string[]>([]);
   const [prepareErrorsById, setPrepareErrorsById] = useState<Record<string, string>>({});
   const [prepareStepsById, setPrepareStepsById] = useState<Record<string, PrepareStepsMap>>({});
@@ -105,7 +108,7 @@ export function usePrepareServer(
       });
       options.onSuccess?.(profileID, facts);
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Vorbereitung fehlgeschlagen.';
+      const message = formatBackendError(error, t, t('app.serverPrepareFailed'));
       setPrepareErrorsById((current) => ({ ...current, [profileID]: message }));
       setPrepareStepsById((current) => {
         const base = current[profileID] ?? createInitialSteps();

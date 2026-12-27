@@ -21,12 +21,14 @@ type Settings struct {
 	UpdatedAt           time.Time `json:"updatedAt"`
 }
 
+// Store persists per-server non-secret preferences in JSON.
 type Store struct {
 	path string
 	mu   sync.RWMutex
 	data map[string]Settings
 }
 
+// NewStore opens or creates a server settings store at path.
 func NewStore(path string) (*Store, error) {
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return nil, err
@@ -47,6 +49,7 @@ func NewStore(path string) (*Store, error) {
 	return store, nil
 }
 
+// Default returns the default server settings for profileID.
 func Default(profileID string) Settings {
 	return Settings{
 		ProfileID:           profileID,
@@ -56,6 +59,7 @@ func Default(profileID string) Settings {
 	}
 }
 
+// Get returns the saved settings for profileID, or Default if none exist.
 func (s *Store) Get(profileID string) (Settings, error) {
 	if profileID == "" {
 		return Settings{}, fmt.Errorf("server profile ID is required")
@@ -72,6 +76,7 @@ func (s *Store) Get(profileID string) (Settings, error) {
 	return settings, nil
 }
 
+// Save validates and persists settings for a server profile.
 func (s *Store) Save(settings Settings) (Settings, error) {
 	if settings.ProfileID == "" {
 		return Settings{}, fmt.Errorf("server profile ID is required")
@@ -98,6 +103,37 @@ func (s *Store) Save(settings Settings) (Settings, error) {
 		return Settings{}, err
 	}
 	return settings, nil
+}
+
+// Delete removes the stored settings for a deleted server profile.
+func (s *Store) Delete(profileID string) error {
+	if profileID == "" {
+		return fmt.Errorf("server profile ID is required")
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if _, ok := s.data[profileID]; !ok {
+		return nil
+	}
+	delete(s.data, profileID)
+	return s.write()
+}
+
+// Prune removes settings for profile IDs that are no longer present in validProfileIDs.
+func (s *Store) Prune(validProfileIDs map[string]struct{}) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	removed := false
+	for profileID := range s.data {
+		if _, ok := validProfileIDs[profileID]; !ok {
+			delete(s.data, profileID)
+			removed = true
+		}
+	}
+	if !removed {
+		return nil
+	}
+	return s.write()
 }
 
 func (s *Store) write() error {

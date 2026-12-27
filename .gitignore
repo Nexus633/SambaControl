@@ -7,3 +7,4 @@ installer/dist/
 .DS_Store
 Thumbs.db
 build/windows/icon.ico
+TODO.md

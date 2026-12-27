@@ -46,6 +46,14 @@ func (a *App) logNetworkDriveError(message string, err error) {
 	a.logs.Error(message, err.Error())
 }
 
+func normalizeDriveLabel(drive string) string {
+	cleaned := strings.ToUpper(strings.TrimSpace(drive))
+	if len(cleaned) == 1 && cleaned[0] >= 'A' && cleaned[0] <= 'Z' {
+		return cleaned + ":"
+	}
+	return cleaned
+}
+
 // RemoveNetworkDrive disconnects a mapped drive. The Wails boundary returns a
 // stable code so the frontend can translate the reason instead of rendering
 // backend prose; the raw command output remains in the application log.
@@ -53,14 +61,20 @@ func (a *App) RemoveNetworkDrive(drive string) error {
 	if a.network == nil {
 		return fmt.Errorf("Netzwerklaufwerk wird nicht unterstützt")
 	}
+	driveLabel := normalizeDriveLabel(drive)
 	if err := a.network.RemoveDrive(drive, false); err != nil {
-		a.logNetworkDriveError("log.networkDriveDetachFailed", fmt.Errorf("%s: %w", drive, err))
-		code := "network-drive-detach-failed"
 		var commandError *networkdrive.CommandError
 		if errors.As(err, &commandError) && commandError.InUse {
-			code = "network-drive-detach-in-use"
+			if a.logs != nil {
+				a.logs.ErrorWithParams("log.networkDriveDetachInUse", map[string]string{"drive": driveLabel}, "")
+			}
+			return fmt.Errorf("network-drive-detach-in-use: %s", drive)
 		}
-		return fmt.Errorf("%s: %s", code, drive)
+		a.logNetworkDriveError("log.networkDriveDetachFailed", fmt.Errorf("%s: %w", drive, err))
+		return fmt.Errorf("network-drive-detach-failed: %s", drive)
+	}
+	if a.logs != nil {
+		a.logs.InfoWithParams("log.networkDriveDetached", map[string]string{"drive": driveLabel}, "")
 	}
 	return nil
 }
@@ -74,6 +88,9 @@ func (a *App) ForceRemoveNetworkDrive(drive string) error {
 	if err := a.network.RemoveDrive(drive, true); err != nil {
 		a.logNetworkDriveError("log.networkDriveForceDetachFailed", fmt.Errorf("%s: %w", drive, err))
 		return fmt.Errorf("network-drive-force-remove-failed: %s", drive)
+	}
+	if a.logs != nil {
+		a.logs.InfoWithParams("log.networkDriveForceDetached", map[string]string{"drive": normalizeDriveLabel(drive)}, "")
 	}
 	return nil
 }
@@ -97,6 +114,9 @@ func (a *App) AddNetworkDrive(profileID, shareName, driveLetter, username, passw
 	if err := a.network.MapDrive(driveLetter, unc, username, password, savePassword); err != nil {
 		a.logNetworkDriveError("log.networkDriveConnectFailed", err)
 		return err
+	}
+	if a.logs != nil {
+		a.logs.InfoWithParams("log.networkDriveConnected", map[string]string{"drive": normalizeDriveLabel(driveLetter)}, unc)
 	}
 	return nil
 }

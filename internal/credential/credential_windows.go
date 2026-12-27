@@ -27,12 +27,14 @@ var (
 	procLocalFree        = kernel32.NewProc("LocalFree")
 )
 
+// Store persists profile passwords protected with Windows DPAPI.
 type Store struct {
 	mu     sync.Mutex
 	path   string
 	values map[string]string
 }
 
+// New loads or initializes a DPAPI-backed credential store at path.
 func New(path string) (*Store, error) {
 	store := &Store{path: path, values: map[string]string{}}
 	if err := store.load(); err != nil {
@@ -99,6 +101,7 @@ func (s *Store) persist() error {
 	return os.Rename(tmpPath, s.path)
 }
 
+// Set encrypts and stores the password for profileID.
 func (s *Store) Set(profileID, password string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -113,6 +116,7 @@ func (s *Store) Set(profileID, password string) error {
 	return s.persist()
 }
 
+// Get decrypts and returns the saved password for profileID, or "" if none exists.
 func (s *Store) Get(profileID string) (string, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -131,6 +135,7 @@ func (s *Store) Get(profileID string) (string, error) {
 	return string(plain), nil
 }
 
+// Delete removes any saved password for profileID.
 func (s *Store) Delete(profileID string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -138,6 +143,23 @@ func (s *Store) Delete(profileID string) error {
 		return nil
 	}
 	delete(s.values, profileID)
+	return s.persist()
+}
+
+// Prune removes stored credentials for profile IDs not present in validProfileIDs.
+func (s *Store) Prune(validProfileIDs map[string]struct{}) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	removed := false
+	for profileID := range s.values {
+		if _, ok := validProfileIDs[profileID]; !ok {
+			delete(s.values, profileID)
+			removed = true
+		}
+	}
+	if !removed {
+		return nil
+	}
 	return s.persist()
 }
 

@@ -15,6 +15,7 @@ import (
 type Settings struct {
 	Language          string    `json:"language"`
 	ShowSpecialShares bool      `json:"showSpecialShares"`
+	AutoCheckUpdates  bool      `json:"autoCheckUpdates"`
 	UpdatedAt         time.Time `json:"updatedAt"`
 }
 
@@ -30,6 +31,7 @@ func Default() Settings {
 	return Settings{
 		Language:          "",
 		ShowSpecialShares: false,
+		AutoCheckUpdates:  false,
 		UpdatedAt:         time.Now().UTC(),
 	}
 }

@@ -18,6 +18,10 @@ export function CheckDirectoryAccess(arg1, arg2, arg3) {
   return window['go']['main']['App']['CheckDirectoryAccess'](arg1, arg2, arg3);
 }
 
+export function CheckForUpdates() {
+  return window['go']['main']['App']['CheckForUpdates']();
+}
+
 export function ClearAppLogs() {
   return window['go']['main']['App']['ClearAppLogs']();
 }
@@ -74,6 +78,14 @@ export function DisconnectServer(arg1) {
   return window['go']['main']['App']['DisconnectServer'](arg1);
 }
 
+export function DownloadUpdate() {
+  return window['go']['main']['App']['DownloadUpdate']();
+}
+
+export function ExportBackup(arg1, arg2, arg3) {
+  return window['go']['main']['App']['ExportBackup'](arg1, arg2, arg3);
+}
+
 export function ForceRemoveNetworkDrive(arg1) {
   return window['go']['main']['App']['ForceRemoveNetworkDrive'](arg1);
 }
@@ -84,6 +96,10 @@ export function GetAppLogs(arg1) {
 
 export function GetAppSettings() {
   return window['go']['main']['App']['GetAppSettings']();
+}
+
+export function GetAppVersion() {
+  return window['go']['main']['App']['GetAppVersion']();
 }
 
 export function GetSambaConfig(arg1) {
@@ -104,6 +120,14 @@ export function GetServerPassword(arg1) {
 
 export function GetServerSettings(arg1) {
   return window['go']['main']['App']['GetServerSettings'](arg1);
+}
+
+export function ImportBackup(arg1, arg2) {
+  return window['go']['main']['App']['ImportBackup'](arg1, arg2);
+}
+
+export function InstallUpdateAndRestart() {
+  return window['go']['main']['App']['InstallUpdateAndRestart']();
 }
 
 export function ListNetworkDriveLetters() {
@@ -158,6 +182,10 @@ export function RemoveSambaGroupMember(arg1, arg2, arg3) {
   return window['go']['main']['App']['RemoveSambaGroupMember'](arg1, arg2, arg3);
 }
 
+export function ReplaceServerHostKey(arg1, arg2) {
+  return window['go']['main']['App']['ReplaceServerHostKey'](arg1, arg2);
+}
+
 export function SaveAppSettings(arg1) {
   return window['go']['main']['App']['SaveAppSettings'](arg1);
 }
@@ -174,8 +202,8 @@ export function SaveServerSettings(arg1, arg2) {
   return window['go']['main']['App']['SaveServerSettings'](arg1, arg2);
 }
 
-export function SelectPrivateKeyFile() {
-  return window['go']['main']['App']['SelectPrivateKeyFile']();
+export function SelectPrivateKeyFile(arg1, arg2, arg3) {
+  return window['go']['main']['App']['SelectPrivateKeyFile'](arg1, arg2, arg3);
 }
 
 export function TrustServerHostKey(arg1, arg2) {

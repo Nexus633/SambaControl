@@ -11,6 +11,7 @@ import (
 	"time"
 )
 
+// Entry represents one structured local application log record.
 type Entry struct {
 	Timestamp time.Time         `json:"timestamp"`
 	Level     string            `json:"level"`
@@ -19,6 +20,7 @@ type Entry struct {
 	Detail    string            `json:"detail,omitempty"`
 }
 
+// Logger appends JSON-lines log entries with size-based file rotation.
 type Logger struct {
 	mu        sync.Mutex
 	dir       string
@@ -27,6 +29,7 @@ type Logger struct {
 	current   string
 }
 
+// New opens or creates a rotating log store in dir.
 func New(dir string, maxBytes int64, retention int) (*Logger, error) {
 	if maxBytes <= 0 {
 		maxBytes = 1024 * 1024
@@ -40,18 +43,22 @@ func New(dir string, maxBytes int64, retention int) (*Logger, error) {
 	return &Logger{dir: dir, maxBytes: maxBytes, retention: retention, current: filepath.Join(dir, "app.log")}, nil
 }
 
+// Info writes an informational log entry.
 func (l *Logger) Info(message, detail string) {
 	_ = l.write("info", message, nil, detail)
 }
 
+// Error writes an error log entry.
 func (l *Logger) Error(message, detail string) {
 	_ = l.write("error", message, nil, detail)
 }
 
+// InfoWithParams writes an informational log entry with template parameters.
 func (l *Logger) InfoWithParams(message string, params map[string]string, detail string) {
 	_ = l.write("info", message, params, detail)
 }
 
+// ErrorWithParams writes an error log entry with template parameters.
 func (l *Logger) ErrorWithParams(message string, params map[string]string, detail string) {
 	_ = l.write("error", message, params, detail)
 }
@@ -116,6 +123,7 @@ func (l *Logger) rotateIfNeeded() error {
 	return nil
 }
 
+// Read returns up to limit recent log entries ordered newest first.
 func (l *Logger) Read(limit int) ([]Entry, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -159,6 +167,7 @@ func (l *Logger) Read(limit int) ([]Entry, error) {
 	return all, nil
 }
 
+// Clear removes all active and rotated log files in the log directory.
 func (l *Logger) Clear() error {
 	l.mu.Lock()
 	defer l.mu.Unlock()

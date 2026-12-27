@@ -36,10 +36,14 @@ func Create(ctx context.Context, runner EditorRunner, input ShareInput) error {
 // CreateWithRetention adds a new share and prunes old backups.
 func CreateWithRetention(ctx context.Context, runner EditorRunner, input ShareInput, retentionDays int) error {
 	input.Name = strings.TrimSpace(input.Name)
+	cleanPath, err := NormalizeSharePath(input.Path)
+	if err != nil {
+		return err
+	}
+	input.Path = cleanPath
 	if err := validateShare(input, true); err != nil {
 		return err
 	}
-	var err error
 	input.Deactivated, err = resolveDeactivated(ctx, runner, input.ValidUsers)
 	if err != nil {
 		return err
@@ -89,13 +93,17 @@ func Update(ctx context.Context, runner EditorRunner, name string, input ShareIn
 func UpdateWithRetention(ctx context.Context, runner EditorRunner, name string, input ShareInput, retentionDays int) error {
 	name = strings.TrimSpace(name)
 	input.Name = name
+	cleanPath, err := NormalizeSharePath(input.Path)
+	if err != nil {
+		return err
+	}
+	input.Path = cleanPath
 	if isSpecialShare(name) {
 		return fmt.Errorf("Sonderfreigabe %q kann nicht bearbeitet werden", name)
 	}
 	if err := validateShare(input, false); err != nil {
 		return err
 	}
-	var err error
 	input.Deactivated, err = resolveDeactivated(ctx, runner, input.ValidUsers)
 	if err != nil {
 		return err
@@ -153,11 +161,8 @@ func validateShare(input ShareInput, checkName bool) error {
 	if strings.EqualFold(input.Name, "global") {
 		return fmt.Errorf("global ist kein Freigabename")
 	}
-	if input.Path == "" || !strings.HasPrefix(input.Path, "/") {
-		return fmt.Errorf("Pfad muss absolut sein und mit '/' beginnen")
-	}
-	if strings.ContainsAny(input.Path, "\r\n\x00") {
-		return fmt.Errorf("Pfad enthält ungültige Zeichen")
+	if _, err := NormalizeSharePath(input.Path); err != nil {
+		return err
 	}
 	if err := validateOptional(input.Comment); err != nil {
 		return fmt.Errorf("Beschreibung: %w", err)

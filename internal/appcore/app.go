@@ -12,11 +12,13 @@ import (
 	"SambaClient/internal/applog"
 	"SambaClient/internal/apppaths"
 	"SambaClient/internal/appsettings"
+	"SambaClient/internal/appversion"
 	"SambaClient/internal/credential"
 	"SambaClient/internal/networkdrive"
 	"SambaClient/internal/serverprofile"
 	"SambaClient/internal/serversettings"
 	"SambaClient/internal/sshclient"
+	"SambaClient/internal/updater"
 	wailsruntime "github.com/wailsapp/wails/v2/pkg/runtime"
 	"golang.org/x/crypto/ssh"
 )
@@ -33,6 +35,8 @@ type App struct {
 	appSettings        *appsettings.Store
 	credentials        *credential.Store
 	network            *networkdrive.Manager
+	updater            *updater.Manager
+	quitFn             func()
 	notificationsReady bool
 }
 
@@ -69,6 +73,7 @@ func NewAppWithDataDir(dataDir string) *App {
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Samba Control: cannot initialize credential store: %v\n", err)
 	}
+	pruneOrphanedProfileData(profiles, settings, credentials, logger)
 	return &App{
 		connector:   sshclient.NewConnector(knownHostsPath),
 		sessions:    make(map[string]*ssh.Client),
@@ -78,6 +83,44 @@ func NewAppWithDataDir(dataDir string) *App {
 		appSettings: appSettings,
 		credentials: credentials,
 		network:     networkdrive.NewManager(),
+		updater:     updater.NewManager(appversion.Version, filepath.Join(dataDir, "updates")),
+	}
+}
+
+func pruneOrphanedProfileData(
+	profiles *serverprofile.Store,
+	settings *serversettings.Store,
+	credentials *credential.Store,
+	logs *applog.Logger,
+) {
+	if profiles == nil {
+		return
+	}
+	items, err := profiles.List()
+	if err != nil {
+		return
+	}
+	validIDs := make(map[string]struct{}, len(items))
+	for _, item := range items {
+		validIDs[item.ID] = struct{}{}
+	}
+	if settings != nil {
+		if err := settings.Prune(validIDs); err != nil {
+			if logs != nil {
+				logs.Error("log.serverSettingsDeleteFailed", err.Error())
+			} else {
+				fmt.Fprintf(os.Stderr, "Samba Control: cannot prune server settings: %v\n", err)
+			}
+		}
+	}
+	if credentials != nil {
+		if err := credentials.Prune(validIDs); err != nil {
+			if logs != nil {
+				logs.Error("log.credentialDeleteFailed", err.Error())
+			} else {
+				fmt.Fprintf(os.Stderr, "Samba Control: cannot prune credentials: %v\n", err)
+			}
+		}
 	}
 }
 
@@ -90,6 +133,21 @@ func NewAppWithNetwork(profiles *serverprofile.Store, network *networkdrive.Mana
 // SetConnector replaces the SSH connector on an App instance (used by tests).
 func SetConnector(a *App, connector *sshclient.Connector) {
 	a.connector = connector
+}
+
+// SetNetwork replaces the network drive manager on an App instance (used by tests).
+func SetNetwork(a *App, network *networkdrive.Manager) {
+	a.network = network
+}
+
+// SetUpdater replaces the updater manager on an App instance (used by tests).
+func SetUpdater(a *App, manager *updater.Manager) {
+	a.updater = manager
+}
+
+// SetQuitFunc replaces the application quit callback on an App instance (used by tests).
+func SetQuitFunc(a *App, fn func()) {
+	a.quitFn = fn
 }
 
 // Startup stores the Wails context used to cancel connection attempts and

@@ -8,10 +8,12 @@ import (
 	"strings"
 )
 
+// Runner executes a read-only remote command on the Samba host.
 type Runner interface {
 	Execute(ctx context.Context, command, stdin string) (string, error)
 }
 
+// Result contains the fetched Samba log lines along with source and truncation info.
 type Result struct {
 	Source    string   `json:"source"`
 	Entries   []string `json:"entries"`

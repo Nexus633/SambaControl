@@ -20,6 +20,8 @@ type principal struct {
 	name string
 }
 
+// CheckDirectoryAccess verifies via runuser whether each user or group in
+// validUsers has write access to path without modifying permissions.
 func CheckDirectoryAccess(ctx context.Context, runner EditorRunner, path, validUsers string) ([]DirectoryAccessIssue, error) {
 	if err := requireRoot(ctx, runner); err != nil {
 		return nil, err

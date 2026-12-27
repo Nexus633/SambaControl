@@ -1,6 +1,8 @@
 import { useCallback, useState, type Dispatch, type SetStateAction } from 'react';
 import { useLanguage } from '../i18n';
+import { formatBackendError } from '../lib/backendMessages';
 import type { AuditLevel } from '../components/AuditLogProvider';
+import type { PendingHostKey } from '../components/HostKeyConfirmation';
 import type { ToastTone } from '../components/Toast';
 import { toSSHProfile, type ServerProfile } from '../models/serverProfile';
 import {
@@ -8,10 +10,20 @@ import {
   connectServerWithSavedPassword,
   listShares,
   probeServer,
+  replaceServerHostKey,
+  trustServerHostKey,
   type HostFacts,
   type Share,
   type SSHAuth,
+  type SSHConnectResult,
 } from '../sshApi';
+
+type HostKeyTarget = {
+  profile: ServerProfile;
+  auth: SSHAuth;
+  useSavedPassword: boolean;
+  pending: PendingHostKey;
+};
 
 type Deps = {
   profiles: ServerProfile[];
@@ -43,6 +55,9 @@ export function useServerWorkspace({
   const [passphraseTarget, setPassphraseTarget] = useState<{ profile: ServerProfile; keyPath: string } | null>(null);
   const [passphraseBusy, setPassphraseBusy] = useState(false);
   const [passphraseError, setPassphraseError] = useState('');
+  const [hostKeyTarget, setHostKeyTarget] = useState<HostKeyTarget | null>(null);
+  const [hostKeyBusy, setHostKeyBusy] = useState(false);
+  const [hostKeyError, setHostKeyError] = useState('');
 
   const clearShareData = useCallback((profileID: string) => {
     setSharesById((current) => {
@@ -67,7 +82,7 @@ export function useServerWorkspace({
       setHostFactsById((current) => ({ ...current, [profileID]: facts }));
       return facts;
     } catch (error) {
-      const message = error instanceof Error ? error.message : t('app.hostProbeError');
+      const message = formatBackendError(error, t, t('app.hostProbeError'));
       setProbeErrorsById((current) => ({ ...current, [profileID]: message }));
       addLog('error', 'log.hostProbeFailed', message);
       return null;
@@ -83,11 +98,12 @@ export function useServerWorkspace({
       const shares = await listShares(profileID);
       setSharesById((current) => ({ ...current, [profileID]: shares }));
     } catch (error) {
+      const message = formatBackendError(error, t, t('app.sharesLoadError'));
       setShareErrorsById((current) => ({
         ...current,
-        [profileID]: error instanceof Error ? error.message : t('app.sharesLoadError'),
+        [profileID]: message,
       }));
-      addLog('error', 'log.sharesLoadFailed', error instanceof Error ? error.message : undefined);
+      addLog('error', 'log.sharesLoadFailed', message);
     } finally {
       setShareLoadingIDs((current) => current.filter((id) => id !== profileID));
     }
@@ -108,6 +124,19 @@ export function useServerWorkspace({
     });
   }, [addLog, profiles, runHostProbe, runSharesList, setConnectedIDs, setConnectionError]);
 
+  function toPendingHostKey(result: SSHConnectResult, useSavedPassword: boolean): PendingHostKey {
+    if (!result.fingerprint || !result.publicKey) {
+      throw new Error(result.hostKeyChanged ? t('app.hostKeyChanged') : t('app.hostKeyUnknown'));
+    }
+    return {
+      fingerprint: result.fingerprint,
+      previousFingerprints: result.previousFingerprints,
+      publicKey: result.publicKey,
+      changed: Boolean(result.hostKeyChanged),
+      useSavedPassword,
+    };
+  }
+
   async function quickConnect(profile: ServerProfile) {
     setSelectedId(profile.id);
     setConnectionError('');
@@ -120,6 +149,11 @@ export function useServerWorkspace({
       const result = usePassword
         ? await connectServerWithSavedPassword(profile.id, toSSHProfile(profile), auth)
         : await connectServer(profile.id, toSSHProfile(profile), auth);
+      if (result.requiresTrust || result.hostKeyChanged) {
+        setHostKeyTarget({ profile, auth, useSavedPassword: usePassword, pending: toPendingHostKey(result, usePassword) });
+        setHostKeyError('');
+        return;
+      }
       if (result.requiresPassphrase) {
         setPassphraseTarget({ profile, keyPath: profile.keyPath ?? '' });
         setPassphraseError('');
@@ -128,7 +162,7 @@ export function useServerWorkspace({
       if (!result.connected) throw new Error(t('app.connectionError'));
       markConnected(profile.id);
     } catch (error) {
-      const message = error instanceof Error ? error.message : t('app.connectionError');
+      const message = formatBackendError(error, t, t('app.connectionError'));
       setConnectionError(message);
       addLog('error', 'log.connectionError', message);
       notify(message, 'error');
@@ -139,12 +173,19 @@ export function useServerWorkspace({
     if (!passphraseTarget || passphraseBusy) return;
     setPassphraseBusy(true);
     setPassphraseError('');
+    const auth: SSHAuth = {
+      method: 'private-key',
+      privateKeyPath: passphraseTarget.keyPath,
+      privateKeyPassphrase: passphrase,
+    };
     try {
-      const result = await connectServer(passphraseTarget.profile.id, toSSHProfile(passphraseTarget.profile), {
-        method: 'private-key',
-        privateKeyPath: passphraseTarget.keyPath,
-        privateKeyPassphrase: passphrase,
-      });
+      const result = await connectServer(passphraseTarget.profile.id, toSSHProfile(passphraseTarget.profile), auth);
+      if (result.requiresTrust || result.hostKeyChanged) {
+        setHostKeyTarget({ profile: passphraseTarget.profile, auth, useSavedPassword: false, pending: toPendingHostKey(result, false) });
+        setHostKeyError('');
+        setPassphraseTarget(null);
+        return;
+      }
       if (result.requiresPassphrase) {
         setPassphraseError(t('app.passphraseError'));
         return;
@@ -155,9 +196,45 @@ export function useServerWorkspace({
       setPassphraseError('');
       markConnected(profileID);
     } catch (error) {
-      setPassphraseError(error instanceof Error ? error.message : t('app.passphraseError'));
+      setPassphraseError(formatBackendError(error, t, t('app.passphraseError')));
     } finally {
       setPassphraseBusy(false);
+    }
+  }
+
+  async function confirmHostKey() {
+    if (!hostKeyTarget || hostKeyBusy) return;
+    setHostKeyBusy(true);
+    setHostKeyError('');
+    const { profile, auth, useSavedPassword, pending } = hostKeyTarget;
+    const sshProfile = toSSHProfile(profile);
+    try {
+      if (pending.changed) {
+        await replaceServerHostKey(sshProfile, pending.publicKey);
+      } else {
+        await trustServerHostKey(sshProfile, pending.publicKey);
+      }
+      const result = useSavedPassword
+        ? await connectServerWithSavedPassword(profile.id, sshProfile, auth)
+        : await connectServer(profile.id, sshProfile, auth);
+      if (result.requiresTrust || result.hostKeyChanged) {
+        setHostKeyTarget({ profile, auth, useSavedPassword, pending: toPendingHostKey(result, useSavedPassword) });
+        return;
+      }
+      if (result.requiresPassphrase) {
+        setHostKeyTarget(null);
+        setPassphraseTarget({ profile, keyPath: profile.keyPath ?? '' });
+        setPassphraseError('');
+        return;
+      }
+      if (!result.connected) throw new Error(t('app.connectionError'));
+      setHostKeyTarget(null);
+      setHostKeyError('');
+      markConnected(profile.id);
+    } catch (error) {
+      setHostKeyError(formatBackendError(error, t, t('app.connectionError')));
+    } finally {
+      setHostKeyBusy(false);
     }
   }
 
@@ -171,16 +248,32 @@ export function useServerWorkspace({
     shareLoadingIDs,
     onboardingProfileID,
     setOnboardingProfileID,
-    passphraseTarget,
-    setPassphraseTarget,
-    passphraseBusy,
-    passphraseError,
-    setPassphraseError,
+    passphrasePrompt: {
+      target: passphraseTarget,
+      busy: passphraseBusy,
+      error: passphraseError,
+      onCancel: () => {
+        if (passphraseBusy) return;
+        setPassphraseTarget(null);
+        setPassphraseError('');
+      },
+      onSubmit: (passphrase: string) => void submitPassphrase(passphrase),
+    },
+    hostKeyPrompt: {
+      target: hostKeyTarget,
+      busy: hostKeyBusy,
+      error: hostKeyError,
+      onCancel: () => {
+        if (hostKeyBusy) return;
+        setHostKeyTarget(null);
+        setHostKeyError('');
+      },
+      onConfirm: () => void confirmHostKey(),
+    },
     clearShareData,
     runHostProbe,
     runSharesList,
     markConnected,
     quickConnect,
-    submitPassphrase,
   };
 }

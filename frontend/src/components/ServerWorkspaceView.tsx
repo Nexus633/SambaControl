@@ -150,7 +150,7 @@ export default function ServerWorkspaceView({
                 <button className="secondary-button" type="button" disabled>{t('app.refresh')}</button>
               </div>
               <div className="table-header shares-table" role="row">
-                <span>{t('app.shareName')}</span><span>{t('app.sharePath')}</span><span>{t('app.shareComment')}</span><span>{t('app.shareReadOnly')}</span><span>{t('app.sharesActions')}</span>
+                <span>{t('app.shareName')}</span><span>{t('app.sharePath')}</span><span>{t('app.shareCommentColumn')}</span><span>{t('app.shareAccessColumn')}</span><span>{t('app.sharesActions')}</span>
               </div>
               <div className="table-empty">
                 <div className="empty-symbol" aria-hidden="true">—</div>

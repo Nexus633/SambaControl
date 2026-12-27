@@ -3,6 +3,7 @@ import DirectoryPicker from './DirectoryPicker';
 import PeerSelector from './PeerSelector';
 import { checkDirectoryAccess, listSambaGroups, listSambaUsers, type DirectoryAccessIssue, type Group, type Share, type SambaUser } from '../sshApi';
 import { useLanguage } from '../i18n';
+import { formatBackendError, translateBackendText } from '../lib/backendMessages';
 
 export type ShareForm = {
   name: string;
@@ -76,7 +77,7 @@ export default function ShareEditDialog({ profileID, mode, initial, busy, error,
       setAccessIssues(await checkDirectoryAccess(profileID, path.trim(), validUsers.trim()));
       setAccessChecked(true);
     } catch (error) {
-      setAccessError(error instanceof Error ? error.message : t('app.shareAccessError'));
+      setAccessError(formatBackendError(error, t, t('app.shareAccessError')));
     } finally {
       setCheckingAccess(false);
     }
@@ -189,7 +190,7 @@ export default function ShareEditDialog({ profileID, mode, initial, busy, error,
               <ul>
                 {accessIssues.map((issue) => (
                   <li key={`${issue.principal}-${issue.reason}`}>
-                    {issue.principal}: {issue.reason}
+                    {issue.principal}: {translateBackendText(issue.reason, t)}
                   </li>
                 ))}
               </ul>

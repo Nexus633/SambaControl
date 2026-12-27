@@ -51,11 +51,8 @@ func Create(ctx context.Context, runner Runner, username, password string) error
 	if err != nil {
 		return err
 	}
-	if strings.TrimSpace(password) == "" {
-		return fmt.Errorf("Passwort darf nicht leer sein")
-	}
-	if len(password) > 128 {
-		return fmt.Errorf("Passwort ist zu lang (max. 128 Zeichen)")
+	if err := validatePassword(password); err != nil {
+		return err
 	}
 	if err := requireRoot(ctx, runner); err != nil {
 		return err
@@ -77,7 +74,7 @@ func Create(ctx context.Context, runner Runner, username, password string) error
 
 	stdin := password + "\n" + password + "\n"
 	if _, err := runner.Execute(ctx, "pdbedit -a -u "+shellQuote(username)+" -t", stdin); err != nil {
-		return remoteerr.Wrap(err, "Samba-Benutzer konnte nicht angelegt werden")
+		return redactSecretWrap(err, password, "Samba-Benutzer konnte nicht angelegt werden")
 	}
 	return nil
 }
@@ -88,11 +85,8 @@ func ChangePassword(ctx context.Context, runner Runner, username, newPassword st
 	if err != nil {
 		return err
 	}
-	if strings.TrimSpace(newPassword) == "" {
-		return fmt.Errorf("Neues Passwort darf nicht leer sein")
-	}
-	if len(newPassword) > 128 {
-		return fmt.Errorf("Passwort ist zu lang (max. 128 Zeichen)")
+	if err := validatePassword(newPassword); err != nil {
+		return err
 	}
 	if err := requireRoot(ctx, runner); err != nil {
 		return err
@@ -107,7 +101,7 @@ func ChangePassword(ctx context.Context, runner Runner, username, newPassword st
 		return fmt.Errorf("Passwortänderung abgebrochen, weil bestehende SMB-Sessions nicht geschlossen werden konnten: %w", err)
 	}
 	if _, err := runner.Execute(ctx, "smbpasswd -s "+shellQuote(username), stdin); err != nil {
-		return remoteerr.Wrap(err, "Samba-Passwort konnte nicht geändert werden")
+		return redactSecretWrap(err, newPassword, "Samba-Passwort konnte nicht geändert werden")
 	}
 	remaining, err := userSessionIPs(ctx, runner, username)
 	if err != nil {
@@ -295,6 +289,30 @@ func validateUsername(value string) (string, error) {
 		return "", fmt.Errorf("Benutzername darf nur Buchstaben, Ziffern, '.', '_' oder '-' enthalten (max. 32 Zeichen)")
 	}
 	return username, nil
+}
+
+func validatePassword(password string) error {
+	if strings.TrimSpace(password) == "" {
+		return fmt.Errorf("Passwort darf nicht leer sein")
+	}
+	if len(password) > 128 {
+		return fmt.Errorf("Passwort ist zu lang (max. 128 Zeichen)")
+	}
+	if strings.ContainsAny(password, "\r\n\x00") {
+		return fmt.Errorf("Passwort darf keine Zeilenumbrüche oder Nullbytes enthalten")
+	}
+	return nil
+}
+
+func redactSecretWrap(err error, secret, context string) error {
+	if err == nil {
+		return nil
+	}
+	if secret == "" {
+		return remoteerr.Wrap(err, context)
+	}
+	scrubbed := strings.ReplaceAll(err.Error(), secret, "***")
+	return remoteerr.Wrap(fmt.Errorf("%s", scrubbed), context)
 }
 
 func requireRoot(ctx context.Context, runner Runner) error {
