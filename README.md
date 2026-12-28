@@ -12,7 +12,7 @@
 [![GitHub Stars](https://img.shields.io/github/stars/Nexus633/SambaControl?style=flat-square&label=Stars&color=2410c3)](https://github.com/Nexus633/SambaControl/stargazers)
 [![Sponsor](https://img.shields.io/badge/Sponsor-GitHub%20Sponsors-ea4aaa?style=flat-square&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/Nexus633)
 
-**English** · **[Deutsch](docs/de/README.md)** · **[Changelog](CHANGELOG.md)** · **[Roadmap](ROADMAP.md)**
+**English** · **[Deutsch](docs/de/README.md)** · **[Changelog](CHANGELOG.md)** · **[Roadmap](ROADMAP.md)** · **[Trademarks](TRADEMARK.md)**
 
 </div>
 
@@ -143,6 +143,11 @@ Every release undergoes explicit review and verification across:
 ## Support
 
 If Samba Control helps you manage your servers, consider supporting development via [GitHub Sponsors](https://github.com/sponsors/Nexus633).
+
+## Trademarks
+
+**Samba Control** is an independent third-party open-source project and is **not** affiliated with, endorsed by, or sponsored by the Samba Team or Software Freedom Conservancy, Inc.
+"Samba" is a registered trademark of Software Freedom Conservancy, Inc. All other product names and trademarks belong to their respective owners. See [TRADEMARK.md](TRADEMARK.md) for details.
 
 ## License
 
