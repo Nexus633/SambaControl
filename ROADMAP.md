@@ -17,6 +17,8 @@ Plans may evolve based on user feedback — suggestions and pull requests are we
   Selectable log sources in Server Settings (`systemd-journald`, `log.smbd`, and per-client `%m` log files) with improved `%m` fallback and filtering.
 - [ ] **Backup History & One-Click Rollback**
   Browse, compare, and restore configuration snapshots from `/etc/samba/backups` directly inside the app.
+- [ ] **Automatic SELinux Context Management (`samba_share_t`)**
+  On SELinux `Enforcing` hosts (CentOS, RHEL, Rocky, AlmaLinux, Fedora), detect missing `semanage` (`policycoreutils-python-utils`) during Server Check & Guided Onboarding and safely apply `semanage fcontext -a -t samba_share_t` and `restorecon -Rv` for managed share paths.
 
 ## v1.2.0 — Agent Automation (MCP) & Desktop Workflow
 
