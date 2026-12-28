@@ -47,11 +47,11 @@
 
 | Area | Description |
 | :--- | :--- |
-| **Server Profiles & Quick Connect** | Store multiple server profiles locally (name, host, port, SSH user). Authenticate via **password** or **private SSH key**. Unknown or changed host keys require explicit fingerprint verification before any credentials are sent. |
+| **Server Profiles & Quick Connect** | Store multiple server profiles locally (name, host, port, SSH user). Authenticate via **password** or **private SSH key**, supporting both `root` and non-root SSH users with automatic `sudo` elevation (passwordless or session-only `sudo` password) and an optional direct-`root` login warning. Unknown or changed host keys require explicit fingerprint verification before any credentials are sent. |
 | **Encrypted Passwords** | Optionally saved passwords are encrypted via **Windows DPAPI**, bound to your current Windows user account, and stored separately from the server profile. Removing a profile automatically cleans up its settings and saved password. |
 | **Server Check & Guided Setup** | Read-only inspection covering OS, Samba version, configuration, services, and required commands. Missing components produce a **reviewable command plan** before any package is installed or service started. |
-| **User Management** | List, create, delete, and change passwords for Samba users. Missing Linux accounts are automatically created without an interactive SSH shell (and remain intact when deleting the Samba account). Active SMB sessions are closed before destructive updates. |
-| **Group Management** | List regular groups and members, create new groups, add/remove users, and delete empty groups (provided they are not a user's primary group). |
+| **User Management** | List, create, delete, edit optional descriptions, and change passwords for Samba users. Missing Linux accounts are automatically created without an interactive SSH shell (and remain intact when deleting the Samba account). Active SMB sessions are closed before destructive updates. |
+| **Group Management** | List regular groups and members, create new groups, manage optional local descriptions, add/remove users, and delete empty groups (provided they are not a user's primary group). |
 | **Share Management & Network Drives** | Create, edit and delete shares using a built-in **folder browser** that can create missing subdirectories on the fly. Map shares directly to Windows drive letters (with safe detach and confirmed force-detach for open files). |
 | **Safe Config Handling & Diagnostics** | Structured global `smb.conf` editor + raw view, automatic **backups**, `testparm` validation, Samba reload, and **automatic rollback** on failure—plus live Samba logs and active SMB connections. |
 | **Updates, Backup & Localization** | Optional automatic GitHub Release update check & installer download with one-click restart, native Windows Explorer JSON backup export/import, localized local app logs, and **English / German** UI. |
@@ -78,8 +78,8 @@
 | :--- | :--- |
 | **Client** | Windows 10 (version 1809+) or Windows 11 (64-bit) |
 | **Server** | Linux server with SSH and Samba installed |
-| **SSH Rights (Users/Groups)** | Permission to run `pdbedit`, `smbpasswd`, `groupadd`, `usermod`, `gpasswd`, and `groupdel` |
-| **SSH Rights (Shares)** | Write access to Samba configuration, permission to reload Samba, and writable target directories |
+| **SSH Rights (Users/Groups)** | `root` or a non-root SSH user with `sudo` privileges to run `pdbedit`, `smbpasswd`, `groupadd`, `usermod`, `gpasswd`, and `groupdel` |
+| **SSH Rights (Shares)** | `root` or `sudo` write access to Samba configuration, permission to reload Samba, and writable target directories |
 
 ---
 
@@ -87,7 +87,7 @@
 
 | Aspect | Implementation |
 | :--- | :--- |
-| **SSH Keys** | Private keys and passphrases are kept strictly in memory during the session and never written to disk. |
+| **SSH Keys & `sudo`** | Private keys, key passphrases, and session `sudo` passwords are kept strictly in memory during the session and never written to disk. |
 | **Saved Passwords** | Encrypted using **Windows DPAPI**—only decryptable by the same Windows user on the same machine. |
 | **Telemetry & Network** | No credentials are ever transmitted elsewhere. Network calls are limited to your configured SSH server and (for update checks/downloads) the configured GitHub repository. |
 | **Recommendation** | Use a dedicated SSH account with minimal required permissions for Samba administration. |

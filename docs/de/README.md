@@ -47,11 +47,11 @@
 
 | Bereich | Beschreibung |
 | :--- | :--- |
-| **Serverprofile & Quick Connect** | Lokale Verwaltung beliebig vieler Server (Name, Host, Port, SSH-Benutzer). Login wahlweise per **Passwort** oder **privatem SSH-Schlüssel**. Unbekannte oder geänderte Host-Keys müssen vor dem Senden von Zugangsdaten explizit per Fingerabdruck bestätigt werden. |
+| **Serverprofile & Quick Connect** | Lokale Verwaltung beliebig vieler Server (Name, Host, Port, SSH-Benutzer). Login wahlweise per **Passwort** oder **privatem SSH-Schlüssel** – sowohl für `root` als auch für Nicht-Root-SSH-Benutzer mit automatischer `sudo`-Erhöhung (passwortlos oder per Session-Passwort) inklusive Hinweis bei direktem `root`-Login. Unbekannte oder geänderte Host-Keys müssen vor dem Senden von Zugangsdaten explizit per Fingerabdruck bestätigt werden. |
 | **Verschlüsselte Passwörter** | Optional gespeicherte Passwörter werden via **Windows DPAPI** verschlüsselt, an das aktuelle Windows-Benutzerkonto gebunden und getrennt vom Serverprofil abgelegt. Beim Löschen eines Profils werden Einstellungen und Passwort automatisch mit entfernt. |
 | **Serverprüfung & Vorbereitung** | Lesende Systemprüfung (OS, Samba-Version, Konfiguration, Dienste, benötigte Befehle). Bei fehlenden Komponenten erstellt die App einen **prüfbaren Befehlsplan** und installiert/startet erst nach expliziter Bestätigung. |
-| **Benutzerverwaltung** | Samba-Konten auflisten, anlegen, Passwörter ändern und löschen. Fehlende Linux-Systemkonten werden automatisch ohne interaktive SSH-Shell angelegt (bleiben beim Löschen des Samba-Kontos erhalten). Aktive SMB-Sitzungen werden bei Änderungen sauber getrennt. |
-| **Gruppenverwaltung** | Reguläre Gruppen inkl. Mitgliedern anzeigen, neue Gruppen anlegen, Benutzer zuweisen/entfernen sowie leere Gruppen (sofern keine primäre Gruppe) löschen. |
+| **Benutzerverwaltung** | Samba-Konten auflisten, anlegen, optionale Beschreibungen pflegen, Passwörter ändern und löschen. Fehlende Linux-Systemkonten werden automatisch ohne interaktive SSH-Shell angelegt (bleiben beim Löschen des Samba-Kontos erhalten). Aktive SMB-Sitzungen werden bei Änderungen sauber getrennt. |
+| **Gruppenverwaltung** | Reguläre Gruppen inkl. Mitgliedern anzeigen, neue Gruppen anlegen, optionale lokale Beschreibungen pflegen, Benutzer zuweisen/entfernen sowie leere Gruppen (sofern keine primäre Gruppe) löschen. |
 | **Freigaben & Netzlaufwerke** | Freigaben anlegen, bearbeiten und löschen inklusive integriertem **Ordner-Browser** zum Erstellen fehlender Unterverzeichnisse. Freigaben direkt als Windows-Netzlaufwerk verbinden (inkl. sicherer Trennung und bestätigter Zwangstrennung bei offenen Dateien). |
 | **Sicheres Config-Handling & Diagnose** | Strukturierter globaler `smb.conf`-Editor + Rohansicht, automatische **Backups**, `testparm`-Validierung, Samba-Reload und **automatisches Rollback** bei Fehlern – plus Live-Samba-Logs und aktive SMB-Verbindungen. |
 | **Updates, Backup & Sprache** | Optionale automatische Update-Prüfung & Installer-Download via GitHub Releases inkl. Neustart, nativer Windows-Explorer für JSON-Backup Export/Import, lokalisierte App-Logs und **Deutsch / Englisch**. |
@@ -78,8 +78,8 @@
 | :--- | :--- |
 | **Client** | Windows 10 (Version 1809+) oder Windows 11 (64-Bit) |
 | **Server** | Linux-Server mit installiertem SSH- und Samba-Server |
-| **SSH-Rechte (Benutzer/Gruppen)** | Ausführungsrechte für `pdbedit`, `smbpasswd`, `groupadd`, `usermod`, `gpasswd`, `groupdel` |
-| **SSH-Rechte (Freigaben)** | Schreibzugriff auf die Samba-Konfiguration, Rechte zum Neuladen von Samba sowie beschreibbare Zielverzeichnisse |
+| **SSH-Rechte (Benutzer/Gruppen)** | `root` oder ein Nicht-Root-SSH-Benutzer mit `sudo`-Rechten für `pdbedit`, `smbpasswd`, `groupadd`, `usermod`, `gpasswd`, `groupdel` |
+| **SSH-Rechte (Freigaben)** | `root`- oder `sudo`-Schreibzugriff auf die Samba-Konfiguration, Rechte zum Neuladen von Samba sowie beschreibbare Zielverzeichnisse |
 
 ---
 
@@ -87,7 +87,7 @@
 
 | Aspekt | Umsetzung |
 | :--- | :--- |
-| **SSH-Schlüssel** | Private Schlüssel und Passphrases werden ausschließlich im Arbeitsspeicher gehalten und niemals gespeichert. |
+| **SSH-Schlüssel & `sudo`** | Private Schlüssel, Passphrases und Session-`sudo`-Passwörter werden ausschließlich im Arbeitsspeicher gehalten und niemals auf die Festplatte geschrieben. |
 | **Gespeicherte Passwörter** | Verschlüsselung über **Windows DPAPI** – nur unter demselben Windows-Benutzerkonto auf demselben Rechner entschlüsselbar. |
 | **Telemetrie & Netzwerk** | Keine Übertragung von Zugangsdaten an Dritte. Netzwerkzugriffe erfolgen ausschließlich zum konfigurierten SSH-Server sowie (bei Update-Prüfung/-Download) zum hinterlegten GitHub-Repository. |
 | **Empfehlung** | Für die Verwaltung ein eigenes, auf die benötigten Rechte beschränktes SSH-Konto verwenden. |

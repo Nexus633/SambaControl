@@ -66,12 +66,17 @@ func (a *App) ConnectServer(profileID string, profile serverprofile.Profile, aut
 	if previous := a.sessions[profileID]; previous != nil {
 		_ = previous.Close()
 	}
+	prevRunner := a.runners[profileID]
+	delete(a.runners, profileID)
 	a.sessions[profileID] = client
 	if a.sessionUsers == nil {
 		a.sessionUsers = make(map[string]string)
 	}
 	a.sessionUsers[profileID] = strings.TrimSpace(profile.Username)
 	a.mu.Unlock()
+	if prevRunner != nil {
+		_ = prevRunner.Close()
+	}
 	if auth.Method == sshclient.PasswordAuth && auth.Password != "" && !strings.EqualFold(strings.TrimSpace(profile.Username), "root") {
 		a.setSessionSudoPassword(profileID, auth.Password)
 	} else {
@@ -129,14 +134,51 @@ func (a *App) ProbeServer(profileID string) (hostprobe.Facts, error) {
 	}
 	ctx, cancel := context.WithTimeout(ctx, 25*time.Second)
 	defer cancel()
-	facts, err := hostprobe.ProbeSSH(ctx, client, a.getSessionSudoPassword(profileID))
-	if err == nil {
-		a.setSessionPrivilegeMode(profileID, facts.PrivilegeMode)
-		if facts.PrivilegeMode != hostprobe.PrivilegeSudoPassword {
-			a.setSessionSudoPassword(profileID, "")
+
+	mode := a.getSessionPrivilegeMode(profileID)
+	if mode == "" || mode == hostprobe.PrivilegeSudoPasswordRequired || mode == hostprobe.PrivilegeSudoUnavailable {
+		baseMode := hostprobe.DetectPrivilegeBase(ctx, hostprobe.NewSSHRunner(client))
+		if baseMode == hostprobe.PrivilegeSudoPasswordRequired {
+			if pw := a.getSessionSudoPassword(profileID); pw != "" {
+				runner := hostprobe.NewPrivilegeSSHRunner(client, hostprobe.PrivilegeSudoPassword, func() string {
+					return a.getSessionSudoPassword(profileID)
+				})
+				if warmupErr := runner.WarmupWithPassword(ctx, pw); warmupErr == nil {
+					mode = hostprobe.PrivilegeSudoPassword
+					a.setSessionRunner(profileID, client, runner)
+				} else {
+					_ = runner.Close()
+					if warmupErr.Error() == hostprobe.PrivilegeSudoUnavailable {
+						mode = hostprobe.PrivilegeSudoUnavailable
+					} else {
+						mode = hostprobe.PrivilegeSudoPasswordRequired
+					}
+					a.setSessionSudoPassword(profileID, "")
+				}
+			} else {
+				mode = hostprobe.PrivilegeSudoPasswordRequired
+			}
+		} else {
+			mode = baseMode
+			if mode != hostprobe.PrivilegeSudoPassword {
+				a.setSessionSudoPassword(profileID, "")
+			}
 		}
+		a.setSessionPrivilegeMode(profileID, mode)
 	}
-	return facts, err
+
+	var probeRunner hostprobe.Runner
+	if mode == hostprobe.PrivilegeRoot || mode == hostprobe.PrivilegeSudoNoPasswd || mode == hostprobe.PrivilegeSudoPassword {
+		probeRunner = a.getOrCreateRunner(profileID, client, mode)
+	} else {
+		probeRunner = hostprobe.NewSSHRunner(client)
+	}
+	facts, err := hostprobe.Probe(ctx, probeRunner)
+	if err != nil {
+		return facts, err
+	}
+	hostprobe.ApplyPrivilegeMode(&facts, mode)
+	return facts, nil
 }
 
 // SelectPrivateKeyFile opens the native file picker without storing key contents.
@@ -202,11 +244,16 @@ func (a *App) ConnectServerWithSavedPassword(profileID string, profile serverpro
 func (a *App) DisconnectServer(profileID string) error {
 	a.mu.Lock()
 	client := a.sessions[profileID]
+	runner := a.runners[profileID]
 	delete(a.sessions, profileID)
 	delete(a.sessionUsers, profileID)
 	delete(a.sudoPasswords, profileID)
 	delete(a.sudoModes, profileID)
+	delete(a.runners, profileID)
 	a.mu.Unlock()
+	if runner != nil {
+		_ = runner.Close()
+	}
 	if client == nil {
 		if a.logs != nil {
 			a.logs.Info("log.sshAlreadyClosed", profileID)

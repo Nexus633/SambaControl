@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"SambaClient/internal/hostprobe"
+	"golang.org/x/crypto/ssh"
 )
 
 // SetServerSudoPassword validates and stores a session-only sudo password in memory
@@ -18,8 +19,11 @@ func (a *App) SetServerSudoPassword(profileID, password string) error {
 	ctx, cancel := a.commandContext()
 	defer cancel()
 
-	raw := hostprobe.NewSSHRunner(client)
-	if err := hostprobe.VerifySudoPassword(ctx, raw, password); err != nil {
+	runner := hostprobe.NewPrivilegeSSHRunner(client, hostprobe.PrivilegeSudoPassword, func() string {
+		return a.getSessionSudoPassword(profileID)
+	})
+	if err := runner.WarmupWithPassword(ctx, password); err != nil {
+		_ = runner.Close()
 		if a.logs != nil {
 			a.logs.Error("log.sudoAuthFailed", profileID+": "+err.Error())
 		}
@@ -28,6 +32,7 @@ func (a *App) SetServerSudoPassword(profileID, password string) error {
 
 	a.setSessionSudoPassword(profileID, password)
 	a.setSessionPrivilegeMode(profileID, hostprobe.PrivilegeSudoPassword)
+	a.setSessionRunner(profileID, client, runner)
 	if a.logs != nil {
 		a.logs.Info("log.sudoAuthenticated", profileID)
 	}
@@ -76,9 +81,52 @@ func (a *App) getSessionUser(profileID string) string {
 
 func (a *App) clearSessionSudo(profileID string) {
 	a.mu.Lock()
-	defer a.mu.Unlock()
 	delete(a.sudoPasswords, profileID)
 	delete(a.sudoModes, profileID)
+	runner := a.runners[profileID]
+	delete(a.runners, profileID)
+	a.mu.Unlock()
+	if runner != nil {
+		_ = runner.Close()
+	}
+}
+
+func (a *App) setSessionRunner(profileID string, client *ssh.Client, runner *hostprobe.SSHRunner) bool {
+	a.mu.Lock()
+	if a.sessions[profileID] != client {
+		a.mu.Unlock()
+		if runner != nil {
+			_ = runner.Close()
+		}
+		return false
+	}
+	if a.runners == nil {
+		a.runners = make(map[string]*hostprobe.SSHRunner)
+	}
+	prev := a.runners[profileID]
+	a.runners[profileID] = runner
+	a.mu.Unlock()
+	if prev != nil && prev != runner {
+		_ = prev.Close()
+	}
+	return true
+}
+
+func (a *App) getOrCreateRunner(profileID string, client *ssh.Client, mode string) *hostprobe.SSHRunner {
+	a.mu.Lock()
+	if a.sessions[profileID] == client && a.runners != nil {
+		if existing := a.runners[profileID]; existing != nil {
+			a.mu.Unlock()
+			return existing
+		}
+	}
+	a.mu.Unlock()
+
+	runner := hostprobe.NewPrivilegeSSHRunner(client, mode, func() string {
+		return a.getSessionSudoPassword(profileID)
+	})
+	a.setSessionRunner(profileID, client, runner)
+	return runner
 }
 
 func (a *App) remoteRunner(profileID string) (*hostprobe.SSHRunner, error) {
@@ -89,7 +137,7 @@ func (a *App) remoteRunner(profileID string) (*hostprobe.SSHRunner, error) {
 	mode := a.getSessionPrivilegeMode(profileID)
 	if mode == "" {
 		ctx, cancel := a.commandContext()
-		mode = hostprobe.DetectPrivilege(ctx, hostprobe.NewSSHRunner(client), a.getSessionSudoPassword(profileID))
+		mode = hostprobe.DetectPrivilegeSSH(ctx, client, a.getSessionSudoPassword(profileID))
 		cancel()
 		a.setSessionPrivilegeMode(profileID, mode)
 	}
@@ -99,8 +147,5 @@ func (a *App) remoteRunner(profileID string) (*hostprobe.SSHRunner, error) {
 	if mode == hostprobe.PrivilegeSudoUnavailable {
 		return nil, fmt.Errorf(hostprobe.PrivilegeSudoUnavailable)
 	}
-	useSudo := mode == hostprobe.PrivilegeSudoNoPasswd || mode == hostprobe.PrivilegeSudoPassword
-	return hostprobe.NewSudoSSHRunner(client, useSudo, func() string {
-		return a.getSessionSudoPassword(profileID)
-	}), nil
+	return a.getOrCreateRunner(profileID, client, mode), nil
 }

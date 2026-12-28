@@ -14,6 +14,7 @@ import (
 	"SambaClient/internal/appsettings"
 	"SambaClient/internal/appversion"
 	"SambaClient/internal/credential"
+	"SambaClient/internal/hostprobe"
 	"SambaClient/internal/networkdrive"
 	"SambaClient/internal/serverprofile"
 	"SambaClient/internal/serversettings"
@@ -32,6 +33,7 @@ type App struct {
 	sessionUsers       map[string]string
 	sudoPasswords      map[string]string
 	sudoModes          map[string]string
+	runners            map[string]*hostprobe.SSHRunner
 	logs               *applog.Logger
 	profiles           *serverprofile.Store
 	settings           *serversettings.Store
@@ -83,6 +85,7 @@ func NewAppWithDataDir(dataDir string) *App {
 		sessionUsers:  make(map[string]string),
 		sudoPasswords: make(map[string]string),
 		sudoModes:     make(map[string]string),
+		runners:       make(map[string]*hostprobe.SSHRunner),
 		logs:          logger,
 		profiles:    profiles,
 		settings:    settings,
@@ -217,11 +220,19 @@ func Shutdown(a *App, ctx context.Context) {
 	for _, client := range a.sessions {
 		clients = append(clients, client)
 	}
+	runners := make([]*hostprobe.SSHRunner, 0, len(a.runners))
+	for _, runner := range a.runners {
+		runners = append(runners, runner)
+	}
 	a.sessions = make(map[string]*ssh.Client)
 	a.sessionUsers = make(map[string]string)
 	a.sudoPasswords = make(map[string]string)
 	a.sudoModes = make(map[string]string)
+	a.runners = make(map[string]*hostprobe.SSHRunner)
 	a.mu.Unlock()
+	for _, runner := range runners {
+		_ = runner.Close()
+	}
 	for _, client := range clients {
 		_ = client.Close()
 	}

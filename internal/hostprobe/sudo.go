@@ -1,7 +1,6 @@
 package hostprobe
 
 import (
-	"bytes"
 	"context"
 	"fmt"
 	"strings"
@@ -25,15 +24,6 @@ const (
 // ExecuteRunner runs remote commands with optional stdin.
 type ExecuteRunner interface {
 	Execute(ctx context.Context, command, stdin string) (string, error)
-}
-
-// NewSudoSSHRunner creates an SSHRunner that elevates commands with sudo when useSudo is true.
-func NewSudoSSHRunner(client *ssh.Client, useSudo bool, getPassword func() string) *SSHRunner {
-	return &SSHRunner{
-		client:          client,
-		useSudo:         useSudo,
-		getSudoPassword: getPassword,
-	}
 }
 
 // ShellQuote wraps value in POSIX single quotes for safe shell interpolation.
@@ -131,6 +121,85 @@ func isSudoInvalidPasswordError(output string) bool {
 	return false
 }
 
+const privilegeProbeScript = `uid=$(id -u 2>/dev/null)
+printf 'UID=%s\n' "$uid"
+if [ "$uid" = "0" ]; then exit 0; fi
+sudo_bin=$(command -v sudo 2>/dev/null || true)
+printf 'SUDO=%s\n' "$sudo_bin"
+if [ -z "$sudo_bin" ]; then exit 0; fi
+nopass_out=$(sudo -n true 2>&1)
+nopass_rc=$?
+printf 'NOPASS_RC=%d\n' "$nopass_rc"
+printf 'NOPASS_OUT=%s\n' "$nopass_out"`
+
+// ParsePrivilegeProbeOutput classifies privilege mode from privilegeProbeScript output.
+func ParsePrivilegeProbeOutput(output string) string {
+	var uid, sudoBin, nopassRC string
+	var nopassOutLines []string
+	inOut := false
+	for _, line := range strings.Split(strings.ReplaceAll(output, "\r\n", "\n"), "\n") {
+		switch {
+		case strings.HasPrefix(line, "UID="):
+			uid = strings.TrimSpace(strings.TrimPrefix(line, "UID="))
+			inOut = false
+		case strings.HasPrefix(line, "SUDO="):
+			sudoBin = strings.TrimSpace(strings.TrimPrefix(line, "SUDO="))
+			inOut = false
+		case strings.HasPrefix(line, "NOPASS_RC="):
+			nopassRC = strings.TrimSpace(strings.TrimPrefix(line, "NOPASS_RC="))
+			inOut = false
+		case strings.HasPrefix(line, "NOPASS_OUT="):
+			nopassOutLines = append(nopassOutLines, strings.TrimPrefix(line, "NOPASS_OUT="))
+			inOut = true
+		case inOut:
+			nopassOutLines = append(nopassOutLines, line)
+		}
+	}
+	if uid == "0" {
+		return PrivilegeRoot
+	}
+	if sudoBin == "" {
+		return PrivilegeSudoUnavailable
+	}
+	if nopassRC == "0" {
+		return PrivilegeSudoNoPasswd
+	}
+	if IsSudoDeniedError(strings.Join(nopassOutLines, "\n")) {
+		return PrivilegeSudoUnavailable
+	}
+	return PrivilegeSudoPasswordRequired
+}
+
+// DetectPrivilegeBase checks root, sudo availability, and passwordless sudo in one SSH call.
+func DetectPrivilegeBase(ctx context.Context, raw ExecuteRunner) string {
+	if raw == nil {
+		return PrivilegeSudoUnavailable
+	}
+	out, err := raw.Execute(ctx, privilegeProbeScript, "")
+	if strings.TrimSpace(out) != "" {
+		return ParsePrivilegeProbeOutput(out)
+	}
+	if err != nil {
+		return PrivilegeSudoUnavailable
+	}
+	return PrivilegeSudoUnavailable
+}
+
+// DetectPrivilegeSSH detects privilege mode in 1 SSH call (plus 1 if sudoPassword must be verified).
+func DetectPrivilegeSSH(ctx context.Context, client *ssh.Client, sudoPassword string) string {
+	raw := NewSSHRunner(client)
+	mode := DetectPrivilegeBase(ctx, raw)
+	if mode != PrivilegeSudoPasswordRequired || sudoPassword == "" {
+		return mode
+	}
+	if verifyErr := VerifySudoPassword(ctx, raw, sudoPassword); verifyErr == nil {
+		return PrivilegeSudoPassword
+	} else if verifyErr.Error() == PrivilegeSudoUnavailable {
+		return PrivilegeSudoUnavailable
+	}
+	return PrivilegeSudoPasswordRequired
+}
+
 // DetectPrivilege checks whether the connected SSH user is root or can elevate via sudo.
 func DetectPrivilege(ctx context.Context, raw ExecuteRunner, sudoPassword string) string {
 	if raw == nil {
@@ -180,99 +249,4 @@ func VerifySudoPassword(ctx context.Context, raw ExecuteRunner, password string)
 		return fmt.Errorf(PrivilegeSudoUnavailable)
 	}
 	return fmt.Errorf("sudo-password-invalid")
-}
-
-func (r *SSHRunner) executeRaw(ctx context.Context, command, stdin string) (string, error) {
-	stdout, stderr, err := r.executeRawSplit(ctx, command, stdin)
-	if stdout != "" && stderr != "" {
-		return stdout + "\n" + stderr, err
-	}
-	if stdout != "" {
-		return stdout, err
-	}
-	return stderr, err
-}
-
-func (r *SSHRunner) executeRawSplit(ctx context.Context, command, stdin string) (string, string, error) {
-	if err := ctx.Err(); err != nil {
-		return "", "", err
-	}
-	session, err := r.client.NewSession()
-	if err != nil {
-		return "", "", err
-	}
-	defer session.Close()
-
-	session.Stdin = strings.NewReader(stdin)
-	var stdoutBuf, stderrBuf bytes.Buffer
-	session.Stdout = &stdoutBuf
-	session.Stderr = &stderrBuf
-	var commandErr error
-	done := make(chan struct{})
-	go func() {
-		commandErr = session.Run(command)
-		close(done)
-	}()
-	select {
-	case <-done:
-		return strings.TrimSpace(stdoutBuf.String()), strings.TrimSpace(stderrBuf.String()), commandErr
-	case <-ctx.Done():
-		_ = session.Close()
-		return "", "", ctx.Err()
-	}
-}
-
-func sudoSuccessOutput(stdout, stderr string, stdoutOnly bool) string {
-	if stdoutOnly || stdout != "" {
-		return stdout
-	}
-	return stderr
-}
-
-func combineOutput(stdout, stderr string) string {
-	if stdout != "" && stderr != "" {
-		return stderr + "\n" + stdout
-	}
-	if stderr != "" {
-		return stderr
-	}
-	return stdout
-}
-
-func (r *SSHRunner) executeWithSudo(ctx context.Context, command, stdin string, stdoutOnly bool) (string, error) {
-	stdout, stderr, err := r.executeRawSplit(ctx, BuildSudoNoPassCommand(command), stdin)
-	if err == nil {
-		return sudoSuccessOutput(stdout, stderr, stdoutOnly), nil
-	}
-	combined := combineOutput(stdout, stderr) + " " + err.Error()
-	if !IsSudoPasswordRequiredError(combined) {
-		if IsSudoDeniedError(combined) {
-			return "", fmt.Errorf(PrivilegeSudoUnavailable)
-		}
-		return combineOutput(stdout, stderr), err
-	}
-	var password string
-	if r.getSudoPassword != nil {
-		password = r.getSudoPassword()
-	}
-	if password == "" {
-		return "", fmt.Errorf(PrivilegeSudoPasswordRequired)
-	}
-	stdout, stderr, err = r.executeRawSplit(ctx, BuildSudoPasswordCommand(command, stdin != ""), password+"\n"+stdin)
-	if err == nil {
-		return sudoSuccessOutput(stdout, stderr, stdoutOnly), nil
-	}
-	out := RedactSudoSecret(combineOutput(stdout, stderr), password)
-	scrubbedErr := RedactSudoSecret(err.Error(), password)
-	errCombined := out + " " + scrubbedErr
-	if IsSudoDeniedError(errCombined) {
-		return "", fmt.Errorf(PrivilegeSudoUnavailable)
-	}
-	if isSudoInvalidPasswordError(errCombined) {
-		return "", fmt.Errorf("sudo-password-invalid")
-	}
-	if out != "" {
-		return out, fmt.Errorf("%s: %s", scrubbedErr, out)
-	}
-	return out, fmt.Errorf("%s", scrubbedErr)
 }

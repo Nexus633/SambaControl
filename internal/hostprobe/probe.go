@@ -6,6 +6,8 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
+	"sync/atomic"
 
 	"golang.org/x/crypto/ssh"
 )
@@ -57,7 +59,12 @@ type Runner interface {
 type SSHRunner struct {
 	client          *ssh.Client
 	useSudo         bool
+	privilegeMode   string
+	preferPassword  atomic.Bool
 	getSudoPassword func() string
+	shellMu         sync.Mutex
+	shell           *PersistentShell
+	closed          bool
 }
 
 // NewSSHRunner adapts an SSH client to the remote command runner.
@@ -110,6 +117,11 @@ func (r *SSHRunner) Output(ctx context.Context, command string) (string, error) 
 	}
 }
 
+// RunBatchProbe executes the batched host-probe script and returns its raw output.
+func (r *SSHRunner) RunBatchProbe(ctx context.Context, script string) (string, error) {
+	return r.Output(ctx, script)
+}
+
 // Probe collects host facts. It invokes only fixed read-only commands and never uses profile data
 // in a remote command string.
 func Probe(ctx context.Context, runner Runner) (Facts, error) {
@@ -119,6 +131,9 @@ func Probe(ctx context.Context, runner Runner) (Facts, error) {
 	}
 	if runner == nil {
 		return facts, fmt.Errorf("host probe runner is unavailable")
+	}
+	if batchRunner, ok := runner.(BatchProbeRunner); ok {
+		return probeWithBatchRunner(ctx, batchRunner)
 	}
 
 	osRelease, osReleaseErr := probeOutput(ctx, runner, "cat /etc/os-release")
@@ -247,10 +262,9 @@ func Probe(ctx context.Context, runner Runner) (Facts, error) {
 
 // ProbeSSH detects root/sudo privileges for the SSH client and runs Probe using elevation when available.
 func ProbeSSH(ctx context.Context, client *ssh.Client, sudoPassword string) (Facts, error) {
-	raw := NewSSHRunner(client)
-	mode := DetectPrivilege(ctx, raw, sudoPassword)
-	useSudo := mode == PrivilegeSudoNoPasswd || mode == PrivilegeSudoPassword
-	probeRunner := NewSudoSSHRunner(client, useSudo, func() string { return sudoPassword })
+	mode := DetectPrivilegeSSH(ctx, client, sudoPassword)
+	probeRunner := NewPrivilegeSSHRunner(client, mode, func() string { return sudoPassword })
+	defer probeRunner.Close()
 	facts, err := Probe(ctx, probeRunner)
 	if err != nil {
 		return facts, err

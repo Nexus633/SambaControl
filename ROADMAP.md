@@ -7,8 +7,6 @@ Plans may evolve based on user feedback — suggestions and pull requests are we
 
 - **Windows Accounts & Active Directory / Domain Integration**
   Detect domain join / Winbind status, support `DOMAIN\user` and `@DOMAIN\group` principals in shares, and map network drives with domain credentials.
-- **`sudo` Support for Non-Root SSH Users**
-  Allow managing Samba servers where direct `root` SSH login is disabled.
 - **Windows Network Drive Error 1219 Cleanup (`feat/networkdrive-1219-cleanup`)**
   Targeted per-server cleanup of stale Windows SMB / `IPC$` sessions via `WNetOpenEnumW` / `WNetCancelConnection2W` (no local admin rights required, leaving other servers untouched), plus automatic `IPC$` cleanup when disconnecting the last mapped drive for a server.
 - **Share Disk Usage (`df -h`)**
@@ -25,3 +23,5 @@ Plans may evolve based on user feedback — suggestions and pull requests are we
   Support Windows OpenSSH Agent / Pageant for passwordless private-key authentication.
 - **Improved Samba Server Logs**
   Selectable log sources in Server Settings (`systemd-journald`, `log.smbd`, and per-client `%m` log files) with improved `%m` fallback and filtering.
+- **Built-in MCP Server (`feat/mcp-server`)**
+  Embedded directly in `SambaControl.exe` as a headless CLI subcommand (`SambaControl.exe mcp`, no separate binary needed; communicates via redirected stdio pipes without launching WebView2/GUI, with optional console attachment for interactive flags). Reuses `internal/appcore`, saved server profiles, strict `known_hosts` verification, the DPAPI credential store, and audit logging (`applog`), with opt-in access control (Read-Only vs. Read/Write, never exposing plaintext secrets). Exposes structured MCP tools for AI agents to manage server profiles, SSH/probe/onboarding, shares, Samba users & groups, global `smb.conf`, active SMB connections, logs, and Windows network drives.
