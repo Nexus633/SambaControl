@@ -86,19 +86,25 @@ export default function ServerSidebar({
         <div className="server-empty">{t('app.noProfiles')}</div>
       ) : (
         <div className="server-list">
-          {profiles.map((profile) => (
-            <div className="server-row" key={profile.id}>
+          {profiles.map((profile) => {
+            const isConnected = connectedIDs.includes(profile.id);
+            const isSelected = selectedId === profile.id;
+            return (
+            <div className={`server-row${isSelected ? ' is-selected' : ''}`} key={profile.id}>
               <button
-                className={`server-item${selectedId === profile.id ? ' selected' : ''}`}
+                className={`server-item${isSelected ? ' selected' : ''}`}
                 type="button"
-                aria-pressed={selectedId === profile.id}
+                aria-pressed={isSelected}
                 onClick={() => onSelectProfile(profile.id)}
               >
-                <span className="server-item-name">{profile.name}</span>
-                <span className="server-item-host">{profile.host}</span>
+                <span className="server-item-name-row">
+                  {isConnected && <span className="status-dot is-connected" aria-hidden="true" />}
+                  <span className="server-item-name" title={profile.name}>{profile.name}</span>
+                </span>
+                <span className="server-item-host" title={profile.host}>{profile.host}</span>
               </button>
               <div className="server-actions">
-                {connectedIDs.includes(profile.id) ? (
+                {isConnected ? (
                   <button
                     className="server-action stop"
                     type="button"
@@ -139,7 +145,8 @@ export default function ServerSidebar({
                 </button>
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
       <div className="sidebar-footer">

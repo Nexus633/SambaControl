@@ -37,3 +37,5 @@ Plans may evolve based on user feedback — suggestions and pull requests are we
   Configure and inspect Linux filesystem quotas (`quota` / `setquota` / `repquota` on ext4 and `xfs_quota` on XFS), which Samba respects natively and reports to Windows clients — including automatic detection and package installation (`quota`, `xfsprogs`) during Server Check & Guided Onboarding.
 - [ ] **Windows Accounts & Active Directory / Domain Integration**
   Detect domain join / Winbind status, support `DOMAIN\user` and `@DOMAIN\group` principals in shares, and map network drives with domain credentials.
+- [ ] **Server Profile Folders & Search**
+  Organize server profiles into collapsible folders/groups (WinSCP-style) with an optional quick search/filter bar in the sidebar for larger server lists.
