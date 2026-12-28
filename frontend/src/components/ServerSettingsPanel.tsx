@@ -186,6 +186,7 @@ export default function ServerSettingsPanel({
   useEffect(() => {
     if (!onRegisterUnsavedGuard) return;
     onRegisterUnsavedGuard({
+      dirty: isConfigDirty,
       isDirty: () => isConfigDirty,
       save: saveConfig,
       discard: discardConfig,
@@ -216,37 +217,42 @@ export default function ServerSettingsPanel({
       {error && <p className="storage-error" role="alert">{error}</p>}
       {settings && (
         <>
-          <div className="settings-tabs" role="tablist" aria-label={t('app.serverSettingsTabs')}>
-            <button
-              role="tab"
-              id="server-settings-configuration-tab"
-              aria-controls="server-settings-configuration-panel"
-              aria-selected={tab === 'configuration'}
-              className={tab === 'configuration' ? 'is-active' : ''}
-              onClick={() => switchTab('configuration')}
-            >
-              {t('app.serverSettingsTabConfiguration')}
-            </button>
-            <button
-              role="tab"
-              id="server-settings-logs-tab"
-              aria-controls="server-settings-logs-panel"
-              aria-selected={tab === 'logs'}
-              className={tab === 'logs' ? 'is-active' : ''}
-              onClick={() => switchTab('logs')}
-            >
-              {t('app.serverSettingsTabLogs')}
-            </button>
-            <button
-              role="tab"
-              id="server-settings-connections-tab"
-              aria-controls="server-settings-connections-panel"
-              aria-selected={tab === 'connections'}
-              className={tab === 'connections' ? 'is-active' : ''}
-              onClick={() => switchTab('connections')}
-            >
-              {t('app.serverSettingsTabConnections')}
-            </button>
+          <div className="settings-tabs-row">
+            <div className="settings-tabs" role="tablist" aria-label={t('app.serverSettingsTabs')}>
+              <button
+                role="tab"
+                id="server-settings-configuration-tab"
+                aria-controls="server-settings-configuration-panel"
+                aria-selected={tab === 'configuration'}
+                className={tab === 'configuration' ? 'is-active' : ''}
+                onClick={() => switchTab('configuration')}
+              >
+                {t('app.serverSettingsTabConfiguration')}
+              </button>
+              <button
+                role="tab"
+                id="server-settings-logs-tab"
+                aria-controls="server-settings-logs-panel"
+                aria-selected={tab === 'logs'}
+                className={tab === 'logs' ? 'is-active' : ''}
+                onClick={() => switchTab('logs')}
+              >
+                {t('app.serverSettingsTabLogs')}
+              </button>
+              <button
+                role="tab"
+                id="server-settings-connections-tab"
+                aria-controls="server-settings-connections-panel"
+                aria-selected={tab === 'connections'}
+                className={tab === 'connections' ? 'is-active' : ''}
+                onClick={() => switchTab('connections')}
+              >
+                {t('app.serverSettingsTabConnections')}
+              </button>
+            </div>
+            {isConfigDirty && (
+              <span className="settings-badge unsaved-badge">{t('app.unsavedChangesBadge')}</span>
+            )}
           </div>
 
           <div
@@ -262,12 +268,7 @@ export default function ServerSettingsPanel({
                     <h2>{t('app.serverSettingsSambaConfig')}</h2>
                     <p>{t('app.serverSettingsSambaConfigHint')}</p>
                   </div>
-                  <div className="toolbar-actions">
-                    {isConfigDirty && (
-                      <span className="settings-badge unsaved-badge">{t('app.unsavedChangesBadge')}</span>
-                    )}
-                    <span className="settings-badge">00-global.conf</span>
-                  </div>
+                  <span className="settings-badge">00-global.conf</span>
                 </div>
                 <div className="config-mode" role="tablist" aria-label={t('app.serverSettingsConfigMode')}>
                   <button

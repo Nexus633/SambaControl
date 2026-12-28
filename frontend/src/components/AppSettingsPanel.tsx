@@ -135,9 +135,6 @@ export default function AppSettingsPanel({
           <p className="page-subtitle">{t('app.settingsSubtitle')}</p>
         </div>
         <div className="toolbar-actions">
-          {draft.hasUnsavedChanges && (
-            <span className="settings-badge unsaved-badge">{t('app.unsavedChangesBadge')}</span>
-          )}
           <button
             className="primary-button"
             type="button"
@@ -152,25 +149,30 @@ export default function AppSettingsPanel({
         </div>
       </div>
 
-      <div className="settings-tabs" role="tablist" aria-label={t('app.settingsTitle')}>
-        <button
-          role="tab"
-          type="button"
-          aria-selected={settingsTab === 'general'}
-          className={settingsTab === 'general' ? 'is-active' : ''}
-          onClick={() => setSettingsTab('general')}
-        >
-          {t('app.general')}
-        </button>
-        <button
-          role="tab"
-          type="button"
-          aria-selected={settingsTab === 'logs'}
-          className={settingsTab === 'logs' ? 'is-active' : ''}
-          onClick={() => setSettingsTab('logs')}
-        >
-          {t('app.logsTab')}
-        </button>
+      <div className="settings-tabs-row">
+        <div className="settings-tabs" role="tablist" aria-label={t('app.settingsTitle')}>
+          <button
+            role="tab"
+            type="button"
+            aria-selected={settingsTab === 'general'}
+            className={settingsTab === 'general' ? 'is-active' : ''}
+            onClick={() => setSettingsTab('general')}
+          >
+            {t('app.general')}
+          </button>
+          <button
+            role="tab"
+            type="button"
+            aria-selected={settingsTab === 'logs'}
+            className={settingsTab === 'logs' ? 'is-active' : ''}
+            onClick={() => setSettingsTab('logs')}
+          >
+            {t('app.logsTab')}
+          </button>
+        </div>
+        {draft.hasUnsavedChanges && (
+          <span className="settings-badge unsaved-badge">{t('app.unsavedChangesBadge')}</span>
+        )}
       </div>
 
       {message && <p className="storage-error" role="status">{message}</p>}

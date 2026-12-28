@@ -99,6 +99,7 @@ export function useAppSettingsDraft(
   useEffect(() => {
     if (!onRegisterUnsavedGuard) return;
     onRegisterUnsavedGuard({
+      dirty: hasUnsavedChanges,
       isDirty: () => hasUnsavedChanges,
       save: saveAll,
       discard: discardDraft,

@@ -1,6 +1,12 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  confirmAppQuit,
+  onAppBeforeClose,
+  setHasUnsavedChanges,
+} from '../unsavedGuardApi';
 
 export type UnsavedGuardHandle = {
+  dirty: boolean;
   isDirty: () => boolean;
   save: () => Promise<boolean>;
   discard: () => void;
@@ -13,6 +19,7 @@ export function useUnsavedChangesGuard() {
 
   const registerGuard = useCallback((guard: UnsavedGuardHandle | null) => {
     guardRef.current = guard;
+    setHasUnsavedChanges(Boolean(guard?.dirty));
   }, []);
 
   const guardAction = useCallback((action: () => void) => {
@@ -22,6 +29,18 @@ export function useUnsavedChangesGuard() {
     }
     setPendingAction(() => action);
   }, []);
+
+  useEffect(() => {
+    const unsubscribe = onAppBeforeClose(() => {
+      guardAction(() => {
+        void confirmAppQuit();
+      });
+    });
+    return () => {
+      unsubscribe();
+      setHasUnsavedChanges(false);
+    };
+  }, [guardAction]);
 
   const cancel = useCallback(() => {
     if (!busy) {

@@ -435,6 +435,8 @@ h1 { margin: 0; color: var(--text); font-size: 21px; font-weight: 650; letter-sp
 }
 
 .settings-panel { display: flex; flex-direction: column; gap: 12px; }
+.settings-tabs-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.share-panel > .settings-tabs-row { padding-right: 14px; }
 .settings-tabs { display: flex; gap: 4px; width: max-content; max-width: 100%; padding: 3px; border: 1px solid var(--border); background: var(--background); }
 .settings-tabs button { border: 0; background: transparent; color: var(--text-muted); padding: 7px 12px; font: inherit; font-size: 11px; cursor: pointer; }
 .settings-tabs button.is-active { background: var(--card); color: var(--text); box-shadow: inset 0 0 0 1px var(--border); }

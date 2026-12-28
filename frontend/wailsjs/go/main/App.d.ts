@@ -28,6 +28,8 @@ export function CleanupServerNetworkSessions(arg1:string):Promise<number>;
 
 export function ClearAppLogs():Promise<void>;
 
+export function ConfirmQuit():Promise<void>;
+
 export function ConnectServer(arg1:string,arg2:serverprofile.Profile,arg3:sshclient.Auth):Promise<sshclient.ConnectResult>;
 
 export function ConnectServerWithSavedPassword(arg1:string,arg2:serverprofile.Profile,arg3:sshclient.Auth):Promise<sshclient.ConnectResult>;
@@ -117,6 +119,8 @@ export function SaveServerPassword(arg1:string,arg2:string):Promise<void>;
 export function SaveServerSettings(arg1:string,arg2:serversettings.Settings):Promise<serversettings.Settings>;
 
 export function SelectPrivateKeyFile(arg1:string,arg2:string,arg3:string):Promise<string>;
+
+export function SetHasUnsavedChanges(arg1:boolean):Promise<void>;
 
 export function SetServerSudoPassword(arg1:string,arg2:string):Promise<void>;
 

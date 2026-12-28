@@ -274,4 +274,6 @@ export type WailsApp = {
     keyFilterLabel: string,
     allFilesLabel: string,
   ): Promise<string>;
+  SetHasUnsavedChanges?(dirty: boolean): Promise<void>;
+  ConfirmQuit?(): Promise<void>;
 };

@@ -30,6 +30,10 @@ export function ClearAppLogs() {
   return window['go']['main']['App']['ClearAppLogs']();
 }
 
+export function ConfirmQuit() {
+  return window['go']['main']['App']['ConfirmQuit']();
+}
+
 export function ConnectServer(arg1, arg2, arg3) {
   return window['go']['main']['App']['ConnectServer'](arg1, arg2, arg3);
 }
@@ -208,6 +212,10 @@ export function SaveServerSettings(arg1, arg2) {
 
 export function SelectPrivateKeyFile(arg1, arg2, arg3) {
   return window['go']['main']['App']['SelectPrivateKeyFile'](arg1, arg2, arg3);
+}
+
+export function SetHasUnsavedChanges(arg1) {
+  return window['go']['main']['App']['SetHasUnsavedChanges'](arg1);
 }
 
 export function SetServerSudoPassword(arg1, arg2) {

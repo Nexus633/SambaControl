@@ -24,12 +24,18 @@ func (a *App) shutdown(ctx context.Context) {
 	appcore.Shutdown(a.App, ctx)
 }
 
+func (a *App) beforeClose(ctx context.Context) bool {
+	return appcore.BeforeClose(a.App, ctx)
+}
+
 func main() {
 	// Create an instance of the app structure
 	app := &App{App: appcore.NewApp()}
 
 	// Create application with options
-	err := wails.Run(appcore.BuildAppOptions(assets, app.startup, app.shutdown, app))
+	opts := appcore.BuildAppOptions(assets, app.startup, app.shutdown, app)
+	opts.OnBeforeClose = app.beforeClose
+	err := wails.Run(opts)
 
 	if err != nil {
 		println("Error:", err.Error())

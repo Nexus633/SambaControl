@@ -42,6 +42,9 @@ type App struct {
 	network            *networkdrive.Manager
 	updater            *updater.Manager
 	quitFn             func()
+	emitEventFn        func(ctx context.Context, event string)
+	hasUnsavedChanges  bool
+	allowQuit          bool
 	notificationsReady bool
 }
 
@@ -236,4 +239,62 @@ func Shutdown(a *App, ctx context.Context) {
 	for _, client := range clients {
 		_ = client.Close()
 	}
+}
+
+// SetHasUnsavedChanges records whether the UI currently holds unsaved changes
+// so the native window close handler can prompt before exiting.
+func (a *App) SetHasUnsavedChanges(dirty bool) {
+	a.mu.Lock()
+	a.hasUnsavedChanges = dirty
+	a.mu.Unlock()
+}
+
+// ConfirmQuit approves closing the application window even when unsaved changes
+// were previously flagged and initiates shutdown.
+func (a *App) ConfirmQuit() {
+	a.mu.Lock()
+	a.allowQuit = true
+	a.hasUnsavedChanges = false
+	ctx := a.ctx
+	quitFn := a.quitFn
+	a.mu.Unlock()
+	if quitFn != nil {
+		quitFn()
+		return
+	}
+	if ctx != nil {
+		wailsruntime.Quit(ctx)
+	}
+}
+
+// BeforeClose prevents the Wails window from closing immediately when unsaved
+// changes are active and notifies the frontend to show the confirmation dialog.
+func BeforeClose(a *App, ctx context.Context) bool {
+	if a == nil {
+		return false
+	}
+	a.mu.Lock()
+	shouldBlock := a.hasUnsavedChanges && !a.allowQuit
+	emit := a.emitEventFn
+	a.mu.Unlock()
+	if !shouldBlock {
+		return false
+	}
+	if emit != nil {
+		emit(ctx, "app:before-close")
+	} else if ctx != nil {
+		wailsruntime.EventsEmit(ctx, "app:before-close")
+	}
+	return true
+}
+
+// SetBeforeCloseTestHooks overrides quit and event emission callbacks for tests.
+func SetBeforeCloseTestHooks(a *App, quitFn func(), emitFn func(ctx context.Context, event string)) {
+	if a == nil {
+		return
+	}
+	a.mu.Lock()
+	a.quitFn = quitFn
+	a.emitEventFn = emitFn
+	a.mu.Unlock()
 }

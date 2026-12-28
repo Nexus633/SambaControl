@@ -153,6 +153,8 @@ export function installBackend() {
     UpdateSambaShare: vi.fn().mockResolvedValue(undefined),
     DeleteSambaShare: vi.fn().mockResolvedValue(undefined),
     SelectPrivateKeyFile: vi.fn().mockResolvedValue(""),
+    SetHasUnsavedChanges: vi.fn().mockResolvedValue(undefined),
+    ConfirmQuit: vi.fn().mockResolvedValue(undefined),
   };
   Object.defineProperty(window, "go", {
     configurable: true,

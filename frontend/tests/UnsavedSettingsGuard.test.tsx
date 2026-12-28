@@ -15,6 +15,7 @@ afterEach(() => {
   cleanup();
   localStorage.clear();
   Object.defineProperty(window, 'go', { configurable: true, value: undefined });
+  Object.defineProperty(window, 'runtime', { configurable: true, value: undefined });
 });
 
 async function renderConnectedToServerSettings(backend: ReturnType<typeof installBackend>) {
@@ -118,5 +119,58 @@ describe('Ungespeicherte Änderungen Guard', () => {
       ),
     );
     expect(await screen.findByRole('region', { name: /Freigaben/ })).toBeTruthy();
+  });
+
+  it('fängt das Schließen des App-Fensters über X ab und ruft erst nach Bestätigung ConfirmQuit auf', async () => {
+    const backend = installBackend();
+    let beforeCloseHandler: (() => void) | undefined;
+    Object.defineProperty(window, 'runtime', {
+      configurable: true,
+      value: {
+        EventsOnMultiple: (event: string, cb: () => void) => {
+          if (event === 'app:before-close') beforeCloseHandler = cb;
+          return () => {
+            if (beforeCloseHandler === cb) beforeCloseHandler = undefined;
+          };
+        },
+        EventsOn: (event: string, cb: () => void) => {
+          if (event === 'app:before-close') beforeCloseHandler = cb;
+          return () => {
+            if (beforeCloseHandler === cb) beforeCloseHandler = undefined;
+          };
+        },
+        EventsOff: () => undefined,
+        EventsOffAll: () => undefined,
+      },
+    });
+
+    render(<App />);
+    await waitFor(() => expect(screen.getByRole('button', { name: /^NAS Zuhause/ })).toBeTruthy());
+
+    fireEvent.click(screen.getByRole('button', { name: /App-Einstellungen/ }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Sonderfreigaben anzeigen' }));
+
+    await waitFor(() =>
+      expect(backend.SetHasUnsavedChanges).toHaveBeenCalledWith(true),
+    );
+    expect(beforeCloseHandler).toBeDefined();
+
+    // Fenster-X -> Abbrechen darf ConfirmQuit nicht aufrufen
+    beforeCloseHandler?.();
+    const cancelDialog = await screen.findByRole('alertdialog');
+    fireEvent.click(within(cancelDialog).getByRole('button', { name: 'Abbrechen' }));
+    expect(backend.ConfirmQuit).not.toHaveBeenCalled();
+
+    // Fenster-X -> Speichern & fortfahren speichert und ruft ConfirmQuit auf
+    beforeCloseHandler?.();
+    const saveDialog = await screen.findByRole('alertdialog');
+    fireEvent.click(within(saveDialog).getByRole('button', { name: 'Speichern & fortfahren' }));
+
+    await waitFor(() =>
+      expect(backend.SaveAppSettings).toHaveBeenCalledWith(
+        expect.objectContaining({ showSpecialShares: true }),
+      ),
+    );
+    await waitFor(() => expect(backend.ConfirmQuit).toHaveBeenCalledTimes(1));
   });
 });
