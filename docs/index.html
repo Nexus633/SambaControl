@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Samba Control — Linux-Samba-Server sicher über SSH verwalten</title>
+  <meta name="description" content="Samba Control: Windows desktop application for managing Linux Samba shares, users, groups, smb.conf, and Windows network drives safely over SSH.">
+  <link rel="icon" type="image/png" href="./assets/app-icon.png">
+  <link rel="stylesheet" href="./assets/css/site.css">
+  <script src="./assets/js/versions.js" defer></script>
+  <script src="./assets/lang/i18n.js" defer></script>
+  <script src="./assets/js/site.js" defer></script>
+</head>
+<body data-title-key="page.homeTitle">
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand-block" href="./index.html">
+        <span class="brand-mark">
+          <img src="./assets/app-icon.png" alt="Samba Control" width="34" height="34">
+        </span>
+        <span>
+          <span class="brand-name">Samba Control</span>
+          <span class="brand-caption" data-i18n="brand.caption">Windows SSH Administration</span>
+        </span>
+      </a>
+
+      <div class="header-controls">
+        <nav class="site-nav" aria-label="Hauptnavigation">
+          <button
+            class="menu-button"
+            type="button"
+            popovertarget="site-menu"
+            popovertargetaction="toggle"
+            aria-controls="site-menu"
+          >
+            <span data-i18n="nav.menu">Menü</span>
+          </button>
+          <ul id="site-menu" class="site-menu" popover="auto">
+            <li><a href="./index.html" aria-current="page" data-i18n="nav.home">Startseite</a></li>
+            <li><a href="#why" data-i18n="nav.why">Nutzen</a></li>
+            <li><a href="#tour" data-i18n="nav.tour">Einblick</a></li>
+            <li><a href="#features" data-i18n="nav.features">Funktionen</a></li>
+            <li><a href="#security" data-i18n="nav.security">Sicherheit</a></li>
+            <li><a href="./wiki.html" data-i18n="nav.wiki">Wiki</a></li>
+          </ul>
+        </nav>
+
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button type="button" data-lang-btn="de" aria-pressed="true">DE</button>
+          <button type="button" data-lang-btn="en" aria-pressed="false">EN</button>
+        </div>
+
+        <a class="primary-button header-cta" href="https://github.com/Nexus633/SambaControl/releases/latest" target="_blank" rel="noreferrer" data-i18n="nav.download">Download</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container">
+        <div class="hero-grid">
+          <div>
+            <span class="status-pill">
+              <span class="status-dot" aria-hidden="true"></span>
+              <span data-i18n="hero.badge">v1.0.0 · Open Source (MIT) · Windows 10/11</span>
+            </span>
+            <h1 data-i18n="hero.title">Linux-Samba-Server sicher verwalten — ohne Terminal-Blindflug.</h1>
+            <p class="hero-lead" data-i18n="hero.lead">Samba Control ist eine schlanke Windows-Desktop-App (Go / Wails + React), mit der du Freigaben, Samba-Benutzer, Gruppen, smb.conf und Windows-Netzlaufwerke zentral über SSH verwaltest — mit automatischen Backups, testparm-Prüfung und Rollback.</p>
+            <div class="hero-actions">
+              <a class="primary-button" href="https://github.com/Nexus633/SambaControl/releases/latest" target="_blank" rel="noreferrer" data-i18n="hero.downloadBtn">Windows-Installer laden</a>
+              <a class="secondary-button" href="./wiki.html" data-i18n="hero.wikiBtn">Wiki &amp; Anleitungen</a>
+            </div>
+            <p class="hero-meta" data-i18n="hero.meta">Kein Server-Agent nötig · Reines SSH · Keine Telemetrie</p>
+          </div>
+
+          <div>
+            <button type="button" class="shot-button" data-lightbox data-title-i18n="hero.shotTitle">
+              <span class="shot-chrome">
+                <span data-i18n="hero.shotTitle">Samba Control — Freigaben-Übersicht</span>
+                <span data-i18n="hero.shotHint">Klicken zum Vergrößern</span>
+              </span>
+              <img
+                src="./assets/shares_de.png"
+                data-img-de="./assets/shares_de.png"
+                data-img-en="./assets/shares_en.png"
+                data-alt-i18n="hero.shotAlt"
+                alt="Samba Control Freigaben-Übersicht mit Pfaden, Zugriffsrechten und Netzlaufwerken"
+                width="1802"
+                height="1121"
+                fetchpriority="high"
+              >
+            </button>
+          </div>
+        </div>
+
+        <div class="host-summary" aria-label="Architecture summary">
+          <div class="host-summary-item">
+            <span class="summary-label" data-i18n="summary.archLabel">Architektur</span>
+            <span class="summary-value is-connected">
+              <span class="status-dot" aria-hidden="true"></span>
+              <span data-i18n="summary.archValue">Agentenlos über SSH (Linux)</span>
+            </span>
+          </div>
+          <div class="host-summary-item">
+            <span class="summary-label" data-i18n="summary.configLabel">Konfiguration</span>
+            <span class="summary-value" data-i18n="summary.configValue">Drop-ins + testparm + Rollback</span>
+          </div>
+          <div class="host-summary-item">
+            <span class="summary-label" data-i18n="summary.credsLabel">Passwörter</span>
+            <span class="summary-value" data-i18n="summary.credsValue">Windows DPAPI (pro Benutzer)</span>
+          </div>
+          <div class="host-summary-item">
+            <span class="summary-label" data-i18n="summary.licenseLabel">Lizenz &amp; Code</span>
+            <span class="summary-value" data-i18n="summary.licenseValue">MIT · Open Source · Zero Telemetry</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="why" class="section">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-kicker" data-i18n="why.kicker">Warum Samba Control?</span>
+          <h2 data-i18n="why.title">Weniger Tippfehler, weniger Risiko, mehr Überblick.</h2>
+          <p class="section-subtitle" data-i18n="why.subtitle">Samba-Konfigurationen per Hand in der Shell zu pflegen kostet Zeit und birgt Ausfallrisiken. Samba Control bringt Struktur und Schutzmechanismen in den Alltag.</p>
+        </div>
+
+        <div class="comparison-grid">
+          <div class="compare-card is-risk">
+            <h3 data-i18n="why.riskTitle">Ohne Samba Control im Terminal</h3>
+            <ul>
+              <li data-i18n="why.risk1">Ein Syntaxfehler in smb.conf legt im schlimmsten Fall alle Freigaben lahm.</li>
+              <li data-i18n="why.risk2">Linux-Konten, Gruppen, Ordnerrechte und pdbedit-Befehle müssen mühsam synchron gehalten werden.</li>
+              <li data-i18n="why.risk3">Ungetestete Änderungen ohne automatisches Backup oder Rollback.</li>
+              <li data-i18n="why.risk4">Wechsel zwischen SSH-Terminal, Log-Dateien und Windows-Netzlaufwerken.</li>
+            </ul>
+          </div>
+
+          <div class="compare-card is-safe">
+            <h3 data-i18n="why.safeTitle">Mit Samba Control</h3>
+            <ul>
+              <li data-i18n="why.safe1">Transaktionale Änderungen in /etc/samba/smb.d/ mit Backup, testparm -s und automatischem Rollback bei Fehlern.</li>
+              <li data-i18n="why.safe2">Benutzer, Gruppen, Ordner-Browser und SMB-Verbindungen in einer klaren Oberfläche.</li>
+              <li data-i18n="why.safe3">Geführtes Server-Onboarding prüft Pakete, Dienste und POSIX-ACLs vor jeder Änderung.</li>
+              <li data-i18n="why.safe4">Freigaben direkt aus derselben App auf Windows-Laufwerksbuchstaben mappen.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tour" class="section section-alt">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-kicker" data-i18n="tour.kicker">Einblick in die App</span>
+          <h2 data-i18n="tour.title">Jeder Arbeitsbereich auf einen Blick</h2>
+          <p class="section-subtitle" data-i18n="tour.subtitle">Klicke auf einen Reiter oder direkt auf ein Bild, um die Oberfläche im Detail zu prüfen.</p>
+        </div>
+
+        <div class="view-tabs" role="tablist" aria-label="App Tour">
+          <button type="button" role="tab" id="tab-shares" aria-controls="panel-shares" aria-selected="true" data-i18n="tour.tabShares">Freigaben &amp; Laufwerke</button>
+          <button type="button" role="tab" id="tab-onboarding" aria-controls="panel-onboarding" aria-selected="false" data-i18n="tour.tabOnboarding">Server-Onboarding</button>
+          <button type="button" role="tab" id="tab-users" aria-controls="panel-users" aria-selected="false" data-i18n="tour.tabUsers">Benutzer &amp; Gruppen</button>
+          <button type="button" role="tab" id="tab-settings" aria-controls="panel-settings" aria-selected="false" data-i18n="tour.tabSettings">smb.conf &amp; Diagnose</button>
+        </div>
+
+        <div id="panel-shares" class="tour-panel" role="tabpanel" aria-labelledby="tab-shares">
+          <div class="tour-layout">
+            <div class="tour-gallery">
+              <button type="button" class="shot-button" data-lightbox data-title-i18n="tour.sharesTitle">
+                <img
+                  src="./assets/add_drive_de.png"
+                  data-img-de="./assets/add_drive_de.png"
+                  data-img-en="./assets/add_drive_en.png"
+                  data-alt-i18n="tour.sharesTitle"
+                  alt="Freigaben &amp; Windows-Netzlaufwerke"
+                  width="1555"
+                  height="1161"
+                  loading="lazy"
+                >
+              </button>
+            </div>
+            <div class="tour-copy">
+              <h3 data-i18n="tour.sharesTitle">Freigaben &amp; Windows-Netzlaufwerke</h3>
+              <p data-i18n="tour.sharesDesc">Erstelle, bearbeite und lösche Samba-Freigaben mit integriertem Server-Ordnerbrowser und verbinde sie direkt als Windows-Netzlaufwerk.</p>
+              <ul>
+                <li data-i18n="tour.shares1">Ordner auf dem Linux-Server direkt durchsuchen und fehlende Unterordner anlegen</li>
+                <li data-i18n="tour.shares2">Sichtbare Zuordnung bereits verbundener Windows-Laufwerksbuchstaben</li>
+                <li data-i18n="tour.shares3">Sicheres Trennen sowie bestätigte Zwangstrennung bei offenen Dateien</li>
+                <li data-i18n="tour.shares4">Löschen einer Freigabe entfernt nur den Samba-Abschnitt — Daten bleiben erhalten</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div id="panel-onboarding" class="tour-panel" role="tabpanel" aria-labelledby="tab-onboarding" hidden>
+          <div class="tour-layout">
+            <div class="tour-gallery">
+              <button type="button" class="shot-button" data-lightbox data-title-i18n="tour.onboardingTitle">
+                <img
+                  src="./assets/onboarding_clean_server_de.png"
+                  data-img-de="./assets/onboarding_clean_server_de.png"
+                  data-img-en="./assets/onboarding_clean_server_en.png"
+                  data-alt-i18n="tour.onboardingTitle"
+                  alt="Geführte Serverprüfung &amp; Einrichtung"
+                  width="1416"
+                  height="918"
+                  loading="lazy"
+                >
+              </button>
+            </div>
+            <div class="tour-copy">
+              <h3 data-i18n="tour.onboardingTitle">Geführte Serverprüfung &amp; Einrichtung</h3>
+              <p data-i18n="tour.onboardingDesc">Bei der Verbindung prüft Samba Control rein lesend OS, Samba-Version, Dienste, POSIX-ACLs und Konfigurationsstruktur.</p>
+              <ul>
+                <li data-i18n="tour.onboarding1">Fehlende Pakete und Dienste erscheinen zuerst als prüfbarer Befehlsplan</li>
+                <li data-i18n="tour.onboarding2">Installation und Dienststart erfolgen erst nach expliziter Bestätigung</li>
+                <li data-i18n="tour.onboarding3">Live-Schrittanzeige von der Prüfung bis zur Verifikation</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div id="panel-users" class="tour-panel" role="tabpanel" aria-labelledby="tab-users" hidden>
+          <div class="tour-layout">
+            <div class="tour-gallery">
+              <button type="button" class="shot-button" data-lightbox data-title-i18n="tour.usersTitle">
+                <img
+                  src="./assets/userlist_de.png"
+                  data-img-de="./assets/userlist_de.png"
+                  data-img-en="./assets/userlist_en.png"
+                  data-alt-i18n="tour.usersTitle"
+                  alt="Samba-Benutzer &amp; Gruppenverwaltung"
+                  width="1555"
+                  height="1161"
+                  loading="lazy"
+                >
+              </button>
+              <button type="button" class="shot-button" data-lightbox data-title-i18n="tour.usersTitle">
+                <img
+                  src="./assets/groups_dashboard_de.png"
+                  data-img-de="./assets/groups_dashboard_de.png"
+                  data-img-en="./assets/groups_dashboard_en.png"
+                  data-alt-i18n="tour.usersTitle"
+                  alt="Gruppenverwaltung"
+                  width="1555"
+                  height="1161"
+                  loading="lazy"
+                >
+              </button>
+            </div>
+            <div class="tour-copy">
+              <h3 data-i18n="tour.usersTitle">Samba-Benutzer &amp; Gruppenverwaltung</h3>
+              <p data-i18n="tour.usersDesc">Verwalte Samba-SAM-Konten und reguläre Linux-Gruppen sauber getrennt, ohne interaktive SSH-Logins für Freigabe-Nutzer zu vergeben.</p>
+              <ul>
+                <li data-i18n="tour.users1">Fehlende Linux-Systemkonten werden automatisch ohne interaktive Shell angelegt</li>
+                <li data-i18n="tour.users2">Passwörter werden ausschließlich über stdin übergeben — nie als CLI-Argument</li>
+                <li data-i18n="tour.users3">Aktive SMB-Sitzungen werden vor destruktiven Änderungen sauber beendet</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div id="panel-settings" class="tour-panel" role="tabpanel" aria-labelledby="tab-settings" hidden>
+          <div class="tour-layout">
+            <div class="tour-gallery">
+              <button type="button" class="shot-button" data-lightbox data-title-i18n="tour.settingsTitle">
+                <img
+                  src="./assets/settings_dashboard_de.png"
+                  data-img-de="./assets/settings_dashboard_de.png"
+                  data-img-en="./assets/settings_dashboard_en.png"
+                  data-alt-i18n="tour.settingsTitle"
+                  alt="Strukturierte smb.conf"
+                  width="1555"
+                  height="1161"
+                  loading="lazy"
+                >
+              </button>
+              <button type="button" class="shot-button" data-lightbox data-title-i18n="tour.settingsTitle">
+                <img
+                  src="./assets/settings_logs_dashboard_de.png"
+                  data-img-de="./assets/settings_logs_dashboard_de.png"
+                  data-img-en="./assets/settings_logs_dashboard_en.png"
+                  data-alt-i18n="tour.settingsTitle"
+                  alt="Samba-Server-Logs"
+                  width="1555"
+                  height="1161"
+                  loading="lazy"
+                >
+              </button>
+            </div>
+            <div class="tour-copy">
+              <h3 data-i18n="tour.settingsTitle">Strukturierte smb.conf, Verbindungen &amp; Logs</h3>
+              <p data-i18n="tour.settingsDesc">Bearbeite globale Samba-Einstellungen strukturiert oder im Rohmodus und behalte aktive SMB-Clients sowie Server-Logs im Blick.</p>
+              <ul>
+                <li data-i18n="tour.settings1">Validierung via testparm -s vor jedem Samba-Reload</li>
+                <li data-i18n="tour.settings2">Automatische Backups unter /etc/samba/backups mit konfigurierbarer Aufbewahrung</li>
+                <li data-i18n="tour.settings3">Live-Einsicht in Samba-Protokolle und aktive SMB-Sitzungen</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="features" class="section">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-kicker" data-i18n="feat.kicker">Funktionsumfang</span>
+          <h2 data-i18n="feat.title">Alles Wesentliche für Samba-Administration</h2>
+          <p class="section-subtitle" data-i18n="feat.subtitle">Fokussiert auf das, was im täglichen Betrieb zählt — bewusst ohne überladene Assistenten.</p>
+        </div>
+
+        <div class="feature-grid">
+          <article class="feature-card">
+            <h3 data-i18n="feat.1Title">Serverprofile &amp; Quick Connect</h3>
+            <p data-i18n="feat.1Desc">Beliebig viele Server lokal speichern. Login per Passwort oder privatem SSH-Schlüssel (inkl. Passphrase-Abfrage im Arbeitsspeicher).</p>
+          </article>
+          <article class="feature-card">
+            <h3 data-i18n="feat.2Title">Server-Check &amp; Onboarding</h3>
+            <p data-i18n="feat.2Desc">Erkennt Debian, RHEL/Rocky und SUSE, prüft testparm, systemd-Dienste sowie POSIX-ACLs und richtet die Drop-in-Struktur sauber ein.</p>
+          </article>
+          <article class="feature-card">
+            <h3 data-i18n="feat.3Title">Freigaben &amp; Ordner-Browser</h3>
+            <p data-i18n="feat.3Desc">Freigaben inklusive valid users, Read-Only-Status und Zugriffs-Check auf Unix-Ordnerrechte verwalten.</p>
+          </article>
+          <article class="feature-card">
+            <h3 data-i18n="feat.4Title">Benutzer- &amp; Gruppenkonten</h3>
+            <p data-i18n="feat.4Desc">Samba-Konten anlegen, Passwörter ändern, Gruppen verwalten und leere Gruppen sicher löschen.</p>
+          </article>
+          <article class="feature-card">
+            <h3 data-i18n="feat.5Title">Windows-Netzlaufwerke</h3>
+            <p data-i18n="feat.5Desc">Freigaben direkt als Laufwerksbuchstaben unter Windows einbinden, anzeigen und kontrolliert wieder trennen.</p>
+          </article>
+          <article class="feature-card">
+            <h3 data-i18n="feat.6Title">Backups, Updates &amp; Sprache</h3>
+            <p data-i18n="feat.6Desc">JSON-Backup Export/Import für Profile und Einstellungen, SHA-256-geprüfte App-Updates sowie komplett zweisprachige UI (DE / EN).</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="security" class="section section-alt">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-kicker" data-i18n="sec.kicker">Sicherheit &amp; Architektur</span>
+          <h2 data-i18n="sec.title">Gebaut für verlässlichen Betrieb</h2>
+          <p class="section-subtitle" data-i18n="sec.subtitle">Keine versteckten Dienste, keine Klartext-Passwörter in Konfigurationsdateien, keine Telemetrie.</p>
+        </div>
+
+        <div class="facts-grid">
+          <div class="fact-cell">
+            <span data-i18n="sec.1Tag">SSH-Vertrauen</span>
+            <strong data-i18n="sec.1Title">Strikte known_hosts-Prüfung</strong>
+            <p data-i18n="sec.1Desc">Unbekannte oder geänderte Host-Keys blockieren die Anmeldung bis zur expliziten Fingerabdruck-Bestätigung.</p>
+          </div>
+          <div class="fact-cell">
+            <span data-i18n="sec.2Tag">Windows-Schutz</span>
+            <strong data-i18n="sec.2Title">DPAPI-Verschlüsselung</strong>
+            <p data-i18n="sec.2Desc">Optional gespeicherte Passwörter sind an deinen Windows-Benutzer auf demselben Rechner gebunden.</p>
+          </div>
+          <div class="fact-cell">
+            <span data-i18n="sec.3Tag">Command-Schutz</span>
+            <strong data-i18n="sec.3Title">POSIX-Quoting &amp; stdin</strong>
+            <p data-i18n="sec.3Desc">Eingaben werden strikt validiert und maskiert; Passwörter laufen nur über stdin und werden in Logs geschwärzt.</p>
+          </div>
+          <div class="fact-cell">
+            <span data-i18n="sec.4Tag">Samba-Sicherheit</span>
+            <strong data-i18n="sec.4Title">Transaktionaler Rollback</strong>
+            <p data-i18n="sec.4Desc">Fehlschlagende Konfigurationsänderungen werden automatisch auf den letzten gültigen Stand zurückgerollt.</p>
+          </div>
+          <div class="fact-cell">
+            <span data-i18n="sec.5Tag">Integrität</span>
+            <strong data-i18n="sec.5Title">SHA-256-geprüfte Updates</strong>
+            <p data-i18n="sec.5Desc">Optionale GitHub-Updates werden vor der Installation automatisch gegen die Release-Prüfsumme verifiziert.</p>
+          </div>
+          <div class="fact-cell">
+            <span data-i18n="sec.6Tag">Transparenz</span>
+            <strong data-i18n="sec.6Title">Keine Telemetrie</strong>
+            <p data-i18n="sec.6Desc">Verbindungen gehen ausschließlich zu deinem SSH-Server sowie optional zu GitHub Releases für Update-Prüfungen.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="download" class="section">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-kicker" data-i18n="dl.kicker">Download &amp; Einstieg</span>
+          <h2 data-i18n="dl.title">Bereit in unter zwei Minuten</h2>
+          <p class="section-subtitle" data-i18n="dl.subtitle">Standard-Installer für Windows 10 (1809+) und Windows 11 (x64) — ohne lokale Admin-Rechte.</p>
+        </div>
+
+        <div class="download-grid">
+          <div class="panel-card">
+            <h3 data-i18n="dl.cardTitle">Samba Control für Windows</h3>
+            <p data-i18n="dl.cardDesc">Lädt immer das aktuelle Release inklusive SHA-256-Prüfsummen (checksums.txt) direkt von GitHub Releases.</p>
+            <h4 class="summary-label" style="margin: 0 0 8px;" data-i18n="dl.reqTitle">Systemanforderungen</h4>
+            <ul class="req-list">
+              <li data-i18n="dl.req1">Windows 10 (Version 1809+) oder Windows 11 (64-Bit)</li>
+              <li data-i18n="dl.req2">Linux-Server mit SSH-Zugang und Samba-Server (oder sauberem System fürs Onboarding)</li>
+              <li data-i18n="dl.req3">SSH-Berechtigungen für Samba-Konfiguration, Dienst-Reload, pdbedit, smbpasswd und Gruppenwerkzeuge</li>
+            </ul>
+            <div class="hero-actions" style="margin-bottom: 0;">
+              <a class="primary-button" href="https://github.com/Nexus633/SambaControl/releases/latest" target="_blank" rel="noreferrer" data-i18n="hero.downloadBtn">Windows-Installer laden</a>
+              <a class="secondary-button" href="./wiki.html#erste-schritte" data-i18n="dl.wikiCta">Zur Schritt-für-Schritt-Anleitung im Wiki</a>
+            </div>
+          </div>
+
+          <div class="notice-box">
+            <strong data-i18n="dl.smartTitle">Hinweis zu Windows SmartScreen</strong>
+            <span data-i18n="dl.smartDesc">Da der Open-Source-Installer noch nicht kommerziell code-signiert ist, kann SmartScreen beim ersten Start warnen („Weitere Informationen → Trotzdem ausführen“). Prüfe die Datei bei Bedarf mit Get-FileHash gegen checksums.txt.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-row">
+        <strong>Samba Control</strong>
+        <div class="footer-links">
+          <a href="https://github.com/Nexus633/SambaControl" target="_blank" rel="noreferrer" data-i18n="footer.github">GitHub Repository</a>
+          <a href="https://github.com/Nexus633/SambaControl/releases" target="_blank" rel="noreferrer" data-i18n="footer.releases">Releases</a>
+          <a href="https://github.com/Nexus633/SambaControl/blob/main/ROADMAP.md" target="_blank" rel="noreferrer" data-i18n="footer.roadmap">Roadmap</a>
+          <a href="https://github.com/Nexus633/SambaControl/blob/main/CHANGELOG.md" target="_blank" rel="noreferrer" data-i18n="footer.changelog">Changelog</a>
+          <a href="./wiki.html" data-i18n="footer.wiki">Wiki</a>
+          <a href="https://github.com/Nexus633/SambaControl/blob/main/TRADEMARK.md" target="_blank" rel="noreferrer" data-i18n="footer.trademark">Markenhinweis (TRADEMARK.md)</a>
+          <a href="https://github.com/sponsors/Nexus633" target="_blank" rel="noreferrer" data-i18n="footer.sponsors">GitHub Sponsors</a>
+        </div>
+      </div>
+      <p class="footer-trademark" data-i18n="footer.disclaimer">Samba Control ist ein unabhängiges Open-Source-Drittanbieter-Projekt und steht in keiner Verbindung zum Samba-Team oder zu Software Freedom Conservancy, Inc. „Samba“ ist eine eingetragene Marke von Software Freedom Conservancy, Inc.</p>
+    </div>
+  </footer>
+
+  <dialog id="lightbox" class="lightbox" closedby="any" aria-labelledby="lightbox-title">
+    <div class="lightbox-header">
+      <h2 id="lightbox-title">Samba Control</h2>
+      <button id="lightbox-close" type="button" class="secondary-button header-cta" data-i18n="lightbox.close">Schließen</button>
+    </div>
+    <div class="lightbox-body">
+      <img id="lightbox-img" src="./assets/shares_de.png" alt="">
+    </div>
+  </dialog>
+</body>
+</html>
