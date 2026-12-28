@@ -5,6 +5,13 @@ All notable changes to **Samba Control** are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- **Non-Root SSH `sudo` Support:** Manage Samba servers where direct `root` SSH login is disabled using passwordless `sudo` or a session-only in-memory `sudo` password, backed by a persistent elevated shell, single-roundtrip host probe, direct-`root` login security warning banner, and optional user/group descriptions.
+- **Server Profile Editing & 3-Way Auth Selector:** Edit existing server profiles (display name, host, port, SSH user, authentication method) and choose between *Ask on connect*, *SSH password (DPAPI)*, or *Private SSH key* directly when creating or editing profiles, alongside full-width sidebar profile names with hover/focus action reveal.
+- **Trademark Policy & Versioned Documentation:** Added `TRADEMARK.md` and a versioned GitHub Pages landing page & Wiki (`docs/`).
+
 ## [1.0.0] - 2026-12-27
 
 Initial public release of **Samba Control** — a native Windows desktop application (Go / Wails + React) for managing Linux Samba servers over SSH.
@@ -24,4 +31,5 @@ Initial public release of **Samba Control** — a native Windows desktop applica
 - Credentials, passphrases, and private keys are never written to plaintext logs, backups, profiles, or command-line arguments (`pdbedit`/`smbpasswd` receive passwords exclusively via `stdin`).
 - Strict input validation and POSIX `shellQuote` escaping for all remote commands, path traversal and `%` variable-expansion guards, and HTTPS-only verified update downloads.
 
+[Unreleased]: https://github.com/Nexus633/SambaControl/compare/v1.0.0...HEAD
 [1.0.0]: https://github.com/Nexus633/SambaControl/releases/tag/v1.0.0
