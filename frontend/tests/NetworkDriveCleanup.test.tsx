@@ -155,4 +155,89 @@ describe("Netzlaufwerk Fehler-1219-Bereinigung", () => {
       }),
     ).toBeNull();
   });
+
+  it("wählt den einzigen freigegebenen Benutzer automatisch aus (auch beim Freigabenwechsel)", async () => {
+    const backend = installBackend();
+    backend.ListSambaUsers.mockResolvedValue([
+      { name: "alice", uid: "1001" },
+      { name: "bob", uid: "1002" },
+      { name: "carol", uid: "1003" },
+    ]);
+    backend.ListSambaGroups.mockResolvedValue([
+      { name: "team", gid: "2000", members: ["alice", "bob"] },
+      { name: "ops", gid: "2001", members: ["bob", "carol"] },
+      { name: "solo-group", gid: "2002", members: ["carol"] },
+    ]);
+
+    render(
+      <LanguageProvider>
+        <ToastProvider>
+          <NetworkDriveDialog
+            profileID="srv-1"
+            shares={[
+              {
+                name: "solo",
+                path: "/srv/solo",
+                comment: "",
+                readOnly: false,
+                validUsers: "alice",
+                special: false,
+                available: true,
+              },
+              {
+                name: "team-share",
+                path: "/srv/team",
+                comment: "",
+                readOnly: false,
+                validUsers: "@team",
+                special: false,
+                available: true,
+              },
+              {
+                name: "ops-share",
+                path: "/srv/ops",
+                comment: "",
+                readOnly: false,
+                validUsers: "@ops",
+                special: false,
+                available: true,
+              },
+              {
+                name: "group-solo",
+                path: "/srv/group-solo",
+                comment: "",
+                readOnly: false,
+                validUsers: "@solo-group",
+                special: false,
+                available: true,
+              },
+            ]}
+            driveLetters={["Z:"]}
+            onClose={vi.fn()}
+            onMapped={vi.fn()}
+          />
+        </ToastProvider>
+      </LanguageProvider>,
+    );
+
+    const dialog = await screen.findByRole("dialog");
+    const userSelect = (await within(dialog).findByLabelText(
+      "Benutzer",
+    )) as HTMLSelectElement;
+
+    await waitFor(() => expect(userSelect.value).toBe("alice"));
+
+    const shareSelect = within(dialog).getByLabelText("Freigabe");
+    fireEvent.change(shareSelect, { target: { value: "team-share" } });
+    expect(within(userSelect).getByRole("option", { name: "alice" })).toBeTruthy();
+    expect(within(userSelect).getByRole("option", { name: "bob" })).toBeTruthy();
+
+    fireEvent.change(shareSelect, { target: { value: "ops-share" } });
+    await waitFor(() => expect(userSelect.value).toBe(""));
+    expect(within(userSelect).getByRole("option", { name: "bob" })).toBeTruthy();
+    expect(within(userSelect).getByRole("option", { name: "carol" })).toBeTruthy();
+
+    fireEvent.change(shareSelect, { target: { value: "group-solo" } });
+    await waitFor(() => expect(userSelect.value).toBe("carol"));
+  });
 });

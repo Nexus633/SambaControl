@@ -30,8 +30,12 @@ function allowedUsersFor(
   if (!validUsers.trim()) return users;
   const knownUsers = new Set(users.map((user) => user.name));
   const allowed = new Set<string>();
-  for (const entry of validUsers.trim().split(/\s+/).filter(Boolean)) {
-    if (entry.startsWith("@") || entry.startsWith("%")) {
+  for (const entry of validUsers.trim().split(/[\s,]+/).filter(Boolean)) {
+    if (
+      entry.startsWith("@") ||
+      entry.startsWith("%") ||
+      entry.startsWith("+")
+    ) {
       const group = groups.find(
         (candidate) => candidate.name === entry.slice(1),
       );
@@ -116,6 +120,19 @@ export default function NetworkDriveDialog({
     groups,
     activeShare?.validUsers ?? "",
   );
+  const allowedUsersKey = allowedUsers.map((user) => user.name).join("\0");
+
+  useEffect(() => {
+    if (peersLoading || peersError) return;
+    const names = allowedUsersKey ? allowedUsersKey.split("\0") : [];
+    if (names.length === 1) {
+      setUsername(names[0]);
+      return;
+    }
+    setUsername((current) =>
+      current && !names.includes(current) ? "" : current,
+    );
+  }, [peersLoading, peersError, allowedUsersKey]);
 
   async function connectDrive() {
     setError("");
