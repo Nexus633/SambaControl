@@ -57,6 +57,14 @@ export type HostFacts = {
   warnings: string[];
 };
 
+export type ShareDiskUsage = {
+  totalBytes: number;
+  usedBytes: number;
+  availableBytes: number;
+  usedPercent: number;
+  mountPoint?: string;
+};
+
 export type Share = {
   name: string;
   path: string;
@@ -65,6 +73,7 @@ export type Share = {
   validUsers: string;
   special: boolean;
   available: boolean;
+  diskUsage?: ShareDiskUsage;
 };
 
 export type SambaUser = {

@@ -268,6 +268,10 @@ function AppWorkspace() {
               onShowSpecialSharesChange={preferences.updateShowSpecialShares}
               autoCheckUpdates={preferences.autoCheckUpdates}
               onAutoCheckUpdatesChange={preferences.updateAutoCheckUpdates}
+              storageUnitSystem={preferences.storageUnitSystem}
+              storageUnitScale={preferences.storageUnitScale}
+              onStorageUnitSystemChange={preferences.updateStorageUnitSystem}
+              onStorageUnitScaleChange={preferences.updateStorageUnitScale}
               updater={updater}
             />
           ) : (
@@ -285,6 +289,10 @@ function AppWorkspace() {
               sharesLoading={Boolean(selectedProfile && workspace.shareLoadingIDs.includes(selectedProfile.id))}
               sharesError={selectedProfile ? workspace.shareErrorsById[selectedProfile.id] : undefined}
               showSpecialShares={preferences.showSpecialShares}
+              storageFormat={{
+                system: preferences.storageUnitSystem,
+                scale: preferences.storageUnitScale,
+              }}
               connectionError={connectionError}
               storageError={storageError}
               onConnect={() => {

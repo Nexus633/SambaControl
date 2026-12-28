@@ -9,8 +9,8 @@ Plans may evolve based on user feedback — suggestions and pull requests are we
   Manage Samba servers where direct `root` SSH login is disabled, using passwordless `sudo` or a session-only `sudo` password with a persistent elevated shell, single-roundtrip host probe, direct-`root` login warning, and optional user/group descriptions.
 - [x] **Windows Network Drive Error 1219 Cleanup (`feat/networkdrive-1219-cleanup`)**
   Targeted per-server cleanup of stale Windows SMB / `IPC$` sessions via `WNetOpenEnumW` / `WNetCancelConnection2W` (no local admin rights required, leaving other servers untouched), plus automatic `IPC$` cleanup when disconnecting the last mapped drive for a server.
-- [ ] **Share Disk Usage (`df -h`)**
-  Display used and available storage space per share path directly in the Shares overview.
+- [x] **Share Disk Usage (`df -h`)**
+  Display used and available storage space per share path directly in the Shares overview, with configurable unit systems (`Binary IEC`, `Decimal SI`, `Classic 1024`) and automatic/fixed scaling in App Settings.
 - [ ] **Share Convenience Toggles**
   One-click toggles for Recycle Bin (`vfs_recycle`), macOS / Time Machine compatibility (`vfs_fruit`), and hidden shares (`browseable = no`).
 - [ ] **Improved Samba Server Logs**

@@ -97,7 +97,8 @@ func (a *App) SaveSambaConfig(profileID, content string) error {
 }
 
 // ListShares returns read-only summaries of the shares configured on the server.
-// It runs `testparm -s` over the active SSH session; the server is not modified.
+// It runs `testparm -s` over the active SSH session and enriches shares with
+// best-effort filesystem usage from `df`; the server is not modified.
 func (a *App) ListShares(profileID string) ([]sambashares.Share, error) {
 	runner, err := a.remoteRunner(profileID)
 	if err != nil {
@@ -105,7 +106,12 @@ func (a *App) ListShares(profileID string) ([]sambashares.Share, error) {
 	}
 	ctx, cancel := a.commandContext()
 	defer cancel()
-	return sambashares.List(ctx, runner)
+	shares, err := sambashares.List(ctx, runner)
+	if err != nil {
+		return []sambashares.Share{}, err
+	}
+	sambashares.AttachDiskUsage(ctx, runner, shares)
+	return shares, nil
 }
 
 // ListSambaUsers returns the accounts from the Samba SAM database.

@@ -7,15 +7,25 @@ import (
 	"strings"
 )
 
+// DiskUsage contains filesystem capacity metrics for a share's directory.
+type DiskUsage struct {
+	TotalBytes     uint64  `json:"totalBytes"`
+	UsedBytes      uint64  `json:"usedBytes"`
+	AvailableBytes uint64  `json:"availableBytes"`
+	UsedPercent    float64 `json:"usedPercent"`
+	MountPoint     string  `json:"mountPoint,omitempty"`
+}
+
 // Share contains a safe summary of one Samba share, not the full smb.conf section.
 type Share struct {
-	Name       string `json:"name"`
-	Path       string `json:"path"`
-	Comment    string `json:"comment"`
-	ReadOnly   bool   `json:"readOnly"`
-	ValidUsers string `json:"validUsers"`
-	Special    bool   `json:"special"`
-	Available  bool   `json:"available"`
+	Name       string     `json:"name"`
+	Path       string     `json:"path"`
+	Comment    string     `json:"comment"`
+	ReadOnly   bool       `json:"readOnly"`
+	ValidUsers string     `json:"validUsers"`
+	Special    bool       `json:"special"`
+	Available  bool       `json:"available"`
+	DiskUsage  *DiskUsage `json:"diskUsage,omitempty"`
 }
 
 // Runner executes one diagnostic command on the connected server.

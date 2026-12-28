@@ -1,5 +1,6 @@
 import { useLanguage } from '../i18n';
 import type { ServerProfile } from '../models/serverProfile';
+import type { StorageFormatOptions } from '../lib/storageFormat';
 import type { HostFacts, Share } from '../sshApi';
 import GroupsSection from './GroupsSection';
 import HostPreflightPanel from './HostPreflightPanel';
@@ -22,6 +23,7 @@ type Props = {
   sharesLoading: boolean;
   sharesError?: string;
   showSpecialShares: boolean;
+  storageFormat?: StorageFormatOptions;
   connectionError: string;
   storageError: string;
   onConnect: () => void;
@@ -49,6 +51,7 @@ export default function ServerWorkspaceView({
   sharesLoading,
   sharesError,
   showSpecialShares,
+  storageFormat,
   connectionError,
   storageError,
   onConnect,
@@ -164,6 +167,7 @@ export default function ServerWorkspaceView({
                 loading={sharesLoading}
                 error={sharesError}
                 showSpecialShares={showSpecialShares}
+                storageFormat={storageFormat}
                 onRefresh={onRefreshShares}
                 onCreateShare={onCreateShare}
                 onEdit={onEditShare}
@@ -182,7 +186,7 @@ export default function ServerWorkspaceView({
                 <button className="secondary-button" type="button" disabled>{t('app.refresh')}</button>
               </div>
               <div className="table-header shares-table" role="row">
-                <span>{t('app.shareName')}</span><span>{t('app.sharePath')}</span><span>{t('app.shareCommentColumn')}</span><span>{t('app.shareAccessColumn')}</span><span>{t('app.sharesActions')}</span>
+                <span>{t('app.shareName')}</span><span>{t('app.sharePathAndStorage')}</span><span>{t('app.shareCommentColumn')}</span><span>{t('app.shareAccessColumn')}</span><span>{t('app.sharesActions')}</span>
               </div>
               <div className="table-empty">
                 <div className="empty-symbol" aria-hidden="true">—</div>

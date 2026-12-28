@@ -163,5 +163,7 @@ export const PATTERN_BACKEND_RULES: BackendMessageRule[] = [
   { pattern: /^checksum for (.+) not found$/, key: 'backend.checksumNotFound', params: (m) => ({ asset: m[1] }) },
   { pattern: /^untrusted update download host: (.+)$/, key: 'backend.untrustedUpdateHost', params: (m) => ({ host: m[1] }) },
   { pattern: /^unsupported language: (.+)$/, key: 'backend.unsupportedLanguage', params: (m) => ({ language: m[1] }) },
+  { pattern: /^unsupported storage unit system: (.+)$/, key: 'backend.unsupportedStorageUnitSystem', params: (m) => ({ system: m[1] }) },
+  { pattern: /^unsupported storage unit scale: (.+)$/, key: 'backend.unsupportedStorageUnitScale', params: (m) => ({ scale: m[1] }) },
   { pattern: /^([A-Za-z0-9._-]+) was not found in PATH, \/usr\/sbin, or \/usr\/bin$/, key: 'backend.binaryNotFound', params: (m) => ({ binary: m[1] }) },
 ];

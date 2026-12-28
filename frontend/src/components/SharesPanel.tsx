@@ -3,6 +3,11 @@ import { listNetworkDriveLetters, listNetworkDriveMappings } from "../sshApi";
 import { useCallback, useEffect, useState } from "react";
 import { useLanguage } from "../i18n";
 import { formatBackendError } from "../lib/backendMessages";
+import {
+  DEFAULT_STORAGE_FORMAT,
+  formatStorageBytes,
+  type StorageFormatOptions,
+} from "../lib/storageFormat";
 import NetworkDriveDialog from "./NetworkDriveDialog";
 import NetworkDriveDialogs from "./NetworkDriveDialogs";
 
@@ -13,6 +18,7 @@ type Props = {
   loading: boolean;
   error?: string;
   showSpecialShares: boolean;
+  storageFormat?: StorageFormatOptions;
   onRefresh: () => void;
   onCreateShare: () => void;
   onEdit: (share: Share) => void;
@@ -35,12 +41,13 @@ export default function SharesPanel({
   loading,
   error,
   showSpecialShares,
+  storageFormat = DEFAULT_STORAGE_FORMAT,
   onRefresh,
   onCreateShare,
   onEdit,
   onDelete,
 }: Props) {
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
   const [driveLetters, setDriveLetters] = useState<string[]>([]);
   const [mappingShare, setMappingShare] = useState("");
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -135,7 +142,7 @@ export default function SharesPanel({
       )}
       <div className="table-header shares-table" role="row">
         <span>{t("app.shareName")}</span>
-        <span>{t("app.sharePath")}</span>
+        <span>{t("app.sharePathAndStorage")}</span>
         <span>{t("app.shareCommentColumn")}</span>
         <span>{t("app.shareAccessColumn")}</span>
         <span>{t("app.sharesActions")}</span>
@@ -175,8 +182,51 @@ export default function SharesPanel({
                     </div>
                   )}
                 </span>
-                <span role="cell" className="monospace">
-                  {share.path || "—"}
+                <span role="cell" className="share-path-cell">
+                  <span className="monospace">{share.path || "—"}</span>
+                  {share.diskUsage && share.diskUsage.totalBytes > 0 && (() => {
+                    const usage = share.diskUsage;
+                    const clampedPct = Math.max(0, Math.min(100, Math.round(usage.usedPercent)));
+                    const barClass =
+                      clampedPct >= 95
+                        ? "is-danger"
+                        : clampedPct >= 85
+                          ? "is-warning"
+                          : "";
+                    const freeText = formatStorageBytes(usage.availableBytes, storageFormat, language);
+                    const usedText = formatStorageBytes(usage.usedBytes, storageFormat, language);
+                    const totalText = formatStorageBytes(usage.totalBytes, storageFormat, language);
+                    const tooltip = usage.mountPoint
+                      ? t("app.shareDiskTooltipMount", {
+                          used: usedText,
+                          free: freeText,
+                          total: totalText,
+                          percent: clampedPct,
+                          mount: usage.mountPoint,
+                        })
+                      : t("app.shareDiskTooltip", {
+                          used: usedText,
+                          free: freeText,
+                          total: totalText,
+                          percent: clampedPct,
+                        });
+                    return (
+                      <div className="share-disk-usage" title={tooltip}>
+                        <div className="share-disk-bar" aria-hidden="true">
+                          <div
+                            className={`share-disk-bar-fill ${barClass}`.trim()}
+                            style={{ width: `${clampedPct}%` }}
+                          />
+                        </div>
+                        <span className="share-disk-meta">
+                          {t("app.shareDiskFreeOf", {
+                            free: freeText,
+                            total: totalText,
+                          })}
+                        </span>
+                      </div>
+                    );
+                  })()}
                 </span>
                 <span role="cell">{share.comment || "—"}</span>
                 <span role="cell" className="access-cell">

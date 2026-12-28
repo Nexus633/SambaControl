@@ -207,6 +207,7 @@ describe('server profile management', () => {
     const backend = installBackend();
     backend.GetServerPassword.mockResolvedValue('stored-password');
     await renderWithProfile();
+    await screen.findByRole('button', { name: 'Schnellverbindung' });
 
     fireEvent.click(screen.getByRole('button', { name: 'Serverprofil bearbeiten: NAS Zuhause' }));
     const dialog = screen.getByRole('dialog', { name: 'Server bearbeiten' });

@@ -1,5 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AuditLevel } from '../components/AuditLogProvider';
+import type { StorageUnitScale, StorageUnitSystem } from '../models/serverProfile';
+import {
+  normalizeStorageUnitScale,
+  normalizeStorageUnitSystem,
+} from '../lib/storageFormat';
 import { getAppSettings, saveAppSettings } from '../sshApi';
 
 export function useAppPreferences(
@@ -8,6 +13,10 @@ export function useAppPreferences(
   const [loaded, setLoaded] = useState(false);
   const [showSpecialShares, setShowSpecialShares] = useState(false);
   const [autoCheckUpdates, setAutoCheckUpdates] = useState(false);
+  const [storageUnitSystem, setStorageUnitSystem] = useState<StorageUnitSystem>('binary');
+  const [storageUnitScale, setStorageUnitScale] = useState<StorageUnitScale>('auto');
+  const pendingPatchRef = useRef<Record<string, unknown>>({});
+  const saveQueueRef = useRef<Promise<void>>(Promise.resolve());
 
   useEffect(() => {
     let active = true;
@@ -16,6 +25,8 @@ export function useAppPreferences(
         if (!active) return;
         setShowSpecialShares(Boolean(saved.showSpecialShares));
         setAutoCheckUpdates(Boolean(saved.autoCheckUpdates));
+        setStorageUnitSystem(normalizeStorageUnitSystem(saved.storageUnitSystem));
+        setStorageUnitScale(normalizeStorageUnitScale(saved.storageUnitScale));
       })
       .catch((error: unknown) => {
         if (!active) return;
@@ -31,13 +42,25 @@ export function useAppPreferences(
   }, []);
 
   const persistSetting = useCallback(
-    (patch: { showSpecialShares?: boolean; autoCheckUpdates?: boolean }) => {
-      void getAppSettings()
-        .then((current) => saveAppSettings({ ...current, ...patch }))
-        .catch((error: unknown) => {
+    (patch: {
+      showSpecialShares?: boolean;
+      autoCheckUpdates?: boolean;
+      storageUnitSystem?: StorageUnitSystem;
+      storageUnitScale?: StorageUnitScale;
+    }) => {
+      pendingPatchRef.current = { ...pendingPatchRef.current, ...patch };
+      saveQueueRef.current = saveQueueRef.current.then(async () => {
+        const mergedPatch = pendingPatchRef.current;
+        pendingPatchRef.current = {};
+        if (Object.keys(mergedPatch).length === 0) return;
+        try {
+          const current = await getAppSettings();
+          await saveAppSettings({ ...current, ...mergedPatch });
+        } catch (error: unknown) {
           const message = error instanceof Error ? error.message : String(error);
           addLog('error', 'log.appSettingsSaveFailed', message);
-        });
+        }
+      });
     },
     [addLog],
   );
@@ -58,11 +81,31 @@ export function useAppPreferences(
     [persistSetting],
   );
 
+  const updateStorageUnitSystem = useCallback(
+    (next: StorageUnitSystem) => {
+      setStorageUnitSystem(next);
+      persistSetting({ storageUnitSystem: next });
+    },
+    [persistSetting],
+  );
+
+  const updateStorageUnitScale = useCallback(
+    (next: StorageUnitScale) => {
+      setStorageUnitScale(next);
+      persistSetting({ storageUnitScale: next });
+    },
+    [persistSetting],
+  );
+
   return {
     loaded,
     showSpecialShares,
     autoCheckUpdates,
+    storageUnitSystem,
+    storageUnitScale,
     updateShowSpecialShares,
     updateAutoCheckUpdates,
+    updateStorageUnitSystem,
+    updateStorageUnitScale,
   };
 }

@@ -14,10 +14,15 @@ export type ServerSettings = {
   updatedAt: string;
 };
 
+export type StorageUnitSystem = 'binary' | 'decimal' | 'windows';
+export type StorageUnitScale = 'auto' | 'k' | 'm' | 'g' | 't';
+
 export type AppSettings = {
   language: '' | 'de' | 'en';
   showSpecialShares: boolean;
   autoCheckUpdates?: boolean;
+  storageUnitSystem?: StorageUnitSystem;
+  storageUnitScale?: StorageUnitScale;
   updatedAt?: string;
 };
 

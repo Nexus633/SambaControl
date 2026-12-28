@@ -10,12 +10,23 @@ import (
 	"time"
 )
 
+// Supported storage unit systems and scales for share disk usage display.
+const (
+	StorageUnitSystemBinary  = "binary"
+	StorageUnitSystemDecimal = "decimal"
+	StorageUnitSystemWindows = "windows"
+
+	StorageUnitScaleAuto = "auto"
+)
+
 // Settings stores global application preferences in app-settings.json.
 // An empty Language means automatic detection from the system locale.
 type Settings struct {
 	Language          string    `json:"language"`
 	ShowSpecialShares bool      `json:"showSpecialShares"`
 	AutoCheckUpdates  bool      `json:"autoCheckUpdates"`
+	StorageUnitSystem string    `json:"storageUnitSystem,omitempty"`
+	StorageUnitScale  string    `json:"storageUnitScale,omitempty"`
 	UpdatedAt         time.Time `json:"updatedAt"`
 }
 
@@ -32,6 +43,8 @@ func Default() Settings {
 		Language:          "",
 		ShowSpecialShares: false,
 		AutoCheckUpdates:  false,
+		StorageUnitSystem: StorageUnitSystemBinary,
+		StorageUnitScale:  StorageUnitScaleAuto,
 		UpdatedAt:         time.Now().UTC(),
 	}
 }
@@ -52,6 +65,8 @@ func NewStore(path string) (*Store, error) {
 			return nil, fmt.Errorf("parse app settings: %w", err)
 		}
 		loaded.Language = sanitizeLanguage(loaded.Language)
+		loaded.StorageUnitSystem = sanitizeStorageUnitSystem(loaded.StorageUnitSystem)
+		loaded.StorageUnitScale = sanitizeStorageUnitScale(loaded.StorageUnitScale)
 		store.data = loaded
 	}
 	return store, nil
@@ -73,6 +88,16 @@ func (s *Store) Save(next Settings) (Settings, error) {
 		return Settings{}, fmt.Errorf("unsupported language: %s", next.Language)
 	}
 	next.Language = lang
+	unitSystem, err := validateStorageUnitSystem(next.StorageUnitSystem)
+	if err != nil {
+		return Settings{}, err
+	}
+	unitScale, err := validateStorageUnitScale(next.StorageUnitScale)
+	if err != nil {
+		return Settings{}, err
+	}
+	next.StorageUnitSystem = unitSystem
+	next.StorageUnitScale = unitScale
 	next.UpdatedAt = time.Now().UTC()
 
 	s.mu.Lock()
@@ -91,6 +116,44 @@ func sanitizeLanguage(value string) string {
 	default:
 		return ""
 	}
+}
+
+func validateStorageUnitSystem(value string) (string, error) {
+	cleaned := strings.ToLower(strings.TrimSpace(value))
+	switch cleaned {
+	case "":
+		return StorageUnitSystemBinary, nil
+	case StorageUnitSystemBinary, StorageUnitSystemDecimal, StorageUnitSystemWindows:
+		return cleaned, nil
+	default:
+		return "", fmt.Errorf("unsupported storage unit system: %s", value)
+	}
+}
+
+func validateStorageUnitScale(value string) (string, error) {
+	cleaned := strings.ToLower(strings.TrimSpace(value))
+	switch cleaned {
+	case "":
+		return StorageUnitScaleAuto, nil
+	case StorageUnitScaleAuto, "k", "m", "g", "t":
+		return cleaned, nil
+	default:
+		return "", fmt.Errorf("unsupported storage unit scale: %s", value)
+	}
+}
+
+func sanitizeStorageUnitSystem(value string) string {
+	if valid, err := validateStorageUnitSystem(value); err == nil {
+		return valid
+	}
+	return StorageUnitSystemBinary
+}
+
+func sanitizeStorageUnitScale(value string) string {
+	if valid, err := validateStorageUnitScale(value); err == nil {
+		return valid
+	}
+	return StorageUnitScaleAuto
 }
 
 func (s *Store) write() error {

@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import ChangelogDialog from './ChangelogDialog';
 import ConfirmDialog from './ConfirmDialog';
+import StorageUnitSettingsCard from './StorageUnitSettingsCard';
 import { REPOSITORY_URL, SPONSORS_URL } from '../constants';
 import { languageNames, type Language } from '../lang';
 import { useLanguage } from '../i18n';
 import type { AppUpdaterState } from '../hooks/useAppUpdater';
 import { handleExternalLinkClick } from '../lib/externalLinks';
 import { formatAppLogEntry } from '../lib/logEntryDisplay';
-import type { AppLogEntry } from '../models/serverProfile';
+import type { AppLogEntry, StorageUnitScale, StorageUnitSystem } from '../models/serverProfile';
 import {
   clearAppLogs,
   exportBackupFile,
@@ -24,6 +25,10 @@ type Props = {
   onShowSpecialSharesChange: (value: boolean) => void;
   autoCheckUpdates: boolean;
   onAutoCheckUpdatesChange: (value: boolean) => void;
+  storageUnitSystem?: StorageUnitSystem;
+  storageUnitScale?: StorageUnitScale;
+  onStorageUnitSystemChange?: (value: StorageUnitSystem) => void;
+  onStorageUnitScaleChange?: (value: StorageUnitScale) => void;
   updater: AppUpdaterState;
 };
 
@@ -34,6 +39,10 @@ export default function AppSettingsPanel({
   onShowSpecialSharesChange,
   autoCheckUpdates,
   onAutoCheckUpdatesChange,
+  storageUnitSystem = 'binary',
+  storageUnitScale = 'auto',
+  onStorageUnitSystemChange = () => undefined,
+  onStorageUnitScaleChange = () => undefined,
   updater,
 }: Props) {
   const { language, setLanguage, t } = useLanguage();
@@ -173,6 +182,13 @@ export default function AppSettingsPanel({
             </label>
             <p className="settings-hint">{t('app.showSpecialSharesHint')}</p>
           </div>
+
+          <StorageUnitSettingsCard
+            storageUnitSystem={storageUnitSystem}
+            storageUnitScale={storageUnitScale}
+            onStorageUnitSystemChange={onStorageUnitSystemChange}
+            onStorageUnitScaleChange={onStorageUnitScaleChange}
+          />
 
           <div className="settings-card">
             <div className="settings-card-heading">

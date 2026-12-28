@@ -65,3 +65,50 @@ func TestAppSettingsStoreRejectsUnsupportedLanguageAndAllowsReset(t *testing.T) 
 		t.Fatalf("reset.Language = %q, want empty string", reset.Language)
 	}
 }
+
+func TestAppSettingsStoreStorageUnitPreferencesAndValidation(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "app-settings.json")
+	store, err := appsettings.NewStore(path)
+	if err != nil {
+		t.Fatalf("NewStore() error = %v", err)
+	}
+
+	def, err := store.Get()
+	if err != nil {
+		t.Fatalf("Get() error = %v", err)
+	}
+	if def.StorageUnitSystem != appsettings.StorageUnitSystemBinary || def.StorageUnitScale != appsettings.StorageUnitScaleAuto {
+		t.Fatalf("default storage settings = (%q, %q), want (binary, auto)", def.StorageUnitSystem, def.StorageUnitScale)
+	}
+
+	saved, err := store.Save(appsettings.Settings{
+		Language:          "de",
+		StorageUnitSystem: "DECIMAL",
+		StorageUnitScale:  "G",
+	})
+	if err != nil {
+		t.Fatalf("Save() error = %v", err)
+	}
+	if saved.StorageUnitSystem != appsettings.StorageUnitSystemDecimal || saved.StorageUnitScale != "g" {
+		t.Fatalf("saved storage settings = (%q, %q), want (decimal, g)", saved.StorageUnitSystem, saved.StorageUnitScale)
+	}
+
+	reloaded, err := appsettings.NewStore(path)
+	if err != nil {
+		t.Fatalf("reload NewStore() error = %v", err)
+	}
+	got, err := reloaded.Get()
+	if err != nil {
+		t.Fatalf("reloaded Get() error = %v", err)
+	}
+	if got.StorageUnitSystem != appsettings.StorageUnitSystemDecimal || got.StorageUnitScale != "g" {
+		t.Fatalf("reloaded storage settings = (%q, %q), want (decimal, g)", got.StorageUnitSystem, got.StorageUnitScale)
+	}
+
+	if _, err := store.Save(appsettings.Settings{StorageUnitSystem: "imperial"}); err == nil {
+		t.Fatal("Save(imperial) error = nil, want validation error")
+	}
+	if _, err := store.Save(appsettings.Settings{StorageUnitSystem: "windows", StorageUnitScale: "x"}); err == nil {
+		t.Fatal("Save(scale=x) error = nil, want validation error")
+	}
+}
