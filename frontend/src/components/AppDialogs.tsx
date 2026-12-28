@@ -11,6 +11,7 @@ import ServerProfileDialog, { type ProfilePasswordAction } from './ServerProfile
 import ShareEditDialog, { type ShareForm } from './ShareEditDialog';
 import SSHConnectionDialog from './SSHConnectionDialog';
 import SudoPasswordDialog from './SudoPasswordDialog';
+import UnsavedChangesDialog from './UnsavedChangesDialog';
 
 export type ConfirmationAction =
   | { kind: 'delete-profile'; profileID: string }
@@ -74,6 +75,13 @@ type Props = {
   onboardingError?: string;
   onRunOnboarding: () => void;
   onCloseOnboarding: () => void;
+  unsavedPrompt?: {
+    open: boolean;
+    busy: boolean;
+    onCancel: () => void;
+    onDiscard: () => void;
+    onSaveAndContinue: () => void;
+  };
 };
 
 export default function AppDialogs({
@@ -109,6 +117,7 @@ export default function AppDialogs({
   onboardingError,
   onRunOnboarding,
   onCloseOnboarding,
+  unsavedPrompt,
 }: Props) {
   const { t } = useLanguage();
   const deletingProfile = confirmation?.kind === 'delete-profile';
@@ -199,6 +208,14 @@ export default function AppDialogs({
           prepareError={onboardingError}
           onRunPrepare={onRunOnboarding}
           onClose={onCloseOnboarding}
+        />
+      )}
+      {unsavedPrompt?.open && (
+        <UnsavedChangesDialog
+          busy={unsavedPrompt.busy}
+          onCancel={unsavedPrompt.onCancel}
+          onDiscard={unsavedPrompt.onDiscard}
+          onSaveAndContinue={unsavedPrompt.onSaveAndContinue}
         />
       )}
     </>

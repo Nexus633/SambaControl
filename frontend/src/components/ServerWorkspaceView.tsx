@@ -1,6 +1,7 @@
 import { useLanguage } from '../i18n';
 import type { ServerProfile } from '../models/serverProfile';
 import type { StorageFormatOptions } from '../lib/storageFormat';
+import type { UnsavedGuardHandle } from '../hooks/useUnsavedChangesGuard';
 import type { HostFacts, Share } from '../sshApi';
 import GroupsSection from './GroupsSection';
 import HostPreflightPanel from './HostPreflightPanel';
@@ -35,6 +36,8 @@ type Props = {
   onCreateShare: () => void;
   onEditShare: (share: Share) => void;
   onDeleteShare: (share: Share) => void;
+  onRegisterUnsavedGuard?: (guard: UnsavedGuardHandle | null) => void;
+  onGuardAction?: (action: () => void) => void;
 };
 
 export default function ServerWorkspaceView({
@@ -63,6 +66,8 @@ export default function ServerWorkspaceView({
   onCreateShare,
   onEditShare,
   onDeleteShare,
+  onRegisterUnsavedGuard,
+  onGuardAction,
 }: Props) {
   const { t } = useLanguage();
   const serverReady = Boolean(selectedConnected && hostFacts?.ready);
@@ -204,7 +209,11 @@ export default function ServerWorkspaceView({
         <GroupsSection profileID={selectedProfile.id} active={serverReady} />
       )}
       {view === 'serverSettings' && selectedProfile && serverReady && (
-        <ServerSettingsPanel profileID={selectedProfile.id} />
+        <ServerSettingsPanel
+          profileID={selectedProfile.id}
+          onRegisterUnsavedGuard={onRegisterUnsavedGuard}
+          onGuardAction={onGuardAction}
+        />
       )}
       {view !== 'shares' && view !== 'serverSettings' && !selectedProfile && (
         <section className="share-panel" aria-label={t('app.noServerSelected')}>

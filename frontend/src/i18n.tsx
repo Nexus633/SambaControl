@@ -6,7 +6,7 @@ export type { Language } from './lang';
 
 type LanguageContextValue = {
   language: Language;
-  setLanguage: (language: Language) => void;
+  setLanguage: (language: Language, options?: { persist?: boolean }) => void;
   t: (key: string, vars?: Record<string, string | number>) => string;
 };
 
@@ -55,9 +55,10 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const setLanguage = useCallback((next: Language) => {
+  const setLanguage = useCallback((next: Language, options?: { persist?: boolean }) => {
     userChangedRef.current = true;
     setLanguageState(next);
+    if (options?.persist === false) return;
     void getAppSettings()
       .then((current) => saveAppSettings({ ...current, language: next }))
       .catch((error: unknown) => {

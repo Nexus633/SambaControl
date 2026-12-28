@@ -1,0 +1,66 @@
+import { useCallback, useRef, useState } from 'react';
+
+export type UnsavedGuardHandle = {
+  isDirty: () => boolean;
+  save: () => Promise<boolean>;
+  discard: () => void;
+};
+
+export function useUnsavedChangesGuard() {
+  const guardRef = useRef<UnsavedGuardHandle | null>(null);
+  const [pendingAction, setPendingAction] = useState<(() => void) | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const registerGuard = useCallback((guard: UnsavedGuardHandle | null) => {
+    guardRef.current = guard;
+  }, []);
+
+  const guardAction = useCallback((action: () => void) => {
+    if (!guardRef.current?.isDirty()) {
+      action();
+      return;
+    }
+    setPendingAction(() => action);
+  }, []);
+
+  const cancel = useCallback(() => {
+    if (!busy) {
+      setPendingAction(null);
+    }
+  }, [busy]);
+
+  const discard = useCallback(() => {
+    if (busy) return;
+    const next = pendingAction;
+    guardRef.current?.discard();
+    setPendingAction(null);
+    next?.();
+  }, [busy, pendingAction]);
+
+  const saveAndContinue = useCallback(async () => {
+    if (busy) return;
+    const next = pendingAction;
+    setBusy(true);
+    try {
+      const ok = (await guardRef.current?.save()) ?? true;
+      setPendingAction(null);
+      if (ok) {
+        next?.();
+      }
+    } finally {
+      setBusy(false);
+    }
+  }, [busy, pendingAction]);
+
+  return {
+    registerGuard,
+    guardAction,
+    promptProps: {
+      open: pendingAction !== null,
+      busy,
+      onCancel: cancel,
+      onDiscard: discard,
+      onSaveAndContinue: () => void saveAndContinue(),
+    },
+  };
+}

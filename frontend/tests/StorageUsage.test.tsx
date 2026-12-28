@@ -143,7 +143,9 @@ describe("Speicher-Einheiten & Freigaben-Speicherplatz", () => {
 
     fireEvent.change(systemSelect, { target: { value: "windows" } });
     fireEvent.change(scaleSelect, { target: { value: "m" } });
+    expect(backend.SaveAppSettings).not.toHaveBeenCalled();
 
+    fireEvent.click(screen.getByRole("button", { name: "Speichern" }));
     await waitFor(() =>
       expect(backend.SaveAppSettings).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -153,6 +155,13 @@ describe("Speicher-Einheiten & Freigaben-Speicherplatz", () => {
       ),
     );
     expect(screen.getByText(/Vorschau \(10 GiB\): 10\.240 MB/)).toBeTruthy();
+    expect(await screen.findByText("App-Einstellungen gespeichert.")).toBeTruthy();
+    await waitFor(() =>
+      expect(
+        (screen.getByRole("button", { name: "Zurück" }) as HTMLButtonElement)
+          .disabled,
+      ).toBe(false),
+    );
 
     fireEvent.click(screen.getByRole("button", { name: "Zurück" }));
     expect(

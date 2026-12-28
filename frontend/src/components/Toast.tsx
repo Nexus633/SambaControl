@@ -58,6 +58,14 @@ function ToastRow({ toast, onDismiss }: { toast: ToastData; onDismiss: (id: stri
   );
 }
 
+const NOOP_TOAST: ToastContextValue = {
+  notify: () => undefined,
+};
+
+export function useOptionalToast(): ToastContextValue {
+  return useContext(ToastContext) ?? NOOP_TOAST;
+}
+
 export function useToast(): ToastContextValue {
   const context = useContext(ToastContext);
   if (!context) throw new Error('useToast must be used inside ToastProvider');

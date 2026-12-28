@@ -1,14 +1,17 @@
 import { useCallback, useEffect, useState } from 'react';
+import AppLogsCard from './AppLogsCard';
 import ChangelogDialog from './ChangelogDialog';
 import ConfirmDialog from './ConfirmDialog';
 import StorageUnitSettingsCard from './StorageUnitSettingsCard';
 import { REPOSITORY_URL, SPONSORS_URL } from '../constants';
 import { languageNames, type Language } from '../lang';
 import { useLanguage } from '../i18n';
+import type { AppPreferences } from '../hooks/useAppPreferences';
+import { useAppSettingsDraft } from '../hooks/useAppSettingsDraft';
 import type { AppUpdaterState } from '../hooks/useAppUpdater';
+import type { UnsavedGuardHandle } from '../hooks/useUnsavedChangesGuard';
 import { handleExternalLinkClick } from '../lib/externalLinks';
-import { formatAppLogEntry } from '../lib/logEntryDisplay';
-import type { AppLogEntry, StorageUnitScale, StorageUnitSystem } from '../models/serverProfile';
+import type { AppLogEntry } from '../models/serverProfile';
 import {
   clearAppLogs,
   exportBackupFile,
@@ -18,34 +21,47 @@ import {
 
 type SettingsTab = 'general' | 'logs';
 
+type PreferencesSlice = Pick<
+  AppPreferences,
+  'showSpecialShares' | 'autoCheckUpdates' | 'storageUnitSystem' | 'storageUnitScale' | 'saveAllPreferences'
+>;
+
+const DEFAULT_PREFERENCES: PreferencesSlice = {
+  showSpecialShares: false,
+  autoCheckUpdates: false,
+  storageUnitSystem: 'binary',
+  storageUnitScale: 'auto',
+  saveAllPreferences: async () => true,
+};
+
 type Props = {
   onDataChanged: () => void;
   onBack: () => void;
-  showSpecialShares: boolean;
-  onShowSpecialSharesChange: (value: boolean) => void;
-  autoCheckUpdates: boolean;
-  onAutoCheckUpdatesChange: (value: boolean) => void;
-  storageUnitSystem?: StorageUnitSystem;
-  storageUnitScale?: StorageUnitScale;
-  onStorageUnitSystemChange?: (value: StorageUnitSystem) => void;
-  onStorageUnitScaleChange?: (value: StorageUnitScale) => void;
+  preferences?: PreferencesSlice;
+  showSpecialShares?: boolean;
+  onShowSpecialSharesChange?: (value: boolean) => void;
+  autoCheckUpdates?: boolean;
+  onAutoCheckUpdatesChange?: (value: boolean) => void;
+  onRegisterUnsavedGuard?: (guard: UnsavedGuardHandle | null) => void;
   updater: AppUpdaterState;
 };
 
 export default function AppSettingsPanel({
   onDataChanged,
   onBack,
+  preferences,
   showSpecialShares,
-  onShowSpecialSharesChange,
   autoCheckUpdates,
-  onAutoCheckUpdatesChange,
-  storageUnitSystem = 'binary',
-  storageUnitScale = 'auto',
-  onStorageUnitSystemChange = () => undefined,
-  onStorageUnitScaleChange = () => undefined,
+  onRegisterUnsavedGuard,
   updater,
 }: Props) {
-  const { language, setLanguage, t } = useLanguage();
+  const { t } = useLanguage();
+  const resolvedPreferences: PreferencesSlice = preferences ?? {
+    ...DEFAULT_PREFERENCES,
+    showSpecialShares: showSpecialShares ?? false,
+    autoCheckUpdates: autoCheckUpdates ?? false,
+  };
+  const draft = useAppSettingsDraft(resolvedPreferences, onRegisterUnsavedGuard);
   const [logs, setLogs] = useState<AppLogEntry[]>([]);
   const [logsLoading, setLogsLoading] = useState(true);
   const [confirmClear, setConfirmClear] = useState(false);
@@ -118,9 +134,22 @@ export default function AppSettingsPanel({
           <h1>{t('app.settingsTitle')}</h1>
           <p className="page-subtitle">{t('app.settingsSubtitle')}</p>
         </div>
-        <button className="secondary-button" type="button" onClick={onBack}>
-          {t('app.backToApp')}
-        </button>
+        <div className="toolbar-actions">
+          {draft.hasUnsavedChanges && (
+            <span className="settings-badge unsaved-badge">{t('app.unsavedChangesBadge')}</span>
+          )}
+          <button
+            className="primary-button"
+            type="button"
+            onClick={() => void draft.saveAll()}
+            disabled={!draft.hasUnsavedChanges || draft.saving}
+          >
+            {draft.saving ? t('app.saving') : t('app.save')}
+          </button>
+          <button className="secondary-button" type="button" onClick={onBack} disabled={draft.saving}>
+            {t('app.backToApp')}
+          </button>
+        </div>
       </div>
 
       <div className="settings-tabs" role="tablist" aria-label={t('app.settingsTitle')}>
@@ -157,7 +186,10 @@ export default function AppSettingsPanel({
             </div>
             <label className="settings-field">
               <span>{t('app.language')}</span>
-              <select value={language} onChange={(event) => setLanguage(event.target.value as Language)}>
+              <select
+                value={draft.draftLanguage}
+                onChange={(event) => draft.setDraftLanguage(event.target.value as Language)}
+              >
                 {(Object.entries(languageNames) as [Language, string][]).map(([code, name]) => (
                   <option key={code} value={code}>{name}</option>
                 ))}
@@ -175,8 +207,8 @@ export default function AppSettingsPanel({
             <label className="settings-field settings-check">
               <input
                 type="checkbox"
-                checked={showSpecialShares}
-                onChange={(event) => onShowSpecialSharesChange(event.target.checked)}
+                checked={draft.draftShowSpecialShares}
+                onChange={(event) => draft.setDraftShowSpecialShares(event.target.checked)}
               />
               <span>{t('app.showSpecialShares')}</span>
             </label>
@@ -184,10 +216,10 @@ export default function AppSettingsPanel({
           </div>
 
           <StorageUnitSettingsCard
-            storageUnitSystem={storageUnitSystem}
-            storageUnitScale={storageUnitScale}
-            onStorageUnitSystemChange={onStorageUnitSystemChange}
-            onStorageUnitScaleChange={onStorageUnitScaleChange}
+            storageUnitSystem={draft.draftStorageUnitSystem}
+            storageUnitScale={draft.draftStorageUnitScale}
+            onStorageUnitSystemChange={draft.setDraftStorageUnitSystem}
+            onStorageUnitScaleChange={draft.setDraftStorageUnitScale}
           />
 
           <div className="settings-card">
@@ -225,8 +257,8 @@ export default function AppSettingsPanel({
             <label className="settings-field settings-check">
               <input
                 type="checkbox"
-                checked={autoCheckUpdates}
-                onChange={(event) => onAutoCheckUpdatesChange(event.target.checked)}
+                checked={draft.draftAutoCheckUpdates}
+                onChange={(event) => draft.setDraftAutoCheckUpdates(event.target.checked)}
               />
               <span>{t('app.autoCheckUpdates')}</span>
             </label>
@@ -295,41 +327,12 @@ export default function AppSettingsPanel({
           </div>
         </div>
       ) : (
-        <div className="settings-card logs-card">
-          <div className="settings-card-heading">
-            <div>
-              <h2>{t('app.logs')}</h2>
-              <p>{t('app.logsHint')}</p>
-            </div>
-            <span className="settings-count">{logs.length}</span>
-          </div>
-          <div className="settings-toolbar">
-            <button className="secondary-button" type="button" onClick={() => void loadLogs()} disabled={logsLoading}>{t('app.refreshLogs')}</button>
-            <button className="secondary-button" type="button" onClick={() => setConfirmClear(true)} disabled={logs.length === 0}>{t('app.clearLogs')}</button>
-          </div>
-          {logsLoading ? <p className="settings-hint">…</p> : logs.length === 0 ? (
-            <div className="table-empty log-empty">
-              <div className="empty-symbol" aria-hidden="true">—</div>
-              <h3>{t('app.emptyLogs')}</h3>
-            </div>
-          ) : (
-            <ul className="log-list">
-              {logs.map((entry, index) => {
-                const formatted = formatAppLogEntry(entry, t);
-                return (
-                  <li key={`${entry.timestamp}-${index}`} className={`log-entry log-${entry.level}`}>
-                    <div className="log-meta">
-                      <time dateTime={entry.timestamp}>{new Date(entry.timestamp).toLocaleString(language === 'de' ? 'de-DE' : 'en-US')}</time>
-                      <span>{entry.level}</span>
-                    </div>
-                    <p>{formatted.message}</p>
-                    {formatted.detail && <code>{formatted.detail}</code>}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </div>
+        <AppLogsCard
+          logs={logs}
+          loading={logsLoading}
+          onRefresh={() => void loadLogs()}
+          onRequestClear={() => setConfirmClear(true)}
+        />
       )}
 
       {confirmClear && (

@@ -449,6 +449,7 @@ h1 { margin: 0; color: var(--text); font-size: 21px; font-weight: 650; letter-sp
 .settings-card-heading p { margin-top: 4px; color: var(--text-muted); font-size: 11px; }
 .settings-count, .settings-badge { flex: none; padding: 3px 7px; border: 1px solid var(--border); color: var(--text-muted); font-size: 10px; }
 .settings-badge { color: #8a4b0b; }
+.settings-badge.unsaved-badge { border-color: #e5d5a7; background: #fffdf5; color: #8a4b0b; }
 .settings-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 10px; margin-top: 12px; margin-bottom: 12px; }
 .settings-toolbar-end { justify-content: flex-end; }
 .config-field { min-width: 0; }

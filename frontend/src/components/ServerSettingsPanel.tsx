@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { SambaLogResult, ServerSettings } from '../models/serverProfile';
+import type { UnsavedGuardHandle } from '../hooks/useUnsavedChangesGuard';
 import {
   getSambaConfig,
   getSambaLogs,
@@ -9,16 +10,28 @@ import {
 } from '../sshApi';
 import SambaConfigForm from './SambaConfigForm';
 import ConnectionsPanel from './ConnectionsPanel';
+import ServerLogsCard from './ServerLogsCard';
 import { buildSambaConfig, parseSambaConfig, type SambaConfigValues } from '../lib/sambaConfig';
 import { useToast } from './Toast';
 import { useLanguage } from '../i18n';
-import { formatBackendError, translateBackendText } from '../lib/backendMessages';
+import { formatBackendError } from '../lib/backendMessages';
 
-export default function ServerSettingsPanel({ profileID }: { profileID: string }) {
+type Props = {
+  profileID: string;
+  onRegisterUnsavedGuard?: (guard: UnsavedGuardHandle | null) => void;
+  onGuardAction?: (action: () => void) => void;
+};
+
+export default function ServerSettingsPanel({
+  profileID,
+  onRegisterUnsavedGuard,
+  onGuardAction,
+}: Props) {
   const { notify } = useToast();
   const { t } = useLanguage();
   const [settings, setSettings] = useState<ServerSettings | null>(null);
   const [logs, setLogs] = useState<SambaLogResult | null>(null);
+  const [savedConfig, setSavedConfig] = useState('');
   const [config, setConfig] = useState('');
   const [configValues, setConfigValues] = useState<SambaConfigValues>({});
   const [configMode, setConfigMode] = useState<'structured' | 'text'>('structured');
@@ -51,16 +64,16 @@ export default function ServerSettingsPanel({ profileID }: { profileID: string }
   }, [load]);
 
   useEffect(() => {
-    setConfigValues(parseSambaConfig(config));
-  }, [config]);
-
-  useEffect(() => {
     let active = true;
     setConfigLoading(true);
     setConfigError('');
     getSambaConfig(profileID)
       .then((content) => {
-        if (active) setConfig(content);
+        if (active) {
+          setSavedConfig(content);
+          setConfig(content);
+          setConfigValues(parseSambaConfig(content));
+        }
       })
       .catch((loadError) => {
         if (active) setConfigError(formatBackendError(loadError, t, t('app.serverSettingsConfigLoadError')));
@@ -72,6 +85,31 @@ export default function ServerSettingsPanel({ profileID }: { profileID: string }
       active = false;
     };
   }, [profileID, t]);
+
+  const isConfigDirty = !configLoading && (
+    configMode === 'structured'
+      ? buildSambaConfig(savedConfig, configValues) !== buildSambaConfig(savedConfig, parseSambaConfig(savedConfig))
+      : config !== savedConfig
+  );
+
+  function switchConfigMode(nextMode: 'structured' | 'text') {
+    if (nextMode === configMode) return;
+    if (nextMode === 'text') {
+      setConfig(buildSambaConfig(config, configValues));
+    } else {
+      setConfigValues(parseSambaConfig(config));
+    }
+    setConfigMode(nextMode);
+  }
+
+  function switchTab(nextTab: 'configuration' | 'logs' | 'connections') {
+    if (nextTab === tab) return;
+    if (onGuardAction) {
+      onGuardAction(() => setTab(nextTab));
+    } else {
+      setTab(nextTab);
+    }
+  }
 
   async function saveSettings(next: ServerSettings, successMessage = t('app.serverSettingsSaved')): Promise<boolean> {
     try {
@@ -100,7 +138,10 @@ export default function ServerSettingsPanel({ profileID }: { profileID: string }
     setConfigLoading(true);
     setConfigError('');
     try {
-      setConfig(await getSambaConfig(profileID));
+      const content = await getSambaConfig(profileID);
+      setSavedConfig(content);
+      setConfig(content);
+      setConfigValues(parseSambaConfig(content));
     } catch (reloadError) {
       setConfigError(formatBackendError(reloadError, t, t('app.serverSettingsConfigLoadError')));
     } finally {
@@ -108,30 +149,49 @@ export default function ServerSettingsPanel({ profileID }: { profileID: string }
     }
   }
 
-  async function saveConfig() {
+  const saveConfig = useCallback(async (): Promise<boolean> => {
     const content = configMode === 'structured' ? buildSambaConfig(config, configValues) : config;
     if (!content.trim()) {
       setConfigError(t('app.serverSettingsConfigEmpty'));
-      return;
+      return false;
     }
     if (configMode === 'structured' && !String(configValues.workgroup ?? '').trim()) {
       setConfigError(t('app.serverSettingsWorkgroupRequired'));
-      return;
+      return false;
     }
     setConfigSaving(true);
     setConfigError('');
     try {
       await saveSambaConfig(profileID, content);
+      setSavedConfig(content);
       setConfig(content);
       setConfigValues(parseSambaConfig(content));
       notify(t('app.serverSettingsConfigSaved'));
+      return true;
     } catch (saveError) {
       setConfigError(formatBackendError(saveError, t, t('app.serverSettingsConfigSaveError')));
       notify(t('app.serverSettingsConfigSaveError'), 'error');
+      return false;
     } finally {
       setConfigSaving(false);
     }
-  }
+  }, [configMode, config, configValues, profileID, notify, t]);
+
+  const discardConfig = useCallback(() => {
+    setConfig(savedConfig);
+    setConfigValues(parseSambaConfig(savedConfig));
+    setConfigError('');
+  }, [savedConfig]);
+
+  useEffect(() => {
+    if (!onRegisterUnsavedGuard) return;
+    onRegisterUnsavedGuard({
+      isDirty: () => isConfigDirty,
+      save: saveConfig,
+      discard: discardConfig,
+    });
+    return () => onRegisterUnsavedGuard(null);
+  }, [onRegisterUnsavedGuard, isConfigDirty, saveConfig, discardConfig]);
 
   function downloadLogs() {
     if (!logs?.entries.length) return;
@@ -163,7 +223,7 @@ export default function ServerSettingsPanel({ profileID }: { profileID: string }
               aria-controls="server-settings-configuration-panel"
               aria-selected={tab === 'configuration'}
               className={tab === 'configuration' ? 'is-active' : ''}
-              onClick={() => setTab('configuration')}
+              onClick={() => switchTab('configuration')}
             >
               {t('app.serverSettingsTabConfiguration')}
             </button>
@@ -173,7 +233,7 @@ export default function ServerSettingsPanel({ profileID }: { profileID: string }
               aria-controls="server-settings-logs-panel"
               aria-selected={tab === 'logs'}
               className={tab === 'logs' ? 'is-active' : ''}
-              onClick={() => setTab('logs')}
+              onClick={() => switchTab('logs')}
             >
               {t('app.serverSettingsTabLogs')}
             </button>
@@ -183,7 +243,7 @@ export default function ServerSettingsPanel({ profileID }: { profileID: string }
               aria-controls="server-settings-connections-panel"
               aria-selected={tab === 'connections'}
               className={tab === 'connections' ? 'is-active' : ''}
-              onClick={() => setTab('connections')}
+              onClick={() => switchTab('connections')}
             >
               {t('app.serverSettingsTabConnections')}
             </button>
@@ -202,7 +262,12 @@ export default function ServerSettingsPanel({ profileID }: { profileID: string }
                     <h2>{t('app.serverSettingsSambaConfig')}</h2>
                     <p>{t('app.serverSettingsSambaConfigHint')}</p>
                   </div>
-                  <span className="settings-badge">00-global.conf</span>
+                  <div className="toolbar-actions">
+                    {isConfigDirty && (
+                      <span className="settings-badge unsaved-badge">{t('app.unsavedChangesBadge')}</span>
+                    )}
+                    <span className="settings-badge">00-global.conf</span>
+                  </div>
                 </div>
                 <div className="config-mode" role="tablist" aria-label={t('app.serverSettingsConfigMode')}>
                   <button
@@ -210,7 +275,7 @@ export default function ServerSettingsPanel({ profileID }: { profileID: string }
                     type="button"
                     aria-selected={configMode === 'structured'}
                     className={configMode === 'structured' ? 'is-active' : ''}
-                    onClick={() => setConfigMode('structured')}
+                    onClick={() => switchConfigMode('structured')}
                   >
                     {t('app.serverSettingsStructured')}
                   </button>
@@ -219,7 +284,7 @@ export default function ServerSettingsPanel({ profileID }: { profileID: string }
                     type="button"
                     aria-selected={configMode === 'text'}
                     className={configMode === 'text' ? 'is-active' : ''}
-                    onClick={() => setConfigMode('text')}
+                    onClick={() => switchConfigMode('text')}
                   >
                     {t('app.serverSettingsText')}
                   </button>
@@ -291,47 +356,14 @@ export default function ServerSettingsPanel({ profileID }: { profileID: string }
             aria-labelledby="server-settings-logs-tab"
             hidden={tab !== 'logs'}
           >
-            <div className="settings-stack">
-              <div className="settings-card log-card">
-                <div className="settings-card-heading">
-                  <div>
-                    <h2>{t('app.serverSettingsLogs')}</h2>
-                    <p>{t('app.serverSettingsLogsHint')}</p>
-                  </div>
-                  <div className="toolbar-actions">
-                    {logs?.source && logs.source !== 'unavailable' && (
-                      <span className="settings-badge">{logs.source}</span>
-                    )}
-                    <span className="settings-count">{logs?.entries.length ?? 0}</span>
-                  </div>
-                </div>
-                <div className="settings-toolbar">
-                  <label className="settings-field">
-                    <span>{t('app.serverSettingsLogLines')}</span>
-                    <select
-                      value={settings.logLines}
-                      onChange={(event) => void saveSettings({ ...settings, logLines: Number(event.target.value) })}
-                    >
-                      {[100, 200, 500, 1000, 2000].map((lines) => <option key={lines} value={lines}>{lines}</option>)}
-                    </select>
-                  </label>
-                  <div className="toolbar-actions">
-                    <button className="secondary-button" type="button" onClick={() => void refreshLogs()} disabled={loading}>
-                      {t('app.serverSettingsRefresh')}
-                    </button>
-                    <button className="secondary-button" type="button" onClick={downloadLogs} disabled={!logs?.entries.length}>
-                      {t('app.logsDownload')}
-                    </button>
-                  </div>
-                </div>
-                {logs?.warning && <p className="settings-hint">{translateBackendText(logs.warning, t)}</p>}
-                {logs ? (
-                  <pre className="log-output">{logs.entries.length ? logs.entries.join('\n') : t('app.serverSettingsNoEntries')}</pre>
-                ) : (
-                  <div className="table-empty log-empty"><div className="empty-symbol" aria-hidden="true">—</div><h3>{t('app.serverSettingsNoLogs')}</h3></div>
-                )}
-              </div>
-            </div>
+            <ServerLogsCard
+              logs={logs}
+              logLines={settings.logLines}
+              loading={loading}
+              onLogLinesChange={(lines) => void saveSettings({ ...settings, logLines: lines })}
+              onRefresh={() => void refreshLogs()}
+              onDownload={downloadLogs}
+            />
           </div>
 
           {tab === 'connections' && <ConnectionsPanel profileID={profileID} />}

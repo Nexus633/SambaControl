@@ -97,6 +97,31 @@ export function useAppPreferences(
     [persistSetting],
   );
 
+  const saveAllPreferences = useCallback(
+    async (next: {
+      language?: '' | 'de' | 'en';
+      showSpecialShares: boolean;
+      autoCheckUpdates: boolean;
+      storageUnitSystem: StorageUnitSystem;
+      storageUnitScale: StorageUnitScale;
+    }): Promise<boolean> => {
+      try {
+        const current = await getAppSettings();
+        const saved = await saveAppSettings({ ...current, ...next });
+        setShowSpecialShares(Boolean(saved.showSpecialShares));
+        setAutoCheckUpdates(Boolean(saved.autoCheckUpdates));
+        setStorageUnitSystem(normalizeStorageUnitSystem(saved.storageUnitSystem));
+        setStorageUnitScale(normalizeStorageUnitScale(saved.storageUnitScale));
+        return true;
+      } catch (error: unknown) {
+        const message = error instanceof Error ? error.message : String(error);
+        addLog('error', 'log.appSettingsSaveFailed', message);
+        return false;
+      }
+    },
+    [addLog],
+  );
+
   return {
     loaded,
     showSpecialShares,
@@ -107,5 +132,8 @@ export function useAppPreferences(
     updateAutoCheckUpdates,
     updateStorageUnitSystem,
     updateStorageUnitScale,
+    saveAllPreferences,
   };
 }
+
+export type AppPreferences = ReturnType<typeof useAppPreferences>;

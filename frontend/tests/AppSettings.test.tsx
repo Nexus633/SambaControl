@@ -37,6 +37,7 @@ describe('app and server settings', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /App-Einstellungen/ }));
     fireEvent.click(screen.getByRole('checkbox', { name: 'Sonderfreigaben anzeigen' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
     await waitFor(() =>
       expect(backend.SaveAppSettings).toHaveBeenCalledWith(
         expect.objectContaining({ showSpecialShares: true }),
@@ -97,6 +98,7 @@ describe('app and server settings', () => {
     expect(backend.CheckForUpdates).toHaveBeenCalledTimes(1);
 
     fireEvent.click(screen.getByRole('checkbox', { name: 'Automatisch nach Updates suchen und herunterladen' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
     await waitFor(() =>
       expect(backend.SaveAppSettings).toHaveBeenCalledWith(
         expect.objectContaining({ autoCheckUpdates: true }),
@@ -110,8 +112,9 @@ describe('app and server settings', () => {
     fireEvent.click(screen.getByRole('button', { name: /App-Einstellungen/ }));
 
     fireEvent.change(screen.getByLabelText('Sprache'), { target: { value: 'en' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
 
-    expect(screen.getByRole('heading', { name: 'App settings' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'App settings' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'https://github.com/Nexus633/SambaControl' })).toBeTruthy();
   });
 
@@ -132,6 +135,8 @@ describe('app and server settings', () => {
 
     fireEvent.click(screen.getByRole('tab', { name: 'Allgemein' }));
     fireEvent.change(screen.getByLabelText('Sprache'), { target: { value: 'en' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+    await screen.findByRole('heading', { name: 'App settings' });
     fireEvent.click(screen.getByRole('tab', { name: 'Logs' }));
     expect(await screen.findByText('SSH connection to 192.168.1.20 established.')).toBeTruthy();
   });

@@ -17,6 +17,7 @@ import { useAppPreferences } from './hooks/useAppPreferences';
 import { useAppUpdater } from './hooks/useAppUpdater';
 import { useProfileActions } from './hooks/useProfileActions';
 import { useServerWorkspace } from './hooks/useServerWorkspace';
+import { useUnsavedChangesGuard } from './hooks/useUnsavedChangesGuard';
 import { AuditLogProvider, useAuditLog } from './components/AuditLogProvider';
 import AppDialogs, { type ConfirmationAction } from './components/AppDialogs';
 import AppSettingsPanel from './components/AppSettingsPanel';
@@ -87,6 +88,7 @@ function AppWorkspace() {
   }, [refreshProfiles]);
 
   const preferences = useAppPreferences(addLog);
+  const unsavedGuard = useUnsavedChangesGuard();
   const updater = useAppUpdater({
     autoCheckUpdates: preferences.autoCheckUpdates,
     preferencesLoaded: preferences.loaded,
@@ -112,17 +114,29 @@ function AppWorkspace() {
     : null;
 
   function openAppSettings() {
-    if (view === 'appSettings') {
-      setView(settingsReturnView);
-      return;
-    }
-    setSettingsReturnView(view);
-    setView('appSettings');
+    unsavedGuard.guardAction(() => {
+      if (view === 'appSettings') {
+        setView(settingsReturnView);
+        return;
+      }
+      setSettingsReturnView(view);
+      setView('appSettings');
+    });
   }
 
   function selectProfile(profileID: string) {
-    setSelectedId(profileID);
-    if (view === 'appSettings') setView('shares');
+    if (profileID === selectedId && view !== 'appSettings') return;
+    unsavedGuard.guardAction(() => {
+      setSelectedId(profileID);
+      if (view === 'appSettings') setView('shares');
+    });
+  }
+
+  function requestDisconnect(profileID: string) {
+    unsavedGuard.guardAction(() => {
+      setConfirmationError('');
+      setConfirmation({ kind: 'disconnect', profileID });
+    });
   }
 
   const { saveServerProfile, removeServer, disconnectProfile } = useProfileActions({
@@ -240,10 +254,7 @@ function AppWorkspace() {
           onSelectProfile={selectProfile}
           onQuickConnect={(profile) => void workspace.quickConnect(profile)}
           onEditProfile={(profile) => setProfileDialog({ mode: 'edit', profile })}
-          onRequestDisconnect={(profileID) => {
-            setConfirmationError('');
-            setConfirmation({ kind: 'disconnect', profileID });
-          }}
+          onRequestDisconnect={requestDisconnect}
           onRequestDeleteProfile={(profileID) => {
             setConfirmationError('');
             setConfirmation({ kind: 'delete-profile', profileID });
@@ -262,22 +273,16 @@ function AppWorkspace() {
           )}
           {view === 'appSettings' ? (
             <AppSettingsPanel
-              onBack={() => setView(settingsReturnView)}
+              onBack={() => unsavedGuard.guardAction(() => setView(settingsReturnView))}
               onDataChanged={() => void refreshProfiles()}
-              showSpecialShares={preferences.showSpecialShares}
-              onShowSpecialSharesChange={preferences.updateShowSpecialShares}
-              autoCheckUpdates={preferences.autoCheckUpdates}
-              onAutoCheckUpdatesChange={preferences.updateAutoCheckUpdates}
-              storageUnitSystem={preferences.storageUnitSystem}
-              storageUnitScale={preferences.storageUnitScale}
-              onStorageUnitSystemChange={preferences.updateStorageUnitSystem}
-              onStorageUnitScaleChange={preferences.updateStorageUnitScale}
+              preferences={preferences}
+              onRegisterUnsavedGuard={unsavedGuard.registerGuard}
               updater={updater}
             />
           ) : (
             <ServerWorkspaceView
               view={view}
-              onViewChange={setView}
+              onViewChange={(nextView) => unsavedGuard.guardAction(() => setView(nextView))}
               selectedProfile={selectedProfile}
               selectedConnected={selectedConnected}
               hostFacts={selectedProfile ? workspace.hostFactsById[selectedProfile.id] : undefined}
@@ -299,12 +304,7 @@ function AppWorkspace() {
                 setConnectionError('');
                 setConnectDialogOpen(true);
               }}
-              onDisconnect={() => {
-                if (selectedProfile) {
-                  setConfirmationError('');
-                  setConfirmation({ kind: 'disconnect', profileID: selectedProfile.id });
-                }
-              }}
+              onDisconnect={() => selectedProfile && requestDisconnect(selectedProfile.id)}
               onRefreshProbe={() => selectedProfile && void workspace.refreshHostProbe(selectedProfile.id)}
               onRequestSudo={() => selectedProfile && workspace.openSudoPrompt(selectedProfile)}
               onOpenOnboarding={() => selectedProfile && workspace.openOnboarding(selectedProfile.id)}
@@ -322,6 +322,8 @@ function AppWorkspace() {
                 setConfirmationError('');
                 setConfirmation({ kind: 'delete-share', profileID: selectedProfile.id, shareName: share.name });
               }}
+              onRegisterUnsavedGuard={unsavedGuard.registerGuard}
+              onGuardAction={unsavedGuard.guardAction}
             />
           )}
           <footer className="workspace-footer">
@@ -366,6 +368,7 @@ function AppWorkspace() {
         onboardingError={onboardingProfile ? workspace.prepareErrorsById[onboardingProfile.id] : undefined}
         onRunOnboarding={() => onboardingProfile && void workspace.runPrepare(onboardingProfile.id)}
         onCloseOnboarding={() => workspace.setOnboardingProfileID(null)}
+        unsavedPrompt={unsavedGuard.promptProps}
       />
     </div>
   );
