@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Wiki &amp; Dokumentation — Samba Control</title>
+  <meta name="description" content="Samba Control Wiki: Quick start, /etc/samba/smb.d architecture, SSH known_hosts security, POSIX ACLs, Windows Error 1219, and FAQ.">
+  <link rel="icon" type="image/png" href="./assets/app-icon.png">
+  <link rel="stylesheet" href="./assets/css/site.css">
+  <script src="./assets/js/versions.js" defer></script>
+  <script src="./assets/lang/i18n.js" defer></script>
+  <script src="./assets/js/site.js" defer></script>
+</head>
+<body class="wiki-page" data-title-key="page.wikiTitle">
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand-block" href="./index.html">
+        <span class="brand-mark">
+          <img src="./assets/app-icon.png" alt="Samba Control" width="34" height="34">
+        </span>
+        <span>
+          <span class="brand-name">Samba Control</span>
+          <span class="brand-caption" data-i18n="brand.caption">Windows SSH Administration</span>
+        </span>
+      </a>
+
+      <div class="header-controls">
+        <nav class="site-nav" aria-label="Hauptnavigation">
+          <button
+            class="menu-button"
+            type="button"
+            popovertarget="site-menu"
+            popovertargetaction="toggle"
+            aria-controls="site-menu"
+          >
+            <span data-i18n="nav.menu">Menü</span>
+          </button>
+          <ul id="site-menu" class="site-menu" popover="auto">
+            <li><a href="./index.html" data-i18n="nav.home">Startseite</a></li>
+            <li><a href="./index.html#why" data-i18n="nav.why">Nutzen</a></li>
+            <li><a href="./index.html#tour" data-i18n="nav.tour">Einblick</a></li>
+            <li><a href="./index.html#features" data-i18n="nav.features">Funktionen</a></li>
+            <li><a href="./index.html#security" data-i18n="nav.security">Sicherheit</a></li>
+            <li><a href="./wiki.html" aria-current="page" data-i18n="nav.wiki">Wiki</a></li>
+          </ul>
+        </nav>
+
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button type="button" data-lang-btn="de" aria-pressed="true">DE</button>
+          <button type="button" data-lang-btn="en" aria-pressed="false">EN</button>
+        </div>
+
+        <a class="primary-button header-cta" href="https://github.com/Nexus633/SambaControl/releases/latest" target="_blank" rel="noreferrer" data-i18n="nav.download">Download</a>
+      </div>
+    </div>
+  </header>
+
+  <div class="wiki-shell">
+    <aside class="wiki-sidebar">
+      <div class="wiki-version-box">
+        <label class="wiki-search-label" for="wiki-version" data-i18n="wiki.versionLabel">Dokumentations-Version</label>
+        <select id="wiki-version" class="wiki-version-select"></select>
+      </div>
+
+      <search>
+        <label class="wiki-search-label" for="wiki-search" data-i18n="wiki.searchLabel">Wiki durchsuchen</label>
+        <input
+          id="wiki-search"
+          class="wiki-search-input"
+          type="search"
+          data-i18n-placeholder="wiki.searchPlaceholder"
+          placeholder="Stichwort filtern (z. B. sudo, 1219, ACL)..."
+        >
+      </search>
+
+      <ul class="wiki-nav-list">
+        <li class="wiki-nav-group-label" data-i18n="wiki.groupStart">Einstieg</li>
+        <li><a class="wiki-nav-link is-active" href="#erste-schritte" data-i18n="wiki.nav1">Erste Schritte &amp; Setup</a></li>
+        <li><a class="wiki-nav-link" href="#config-layout" data-i18n="wiki.nav2">Config-Layout (smb.d)</a></li>
+        <li class="wiki-nav-group-label" data-i18n="wiki.groupOps">Betrieb &amp; Sicherheit</li>
+        <li><a class="wiki-nav-link" href="#ssh-security" data-i18n="wiki.nav3">SSH-Sicherheit &amp; known_hosts</a></li>
+        <li><a class="wiki-nav-link" href="#shares-acls" data-i18n="wiki.nav4">Freigaben, Rechte &amp; ACLs</a></li>
+        <li><a class="wiki-nav-link" href="#network-drives" data-i18n="wiki.nav5">Netzlaufwerke &amp; Fehler 1219</a></li>
+        <li class="wiki-nav-group-label" data-i18n="wiki.groupHelp">Wartung &amp; Hilfe</li>
+        <li><a class="wiki-nav-link" href="#updates-backups" data-i18n="wiki.nav6">SmartScreen, SHA-256 &amp; Backups</a></li>
+        <li><a class="wiki-nav-link" href="#faq" data-i18n="wiki.nav7">Häufige Fragen (FAQ)</a></li>
+      </ul>
+
+      <div class="wiki-sidebar-links">
+        <a href="https://github.com/Nexus633/SambaControl/issues" target="_blank" rel="noreferrer">GitHub Issues</a>
+        <a href="https://github.com/Nexus633/SambaControl/blob/main/ROADMAP.md" target="_blank" rel="noreferrer" data-i18n="footer.roadmap">Roadmap</a>
+        <a href="https://github.com/Nexus633/SambaControl/blob/main/TRADEMARK.md" target="_blank" rel="noreferrer" data-i18n="footer.trademark">Markenhinweis (TRADEMARK.md)</a>
+      </div>
+    </aside>
+
+    <main class="wiki-main">
+      <div class="wiki-main-inner">
+        <span class="section-kicker" data-i18n="wiki.kicker">Dokumentation &amp; Praxiswissen</span>
+        <h1 data-i18n="wiki.title">Samba Control Wiki</h1>
+        <p class="section-subtitle" style="margin-bottom: 18px;" data-i18n="wiki.subtitle">Einrichtung, Sicherheitsarchitektur, Samba-Drop-ins und Lösungen für häufige Praxisfragen.</p>
+
+        <div id="wiki-version-banner" class="version-banner" role="status" hidden>
+          <div class="version-banner-text">
+            <strong id="wiki-banner-title"></strong>
+            <span id="wiki-banner-body"></span>
+          </div>
+          <button id="wiki-version-latest-btn" type="button" class="secondary-button header-cta"></button>
+        </div>
+
+        <p id="wiki-empty" class="wiki-empty" hidden data-i18n="wiki.empty">Kein Wiki-Artikel passt zu deiner Suche.</p>
+
+        <article id="erste-schritte" class="wiki-article">
+          <h2 data-i18n="wiki.a1Title">Erste Schritte: Installation &amp; Server-Zugang</h2>
+          <p data-i18n="wiki.a1P1">Diese Schritt-für-Schritt-Anleitung führt dich von der Windows-Installation über die Server-Vorbereitung bis zur ersten sicheren SSH-Verbindung in Samba Control.</p>
+
+          <div class="wiki-steps">
+          <section class="wiki-step">
+            <h3 data-i18n="wiki.s1Title">Samba Control unter Windows installieren</h3>
+            <p data-i18n="wiki.s1P1">Lade den aktuellen Standard-Installer (SambaControl-&lt;version&gt;-setup.exe) von GitHub Releases herunter. Es sind keine lokalen Windows-Admin-Rechte nötig; die Installation erfolgt sauber im Benutzerprofil.</p>
+            <div class="notice-box">
+              <span data-i18n="wiki.s1Note">Falls Windows SmartScreen beim ersten Start warnt, klicke auf „Weitere Informationen → Trotzdem ausführen“ oder prüfe vorab den SHA-256-Hash gegen checksums.txt (siehe Kapitel „SmartScreen, SHA-256 &amp; Backups“).</span>
+            </div>
+          </section>
+
+          <section class="wiki-step" data-max-version="1.0">
+            <h3 data-i18n="wiki.v10Step2Title">SSH-Zugang für v1.0.x vorbereiten</h3>
+            <p data-i18n="wiki.v10Step2P1">In Version v1.0.x benötigt der verbundene SSH-Benutzer direkte Schreibrechte auf die Samba-Konfiguration sowie Ausführungsrechte für pdbedit, smbpasswd, smbcontrol und Gruppenbefehle (in der Regel root).</p>
+            <p data-i18n="wiki.v10Step2Note">Tipp: Volle Nicht-Root-sudo-Unterstützung (inkl. Session-Passwort im Arbeitsspeicher) kommt mit v1.1.0. Oben links kannst du bereits auf v1.1.x (Vorschau) umschalten.</p>
+          </section>
+
+          <section class="wiki-step" data-min-version="1.1">
+            <h3>
+              <span data-i18n="wiki.s2Title">Eigenen Linux-Admin-Benutzer anlegen</span>
+              <span class="version-pill">v1.1.x</span>
+            </h3>
+            <p data-i18n="wiki.s2P1">Statt dich dauerhaft direkt als root per SSH anzumelden, empfiehlt sich ein eigener administrativer Linux-Benutzer (z. B. sambaadmin). Melde dich einmalig als root auf deinem Server an und lege das Konto an:</p>
+            <div class="code-block">
+              <div class="code-block-header">
+                <span>Linux Shell (als root)</span>
+                <button type="button" class="copy-btn" data-copy-target="cmd-create-user" data-i18n="wiki.copy">Kopieren</button>
+              </div>
+              <pre role="region" aria-label="Create Linux admin user" tabindex="0"><code id="cmd-create-user"># Debian / Ubuntu:
+adduser sambaadmin
+
+# RHEL / Rocky / AlmaLinux / Fedora:
+useradd -m sambaadmin
+passwd sambaadmin</code></pre>
+            </div>
+          </section>
+
+          <section class="wiki-step" data-min-version="1.1">
+            <h3>
+              <span data-i18n="wiki.s3Title">sudo installieren &amp; Benutzer sudo-Rechte vergeben</span>
+              <span class="version-pill">v1.1.x</span>
+            </h3>
+            <p data-i18n="wiki.s3P1">Auf schlanken Debian-Minimal-Installationen ist sudo oft noch nicht vorinstalliert. Installiere sudo (falls nötig) und füge deinen Benutzer zur passenden Admin-Gruppe hinzu:</p>
+            <div class="code-block">
+              <div class="code-block-header">
+                <span>Linux Shell (als root)</span>
+                <button type="button" class="copy-btn" data-copy-target="cmd-setup-sudo" data-i18n="wiki.copy">Kopieren</button>
+              </div>
+              <pre role="region" aria-label="Install sudo and grant permissions" tabindex="0"><code id="cmd-setup-sudo"># Debian / Ubuntu:
+apt update &amp;&amp; apt install -y sudo
+usermod -aG sudo sambaadmin
+
+# RHEL / Rocky / AlmaLinux / Fedora:
+dnf install -y sudo
+usermod -aG wheel sambaadmin
+
+# Test als neuer Benutzer:
+su - sambaadmin -c "sudo -v"</code></pre>
+            </div>
+            <p data-i18n="wiki.s3Note">Hinweis zu sudo: Aus Sicherheitsgründen ist passwortgeschütztes sudo (Standard nach usermod -aG sudo) einem pauschalen NOPASSWD vorzuziehen.</p>
+          </section>
+
+          <section class="wiki-step">
+            <h3 data-i18n="wiki.s4Title">SSH-Schlüssel (Key-Login, optional) einrichten</h3>
+            <p data-i18n="wiki.s4P1">Für passwortlosen oder besonders sicheren SSH-Login kannst du unter Windows einen Ed25519-Schlüssel erzeugen und den öffentlichen Teil auf den Server kopieren (PowerShell):</p>
+            <div class="code-block">
+              <div class="code-block-header">
+                <span>Windows PowerShell</span>
+                <button type="button" class="copy-btn" data-copy-target="cmd-ssh-key" data-i18n="wiki.copy">Kopieren</button>
+              </div>
+              <pre role="region" aria-label="Setup SSH key authentication" tabindex="0"><code id="cmd-ssh-key">ssh-keygen -t ed25519
+type $env:USERPROFILE\.ssh\id_ed25519.pub | ssh USER@SERVER_IP "mkdir -p ~/.ssh &amp;&amp; chmod 700 ~/.ssh &amp;&amp; cat &gt;&gt; ~/.ssh/authorized_keys &amp;&amp; chmod 600 ~/.ssh/authorized_keys"</code></pre>
+            </div>
+          </section>
+
+          <section class="wiki-step">
+            <h3 data-i18n="wiki.s5Title">In Samba Control verbinden &amp; Server-Check starten</h3>
+            <ol>
+              <li data-i18n="wiki.s5Li1">Lege links über „+“ ein Serverprofil an (Anzeigename, Host/IP, Port 22, SSH-Benutzer sowie optional den Pfad zum privaten SSH-Schlüssel).</li>
+              <li data-i18n="wiki.s5Li2">Wähle das Profil aus und klicke rechts auf „SSH verbinden“. Im Verbindungsdialog wählst du dann Passwort (optional per Windows DPAPI für Quick Connect speichern) oder privater SSH-Schlüssel (inkl. optionaler Passphrase).</li>
+              <li data-i18n="wiki.s5Li3">Prüfe beim ersten Login den angezeigten SHA-256-Host-Key-Fingerabdruck und bestätige ihn.</li>
+              <li data-min-version="1.1" data-i18n="wiki.v11SudoConnectLi">Bei Nicht-Root-Benutzern mit Passwort-sudo fragt Samba Control beim Verbinden einmalig das Session-sudo-Passwort ab (bei direktem root-Login erscheint ein Sicherheitshinweis).</li>
+              <li data-i18n="wiki.s5Li4">Führe die Serverprüfung aus. Fehlen Pakete oder die Drop-in-Struktur, zeigt das Onboarding zunächst den exakten Befehlsplan zur Freigabe.</li>
+            </ol>
+            <button type="button" class="shot-button" style="margin-top: 14px;" data-lightbox data-title-i18n="wiki.s5Title">
+              <img
+                src="./assets/connect_server_de.png"
+                data-img-de="./assets/connect_server_de.png"
+                data-img-en="./assets/connect_server_en.png"
+                data-alt-i18n="wiki.a1ShotAlt"
+                alt="Dialog für SSH-Verbindung und Fingerabdruck-Prüfung"
+                width="1416"
+                height="918"
+                loading="lazy"
+              >
+            </button>
+          </section>
+          </div>
+        </article>
+
+        <article id="config-layout" class="wiki-article">
+          <h2 data-i18n="wiki.a2Title">Samba-Konfiguration &amp; /etc/samba/smb.d</h2>
+          <p data-i18n="wiki.a2P1">Damit Änderungen sicher und nachvollziehbar bleiben, trennt Samba Control globale Einstellungen und einzelne Freigaben in verwaltete Drop-in-Dateien:</p>
+          <ul>
+            <li data-i18n="wiki.a2Li1">/etc/samba/smb.d/00-global.conf enthält die globalen Samba-Optionen.</li>
+            <li data-i18n="wiki.a2Li2">/etc/samba/smb.d/managed-includes.conf bindet alle Freigabe-Drop-ins sauber ein.</li>
+            <li data-i18n="wiki.a2Li3">Vor jeder Änderung wird ein Backup in /etc/samba/backups/ angelegt.</li>
+            <li data-i18n="wiki.a2Li4">Jede Änderung durchläuft testparm -s und einen Samba-Reload; schlägt ein Schritt fehl, erfolgt automatisch ein Rollback.</li>
+          </ul>
+        </article>
+
+        <article id="ssh-security" class="wiki-article">
+          <h2 data-i18n="wiki.a3Title">SSH-Sicherheit, known_hosts &amp; Rechte</h2>
+          <p data-i18n="wiki.a3P1">Die App prüft bei jedem Verbindungsaufbau die lokale OpenSSH-known_hosts-Datei. Ändert sich ein Host-Key unerwartet, bricht die Verbindung ab und warnt mit altem und neuem Fingerabdruck.</p>
+          <p data-i18n="wiki.a3P2">Private SSH-Schlüssel und Passphrases bleiben ausschließlich im Arbeitsspeicher. Optional gespeicherte Passwörter werden mit Windows DPAPI verschlüsselt und beim Löschen des Profils automatisch bereinigt.</p>
+          <p data-max-version="1.0" data-i18n="wiki.a3P3">Hinweis zu Nicht-Root-Konten: Die aktuelle v1.0.0 erwartet direkte root- oder Schreibrechte auf Samba-Dateien. Volle sudo-Unterstützung mit Session-Passwort ist bereits für v1.1.0 vorgesehen.</p>
+          <p data-min-version="1.1" data-i18n="wiki.v11SudoSecP">Ab v1.1.0 unterstützt Samba Control Nicht-Root-SSH-Konten mit passwortlosem oder passwortgeschütztem sudo über eine persistente erhöhte Session. Das sudo-Passwort bleibt ausschließlich im Arbeitsspeicher.</p>
+        </article>
+
+        <article id="shares-acls" class="wiki-article">
+          <h2 data-i18n="wiki.a4Title">Freigaben, Ordnerrechte &amp; POSIX-ACLs</h2>
+          <p data-i18n="wiki.a4P1">Dass eine Freigabe in smb.conf erlaubt ist, reicht unter Linux allein nicht — das zugrunde liegende Verzeichnis muss für die konfigurierten Benutzer oder Gruppen ebenfalls les-/schreibbar sein.</p>
+          <p data-i18n="wiki.a4P2">Der integrierte Zugriffs-Check prüft die Unix-Berechtigungen vorab. Auf Systemen mit aktivem SELinux (Enforcing) benötigt ein neuer Freigabeordner ggf. den passenden Kontext:</p>
+          <div class="code-block">
+            <div class="code-block-header">
+              <span>SELinux (RHEL / Rocky / Fedora)</span>
+              <button type="button" class="copy-btn" data-copy-target="cmd-selinux" data-i18n="wiki.copy">Kopieren</button>
+            </div>
+            <pre role="region" aria-label="SELinux example" tabindex="0"><code id="cmd-selinux">semanage fcontext -a -t samba_share_t "/srv/samba/share(/.*)?"
+restorecon -Rv /srv/samba/share</code></pre>
+          </div>
+        </article>
+
+        <article id="network-drives" class="wiki-article">
+          <h2 data-i18n="wiki.a5Title">Windows-Netzlaufwerke &amp; Fehler 1219</h2>
+          <p data-i18n="wiki.a5P1">Unter Windows erlaubt SMB pro Servernamen normalerweise nur einen Satz Zugangsdaten gleichzeitig. Besteht bereits eine alte SMB- oder IPC$-Verbindung zum selben Host, meldet Windows beim Verbinden unter anderem Benutzernamen Fehler 1219.</p>
+          <p data-max-version="1.0" data-i18n="wiki.a5P2">Lösung bis zum automatischen 1219-Cleanup in v1.1.0: Bestehende Verbindungen zum betroffenen Server in PowerShell/CMD prüfen und trennen:</p>
+          <p data-min-version="1.1" data-i18n="wiki.v11Net1219P">Ab v1.1.0 bereinigt Samba Control hängende IPC$-Sitzungen gezielt pro Server. Falls dennoch eine alte Verbindung blockiert, kannst du sie in PowerShell/CMD prüfen und trennen:</p>
+          <div class="code-block">
+            <div class="code-block-header">
+              <span>Windows CMD / PowerShell</span>
+              <button type="button" class="copy-btn" data-copy-target="cmd-1219" data-i18n="wiki.copy">Kopieren</button>
+            </div>
+            <pre role="region" aria-label="Windows Error 1219 cleanup" tabindex="0"><code id="cmd-1219">net use
+net use \\SERVERNAME\IPC$ /delete</code></pre>
+          </div>
+        </article>
+
+        <article id="updates-backups" class="wiki-article">
+          <h2 data-i18n="wiki.a6Title">Installation, SmartScreen, SHA-256 &amp; Backups</h2>
+          <p data-i18n="wiki.a6P1">Jedes Release liefert neben dem Installer eine checksums.txt mit dem SHA-256-Hash. So prüfst du die heruntergeladene Datei in PowerShell:</p>
+          <div class="code-block">
+            <div class="code-block-header">
+              <span>PowerShell SHA-256 Check</span>
+              <button type="button" class="copy-btn" data-copy-target="cmd-sha" data-i18n="wiki.copy">Kopieren</button>
+            </div>
+            <pre role="region" aria-label="SHA-256 verification" tabindex="0"><code id="cmd-sha" data-sha-cmd="true">Get-FileHash .\SambaControl-1.0.0-setup.exe -Algorithm SHA256</code></pre>
+          </div>
+          <p data-i18n="wiki.a6P2">Über Einstellungen → Export / Import kannst du Serverprofile und Einstellungen als JSON-Datei sichern (ohne gespeicherte Passwörter).</p>
+        </article>
+
+        <article id="faq" class="wiki-article">
+          <h2 data-i18n="wiki.a7Title">Häufige Fragen (FAQ)</h2>
+          <section class="accordion" aria-label="FAQ">
+            <details>
+              <summary data-i18n="wiki.q1">Werden meine Dateien gelöscht, wenn ich eine Freigabe entferne?</summary>
+              <div class="faq-body">
+                <p data-i18n="wiki.a1">Nein. Beim Löschen einer Freigabe wird ausschließlich die Samba-Konfiguration dieser Freigabe entfernt. Der Ordner und alle darin liegenden Daten bleiben auf dem Server unverändert erhalten.</p>
+              </div>
+            </details>
+            <details>
+              <summary data-i18n="wiki.q2">Bleiben Linux-Konten beim Löschen eines Samba-Benutzers bestehen?</summary>
+              <div class="faq-body">
+                <p data-i18n="wiki.a2">Ja. Samba Control entfernt nur den Samba-SAM-Eintrag (pdbedit), das darunterliegende Linux-Benutzerkonto bleibt unangetastet.</p>
+              </div>
+            </details>
+            <details>
+              <summary data-i18n="wiki.q3">Läuft auf meinem Linux-Server ein Hintergrunddienst von Samba Control?</summary>
+              <div class="faq-body">
+                <p data-i18n="wiki.a3">Nein. Samba Control arbeitet vollständig agentenlos über Standard-SSH und nutzt vorhandene Systemwerkzeuge wie testparm, smbcontrol, smbstatus, pdbedit und getent.</p>
+              </div>
+            </details>
+            <details>
+              <summary data-i18n="wiki.q4">Kann ich bestehende Server mit vorhandener smb.conf einbinden?</summary>
+              <div class="faq-body">
+                <p data-i18n="wiki.a4">Ja. Bestehende Konfigurationen werden erkannt, gesichert und schrittweise um die Include-Struktur erweitert, ohne bestehende globale Optionen still zu überschreiben.</p>
+              </div>
+            </details>
+          </section>
+        </article>
+
+        <nav id="wiki-pager" class="wiki-pager" aria-label="Chapter navigation">
+          <button id="wiki-prev" type="button" class="secondary-button" hidden></button>
+          <span class="wiki-pager-spacer"></span>
+          <button id="wiki-next" type="button" class="secondary-button" hidden></button>
+        </nav>
+      </div>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-row">
+        <strong>Samba Control</strong>
+        <div class="footer-links">
+          <a href="./index.html" data-i18n="nav.home">Startseite</a>
+          <a href="https://github.com/Nexus633/SambaControl" target="_blank" rel="noreferrer" data-i18n="footer.github">GitHub Repository</a>
+          <a href="https://github.com/Nexus633/SambaControl/releases" target="_blank" rel="noreferrer" data-i18n="footer.releases">Releases</a>
+          <a href="https://github.com/Nexus633/SambaControl/blob/main/TRADEMARK.md" target="_blank" rel="noreferrer" data-i18n="footer.trademark">Markenhinweis (TRADEMARK.md)</a>
+          <a href="https://github.com/sponsors/Nexus633" target="_blank" rel="noreferrer" data-i18n="footer.sponsors">GitHub Sponsors</a>
+        </div>
+      </div>
+      <p class="footer-trademark" data-i18n="footer.disclaimer">Samba Control ist ein unabhängiges Open-Source-Drittanbieter-Projekt und steht in keiner Verbindung zum Samba-Team oder zu Software Freedom Conservancy, Inc. „Samba“ ist eine eingetragene Marke von Software Freedom Conservancy, Inc.</p>
+    </div>
+  </footer>
+
+  <dialog id="lightbox" class="lightbox" closedby="any" aria-labelledby="lightbox-title">
+    <div class="lightbox-header">
+      <h2 id="lightbox-title">Samba Control</h2>
+      <button id="lightbox-close" type="button" class="secondary-button header-cta" data-i18n="lightbox.close">Schließen</button>
+    </div>
+    <div class="lightbox-body">
+      <img id="lightbox-img" src="./assets/connect_server_de.png" alt="">
+    </div>
+  </dialog>
+</body>
+</html>
