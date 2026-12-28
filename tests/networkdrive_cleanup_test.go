@@ -248,3 +248,23 @@ func TestAppCleanupServerNetworkSessions(t *testing.T) {
 		t.Fatalf("CleanupServerNetworkSessions() error = %v, want network-drive-cleanup-failed", err)
 	}
 }
+
+func TestCancelConnectionFlags(t *testing.T) {
+	cases := []struct {
+		target string
+		want   uint32
+	}{
+		{"H:", 0x00000001},
+		{"z:", 0x00000001},
+		{" Z: ", 0x00000001},
+		{`\\nas\IPC$`, 0},
+		{`\\nas\share`, 0},
+		{"", 0},
+		{"1:", 0},
+	}
+	for _, tc := range cases {
+		if got := networkdrive.CancelConnectionFlags(tc.target); got != tc.want {
+			t.Errorf("CancelConnectionFlags(%q) = %#x, want %#x", tc.target, got, tc.want)
+		}
+	}
+}

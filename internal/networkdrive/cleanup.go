@@ -59,6 +59,17 @@ func HasMappedDriveForHost(mappings []Mapping, host string) bool {
 	return false
 }
 
+// CancelConnectionFlags returns CONNECT_UPDATE_PROFILE (0x1) for mapped drive
+// letters so persistent mappings are also removed from the user profile, and 0
+// for UNC share or IPC$ session targets.
+func CancelConnectionFlags(target string) uint32 {
+	trimmed := strings.TrimSpace(target)
+	if len(trimmed) == 2 && trimmed[1] == ':' && ((trimmed[0] >= 'A' && trimmed[0] <= 'Z') || (trimmed[0] >= 'a' && trimmed[0] <= 'z')) {
+		return 0x00000001
+	}
+	return 0
+}
+
 // FilterServerSessionTargets selects connected targets belonging exclusively
 // to host, disconnecting shares/drives first and ensuring \\<host>\IPC$ last.
 func FilterServerSessionTargets(resources []ConnectedResource, host string, includeMapped bool) []string {

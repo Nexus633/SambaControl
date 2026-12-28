@@ -105,7 +105,7 @@ func cancelNetworkConnection(target string, force bool) (bool, error) {
 	}
 	code, _, _ := procWNetCancelConnection2.Call(
 		uintptr(unsafe.Pointer(namePtr)),
-		0,
+		uintptr(CancelConnectionFlags(target)),
 		forceFlag,
 	)
 	if code == 0 {
