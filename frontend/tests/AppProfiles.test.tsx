@@ -191,6 +191,7 @@ describe('server profile management', () => {
     fireEvent.change(within(dialog).getByLabelText('Servername'), { target: { value: 'Backup NAS' } });
     fireEvent.change(within(dialog).getByLabelText('Hostname oder IP'), { target: { value: '192.168.1.30' } });
     fireEvent.change(within(dialog).getByLabelText('SSH-Benutzer'), { target: { value: 'samba-admin' } });
+    fireEvent.change(within(dialog).getByLabelText(/^Anmeldeart \(optional\)/), { target: { value: 'password' } });
     fireEvent.change(within(dialog).getByLabelText(/^SSH-Passwort \(optional\)/), { target: { value: 'secret-123' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Server speichern' }));
 
@@ -218,5 +219,26 @@ describe('server profile management', () => {
     const saved = await backend.ListServerProfiles();
     expect(saved).toHaveLength(1);
     expect(saved[0]).toEqual(expect.objectContaining({ id: 'srv-1', name: 'NAS Keller', port: 2222 }));
+  });
+
+  it('clears saved DPAPI password when switching an existing profile to private SSH key', async () => {
+    const backend = installBackend();
+    backend.GetServerPassword.mockResolvedValue('stored-password');
+    backend.SelectPrivateKeyFile.mockResolvedValue('C:\\Users\\Andre\\.ssh\\id_ed25519');
+    await renderWithProfile();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Serverprofil bearbeiten: NAS Zuhause' }));
+    const dialog = screen.getByRole('dialog', { name: 'Server bearbeiten' });
+    fireEvent.change(within(dialog).getByLabelText(/^Anmeldeart \(optional\)/), { target: { value: 'private-key' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Durchsuchen…' }));
+    await waitFor(() => expect(backend.SelectPrivateKeyFile).toHaveBeenCalled());
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Änderungen speichern' }));
+
+    await waitFor(() => expect(backend.DeleteServerPassword).toHaveBeenCalledWith('srv-1'));
+    const saved = await backend.ListServerProfiles();
+    expect(saved[0]).toEqual(expect.objectContaining({
+      id: 'srv-1',
+      keyPath: 'C:\\Users\\Andre\\.ssh\\id_ed25519',
+    }));
   });
 });

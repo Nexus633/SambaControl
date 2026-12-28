@@ -189,8 +189,10 @@ type $env:USERPROFILE\.ssh\id_ed25519.pub | ssh USER@SERVER_IP "mkdir -p ~/.ssh 
           <section class="wiki-step">
             <h3 data-i18n="wiki.s5Title">In Samba Control verbinden &amp; Server-Check starten</h3>
             <ol>
-              <li data-i18n="wiki.s5Li1">Lege links über „+“ ein Serverprofil an (Anzeigename, Host/IP, Port 22, SSH-Benutzer sowie optional den Pfad zum privaten SSH-Schlüssel).</li>
-              <li data-i18n="wiki.s5Li2">Wähle das Profil aus und klicke rechts auf „SSH verbinden“. Im Verbindungsdialog wählst du dann Passwort (optional per Windows DPAPI für Quick Connect speichern) oder privater SSH-Schlüssel (inkl. optionaler Passphrase).</li>
+              <li data-max-version="1.0" data-i18n="wiki.s5Li1">Lege links über „+“ ein Serverprofil an (Anzeigename, Host/IP, Port 22, SSH-Benutzer sowie optional den Pfad zum privaten SSH-Schlüssel).</li>
+              <li data-min-version="1.1" data-i18n="wiki.v11S5Li1">Lege links über „+“ ein Serverprofil an (Anzeigename, Host/IP, Port 22, SSH-Benutzer) und wähle optional die Anmeldeart („Beim Verbinden wählen“, „SSH-Passwort (DPAPI)“ oder „Privater SSH-Schlüssel“; Key-Passphrases werden aus Sicherheitsgründen nie gespeichert).</li>
+              <li data-max-version="1.0" data-i18n="wiki.s5Li2">Wähle das Profil aus und klicke rechts auf „SSH verbinden“. Im Verbindungsdialog wählst du dann Passwort (optional per Windows DPAPI für Quick Connect speichern) oder privater SSH-Schlüssel (inkl. optionaler Passphrase).</li>
+              <li data-min-version="1.1" data-i18n="wiki.v11S5Li2">Starte die Verbindung per Schnellverbindung (Play-Symbol, falls Passwort oder SSH-Schlüssel hinterlegt ist) oder klicke rechts auf „SSH verbinden“. Bei geschützten SSH-Schlüsseln wird die Passphrase einmalig für die Session abgefragt.</li>
               <li data-i18n="wiki.s5Li3">Prüfe beim ersten Login den angezeigten SHA-256-Host-Key-Fingerabdruck und bestätige ihn.</li>
               <li data-min-version="1.1" data-i18n="wiki.v11SudoConnectLi">Bei Nicht-Root-Benutzern mit Passwort-sudo fragt Samba Control beim Verbinden einmalig das Session-sudo-Passwort ab (bei direktem root-Login erscheint ein Sicherheitshinweis).</li>
               <li data-i18n="wiki.s5Li4">Führe die Serverprüfung aus. Fehlen Pakete oder die Drop-in-Struktur, zeigt das Onboarding zunächst den exakten Befehlsplan zur Freigabe.</li>

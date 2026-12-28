@@ -8,6 +8,8 @@ export type ProfilePasswordAction =
   | { kind: 'set'; password: string }
   | { kind: 'delete' };
 
+type ProfileAuthMode = 'ask' | 'password' | 'private-key';
+
 type Props = {
   initial?: ServerProfile;
   hasSavedPassword?: boolean;
@@ -41,6 +43,11 @@ export default function ServerProfileDialog({ initial, hasSavedPassword = false,
   ));
   const [password, setPassword] = useState('');
   const [removeSavedPassword, setRemoveSavedPassword] = useState(false);
+  const [authMode, setAuthMode] = useState<ProfileAuthMode>(() => {
+    if (initial?.keyPath?.trim()) return 'private-key';
+    if (initial && hasSavedPassword) return 'password';
+    return 'ask';
+  });
   const [formError, setFormError] = useState('');
   const [busy, setBusy] = useState(false);
   const [selectingKey, setSelectingKey] = useState(false);
@@ -88,13 +95,15 @@ export default function ServerProfileDialog({ initial, hasSavedPassword = false,
       host,
       port,
       username,
-      keyPath: draft.keyPath.trim(),
+      keyPath: authMode === 'private-key' ? draft.keyPath.trim() : '',
     };
-    const passwordAction: ProfilePasswordAction = removeSavedPassword
-      ? { kind: 'delete' }
-      : password !== ''
-        ? { kind: 'set', password }
-        : { kind: 'keep' };
+    const passwordAction: ProfilePasswordAction = authMode === 'password'
+      ? (removeSavedPassword
+        ? { kind: 'delete' }
+        : password !== ''
+          ? { kind: 'set', password }
+          : { kind: 'keep' })
+      : (hasSavedPassword ? { kind: 'delete' } : { kind: 'keep' });
     setBusy(true);
     setFormError('');
     try {
@@ -136,53 +145,78 @@ export default function ServerProfileDialog({ initial, hasSavedPassword = false,
             <input value={draft.username} onChange={(event) => setDraft({ ...draft, username: event.target.value })} placeholder={t('app.exampleUser')} />
           </label>
           <label className="form-field">
-            <span>{t('app.profileSSHKey')}</span>
-            <div className="path-input-row">
-              <input value={draft.keyPath} readOnly placeholder={t('app.keyPathPlaceholder')} autoComplete="off" />
-              {draft.keyPath && (
-                <button
-                  className="secondary-button"
-                  type="button"
-                  aria-label={t('app.clearKeyPath')}
-                  title={t('app.clearKeyPath')}
-                  onClick={() => setDraft({ ...draft, keyPath: '' })}
-                >
-                  ×
-                </button>
-              )}
-              <button className="secondary-button" type="button" disabled={selectingKey} onClick={() => void browseKey()}>
-                {selectingKey ? t('app.opening') : t('app.browse')}
-              </button>
-            </div>
-            <small className="settings-hint">{t('app.profileSSHKeyHint')}</small>
-          </label>
-          <label className="form-field">
-            <span>{t('app.profilePassword')}</span>
-            <input
-              type="password"
-              value={password}
-              disabled={removeSavedPassword}
-              autoComplete="new-password"
-              placeholder={initial && hasSavedPassword && !removeSavedPassword ? t('app.profilePasswordSavedPlaceholder') : t('app.profilePasswordPlaceholder')}
+            <span>{t('app.profileAuthMethod')}</span>
+            <select
+              value={authMode}
               onChange={(event) => {
-                setPassword(event.target.value);
-                if (event.target.value) setRemoveSavedPassword(false);
+                const nextMode = event.target.value as ProfileAuthMode;
+                setAuthMode(nextMode);
+                if (nextMode !== 'password') {
+                  setPassword('');
+                  setRemoveSavedPassword(false);
+                }
               }}
-            />
-            <small className="settings-hint">{t('app.profilePasswordHint')}</small>
+            >
+              <option value="ask">{t('app.profileAuthAsk')}</option>
+              <option value="password">{t('app.profileAuthPassword')}</option>
+              <option value="private-key">{t('app.profileAuthKey')}</option>
+            </select>
+            {authMode === 'ask' && <small className="settings-hint">{t('app.profileAuthAskHint')}</small>}
           </label>
-          {initial && hasSavedPassword && (
-            <label className="checkbox-field">
-              <input
-                type="checkbox"
-                checked={removeSavedPassword}
-                onChange={(event) => {
-                  setRemoveSavedPassword(event.target.checked);
-                  if (event.target.checked) setPassword('');
-                }}
-              />
-              <span>{t('app.profileRemoveSavedPassword')}</span>
+          {authMode === 'private-key' && (
+            <label className="form-field">
+              <span>{t('app.profileSSHKey')}</span>
+              <div className="path-input-row">
+                <input value={draft.keyPath} readOnly placeholder={t('app.keyPathPlaceholder')} autoComplete="off" />
+                {draft.keyPath && (
+                  <button
+                    className="secondary-button"
+                    type="button"
+                    aria-label={t('app.clearKeyPath')}
+                    title={t('app.clearKeyPath')}
+                    onClick={() => setDraft({ ...draft, keyPath: '' })}
+                  >
+                    ×
+                  </button>
+                )}
+                <button className="secondary-button" type="button" disabled={selectingKey} onClick={() => void browseKey()}>
+                  {selectingKey ? t('app.opening') : t('app.browse')}
+                </button>
+              </div>
+              <small className="settings-hint">{t('app.profileSSHKeyPassphraseHint')}</small>
             </label>
+          )}
+          {authMode === 'password' && (
+            <>
+              <label className="form-field">
+                <span>{t('app.profilePassword')}</span>
+                <input
+                  type="password"
+                  value={password}
+                  disabled={removeSavedPassword}
+                  autoComplete="new-password"
+                  placeholder={initial && hasSavedPassword && !removeSavedPassword ? t('app.profilePasswordSavedPlaceholder') : t('app.profilePasswordPlaceholder')}
+                  onChange={(event) => {
+                    setPassword(event.target.value);
+                    if (event.target.value) setRemoveSavedPassword(false);
+                  }}
+                />
+                <small className="settings-hint">{t('app.profilePasswordHint')}</small>
+              </label>
+              {initial && hasSavedPassword && (
+                <label className="checkbox-field">
+                  <input
+                    type="checkbox"
+                    checked={removeSavedPassword}
+                    onChange={(event) => {
+                      setRemoveSavedPassword(event.target.checked);
+                      if (event.target.checked) setPassword('');
+                    }}
+                  />
+                  <span>{t('app.profileRemoveSavedPassword')}</span>
+                </label>
+              )}
+            </>
           )}
           {formError && <p className="form-error" role="alert">{formError}</p>}
           <div className="dialog-actions">
