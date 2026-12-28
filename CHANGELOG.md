@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - **Non-Root SSH `sudo` Support:** Manage Samba servers where direct `root` SSH login is disabled using passwordless `sudo` or a session-only in-memory `sudo` password, backed by a persistent elevated shell, single-roundtrip host probe, direct-`root` login security warning banner, and optional user/group descriptions.
 - **Server Profile Editing & 3-Way Auth Selector:** Edit existing server profiles (display name, host, port, SSH user, authentication method) and choose between *Ask on connect*, *SSH password (DPAPI)*, or *Private SSH key* directly when creating or editing profiles, alongside full-width sidebar profile names with hover/focus action reveal.
-- **Windows Network Drive Error 1219 Cleanup:** Targeted per-server cleanup of stale Windows SMB / `IPC$` sessions via `WNetOpenEnumW` / `WNetCancelConnection2W` (leaving other servers untouched), automatic `IPC$` cleanup when disconnecting the last mapped drive for a server, and one-click session cleanup & retry on Error 1219.
+- **Windows Network Drive Error 1219 Cleanup:** Targeted per-server cleanup of stale Windows SMB / `IPC$` sessions via `WNetOpenEnumW` / `WNetCancelConnection2W` (with `CONNECT_UPDATE_PROFILE` for mapped drive letters, leaving other servers untouched), automatic `IPC$` cleanup when disconnecting the last mapped drive for a server, one-click session cleanup & retry on Error 1219, and automatic preselection when only one Samba user is allowed on a share.
 - **Trademark Policy & Versioned Documentation:** Added `TRADEMARK.md` and a versioned GitHub Pages landing page & Wiki (`docs/`).
 
 ## [1.0.0] - 2026-12-27
