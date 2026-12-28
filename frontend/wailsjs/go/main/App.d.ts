@@ -24,6 +24,8 @@ export function CheckDirectoryAccess(arg1:string,arg2:string,arg3:string):Promis
 
 export function CheckForUpdates():Promise<updater.Status>;
 
+export function CleanupServerNetworkSessions(arg1:string):Promise<number>;
+
 export function ClearAppLogs():Promise<void>;
 
 export function ConnectServer(arg1:string,arg2:serverprofile.Profile,arg3:sshclient.Auth):Promise<sshclient.ConnectResult>;

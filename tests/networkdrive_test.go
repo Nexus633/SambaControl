@@ -41,6 +41,14 @@ func (d *fakeNetworkDriveDriver) RemoveDrive(drive string, force bool) error {
 	return d.err
 }
 
+func (d *fakeNetworkDriveDriver) ListConnectedResources() ([]networkdrive.ConnectedResource, error) {
+	return []networkdrive.ConnectedResource{}, nil
+}
+
+func (d *fakeNetworkDriveDriver) CancelConnection(target string, force bool) (bool, error) {
+	return false, nil
+}
+
 func TestManagerListDrivesReturnsEmptySlice(t *testing.T) {
 	drives, err := networkdrive.NewManagerWithDriver(&fakeNetworkDriveDriver{}).ListDrives()
 	if err != nil {

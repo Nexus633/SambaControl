@@ -15,11 +15,16 @@ import (
 type fakeNetworkDriver struct {
 	drives       []string
 	mappings     []networkdrive.Mapping
+	resources    []networkdrive.ConnectedResource
 	removed      []string
 	forceRemoved []string
+	cancelled    []string
+	cancelForce  []bool
 	calls        []networkdrive.Call
 	err          error
 	listErr      error
+	resourceErr  error
+	cancelErrs   map[string]error
 }
 
 func (d *fakeNetworkDriver) ListDrives() ([]string, error) {
@@ -47,6 +52,19 @@ func (d *fakeNetworkDriver) RemoveDrive(drive string, force bool) error {
 		d.forceRemoved = append(d.forceRemoved, drive)
 	}
 	return d.err
+}
+
+func (d *fakeNetworkDriver) ListConnectedResources() ([]networkdrive.ConnectedResource, error) {
+	return d.resources, d.resourceErr
+}
+
+func (d *fakeNetworkDriver) CancelConnection(target string, force bool) (bool, error) {
+	d.cancelled = append(d.cancelled, target)
+	d.cancelForce = append(d.cancelForce, force)
+	if err, ok := d.cancelErrs[target]; ok && err != nil {
+		return false, err
+	}
+	return true, nil
 }
 
 func TestAddNetworkDriveBuildsUNCAndForwardsSave(t *testing.T) {

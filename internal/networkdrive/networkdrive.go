@@ -2,6 +2,7 @@
 package networkdrive
 
 import (
+	"errors"
 	"fmt"
 	"os/exec"
 	"strings"
@@ -13,6 +14,8 @@ type Driver interface {
 	ListMappings() ([]Mapping, error)
 	MapDrive(drive, unc, username, password string, savePassword bool) error
 	RemoveDrive(drive string, force bool) error
+	ListConnectedResources() ([]ConnectedResource, error)
+	CancelConnection(target string, force bool) (bool, error)
 }
 
 // Manager validates the mapping inputs and delegates to the local driver.
@@ -80,6 +83,46 @@ func (m *Manager) RemoveDrive(drive string, force bool) error {
 		return err
 	}
 	return m.driver.RemoveDrive(drive, force)
+}
+
+// CleanupServerSessions disconnects active Windows SMB / IPC$ sessions for
+// the given server host only, leaving connections to other servers untouched.
+func (m *Manager) CleanupServerSessions(host string, includeMapped, force bool) (int, error) {
+	if m == nil || m.driver == nil {
+		return 0, fmt.Errorf("Netzwerklaufwerke werden nicht unterstützt")
+	}
+	cleanHost, err := ValidateServerHost(host)
+	if err != nil {
+		return 0, err
+	}
+	resources, err := m.driver.ListConnectedResources()
+	if err != nil {
+		return 0, err
+	}
+	targets := FilterServerSessionTargets(resources, cleanHost, includeMapped)
+	cleaned := 0
+	var details []string
+	for _, target := range targets {
+		cancelled, cancelErr := m.driver.CancelConnection(target, force)
+		if cancelled {
+			cleaned++
+		}
+		if cancelErr != nil {
+			var cmdErr *CommandError
+			if errors.As(cancelErr, &cmdErr) && cmdErr.Detail != "" {
+				details = append(details, cmdErr.Detail)
+			} else {
+				details = append(details, cancelErr.Error())
+			}
+		}
+	}
+	if len(details) > 0 {
+		return cleaned, &CommandError{
+			Message: fmt.Sprintf("Alte SMB-Sitzungen für %s konnten nicht vollständig bereinigt werden", cleanHost),
+			Detail:  strings.Join(details, "; "),
+		}
+	}
+	return cleaned, nil
 }
 
 // MapDrive connects a share to a drive. The password is passed to the local
@@ -209,4 +252,14 @@ func (windowsDriver) MapDrive(drive, unc, username, password string, savePasswor
 		drive += ":"
 	}
 	return connectNetworkDrive(drive, unc, username, password, savePassword)
+}
+
+// ListConnectedResources enumerates active Windows network connections.
+func (windowsDriver) ListConnectedResources() ([]ConnectedResource, error) {
+	return listConnectedResources()
+}
+
+// CancelConnection disconnects a Windows network connection or IPC$ session.
+func (windowsDriver) CancelConnection(target string, force bool) (bool, error) {
+	return cancelNetworkConnection(target, force)
 }

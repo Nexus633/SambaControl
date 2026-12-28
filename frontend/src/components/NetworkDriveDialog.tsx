@@ -7,6 +7,7 @@ import {
   type Share,
   type SambaUser,
 } from "../sshApi";
+import { cleanupServerNetworkSessions } from "../networkDriveApi";
 import { useLanguage } from "../i18n";
 import { formatBackendError } from "../lib/backendMessages";
 import { useToast } from "./Toast";
@@ -42,6 +43,15 @@ function allowedUsersFor(
   return users.filter((user) => allowed.has(user.name));
 }
 
+function isNetworkDrive1219Error(error: unknown): boolean {
+  const raw = error instanceof Error ? error.message : String(error ?? "");
+  return (
+    raw.includes("network-drive-error-1219") ||
+    raw.includes("Fehler 1219") ||
+    raw.includes("error 1219")
+  );
+}
+
 export default function NetworkDriveDialog({
   profileID,
   shares,
@@ -63,7 +73,10 @@ export default function NetworkDriveDialog({
   const [password, setPassword] = useState("");
   const [savePassword, setSavePassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [cleaningUp, setCleaningUp] = useState(false);
+  const [canCleanup1219, setCanCleanup1219] = useState(false);
   const [error, setError] = useState("");
+  const busy = submitting || cleaningUp;
   const [users, setUsers] = useState<SambaUser[]>([]);
   const [groups, setGroups] = useState<Group[]>([]);
   const [peersLoading, setPeersLoading] = useState(true);
@@ -104,14 +117,9 @@ export default function NetworkDriveDialog({
     activeShare?.validUsers ?? "",
   );
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!shareName || !driveLetter || !username.trim() || !password) {
-      setError(t("app.networkDriveRequired"));
-      return;
-    }
-    setSubmitting(true);
+  async function connectDrive() {
     setError("");
+    setCanCleanup1219(false);
     try {
       await addNetworkDrive(
         profileID,
@@ -135,8 +143,42 @@ export default function NetworkDriveDialog({
       onMapped();
     } catch (submitError) {
       setError(formatBackendError(submitError, t, t("app.networkDriveError")));
+      setCanCleanup1219(isNetworkDrive1219Error(submitError));
+    }
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!shareName || !driveLetter || !username.trim() || !password) {
+      setError(t("app.networkDriveRequired"));
+      setCanCleanup1219(false);
+      return;
+    }
+    setSubmitting(true);
+    try {
+      await connectDrive();
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function cleanupAndRetry() {
+    setCleaningUp(true);
+    setError("");
+    try {
+      await cleanupServerNetworkSessions(profileID);
+      setCanCleanup1219(false);
+      await connectDrive();
+    } catch (cleanupError) {
+      setError(
+        formatBackendError(
+          cleanupError,
+          t,
+          t("backend.networkDriveCleanupFailed"),
+        ),
+      );
+    } finally {
+      setCleaningUp(false);
     }
   }
 
@@ -144,7 +186,7 @@ export default function NetworkDriveDialog({
     <div
       className="dialog-backdrop"
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget && !submitting) onClose();
+        if (event.target === event.currentTarget && !busy) onClose();
       }}
     >
       <section
@@ -166,7 +208,7 @@ export default function NetworkDriveDialog({
             type="button"
             aria-label={t("app.closeDialog")}
             onClick={onClose}
-            disabled={submitting}
+            disabled={busy}
           >
             ×
           </button>
@@ -180,7 +222,7 @@ export default function NetworkDriveDialog({
             <select
               value={shareName}
               onChange={(event) => setShareName(event.target.value)}
-              disabled={submitting}
+              disabled={busy}
             >
               {shareOptions.length === 0 && (
                 <option value="">{t("app.networkDriveSelect")}</option>
@@ -197,7 +239,7 @@ export default function NetworkDriveDialog({
             <select
               value={driveLetter}
               onChange={(event) => setDriveLetter(event.target.value)}
-              disabled={submitting}
+              disabled={busy}
             >
               {driveLetters.length === 0 && (
                 <option value="">{t("app.networkDriveSelect")}</option>
@@ -219,13 +261,13 @@ export default function NetworkDriveDialog({
               <input
                 value={username}
                 autoComplete="off"
-                disabled={submitting}
+                disabled={busy}
                 onChange={(event) => setUsername(event.target.value)}
               />
             ) : (
               <select
                 value={username}
-                disabled={submitting}
+                disabled={busy}
                 onChange={(event) => setUsername(event.target.value)}
               >
                 <option value="">{t("app.networkDriveSelectUser")}</option>
@@ -254,7 +296,7 @@ export default function NetworkDriveDialog({
               value={password}
               autoFocus
               autoComplete="new-password"
-              disabled={submitting}
+              disabled={busy}
               onChange={(event) => setPassword(event.target.value)}
             />
           </label>
@@ -262,7 +304,7 @@ export default function NetworkDriveDialog({
             <input
               type="checkbox"
               checked={savePassword}
-              disabled={submitting}
+              disabled={busy}
               onChange={(event) => setSavePassword(event.target.checked)}
             />
             <span>{t("app.networkDriveSavePassword")}</span>
@@ -272,12 +314,28 @@ export default function NetworkDriveDialog({
               {error || emptyError}
             </p>
           )}
+          {canCleanup1219 && (
+            <div className="network-cleanup-box" role="region">
+              <strong>{t("app.networkDrive1219Title")}</strong>
+              <p>{t("app.networkDrive1219Hint")}</p>
+              <button
+                className="secondary-button"
+                type="button"
+                onClick={() => void cleanupAndRetry()}
+                disabled={busy}
+              >
+                {cleaningUp
+                  ? t("app.networkDrive1219Cleaning")
+                  : t("app.networkDrive1219Action")}
+              </button>
+            </div>
+          )}
           <div className="dialog-actions">
             <button
               className="secondary-button"
               type="button"
               onClick={onClose}
-              disabled={submitting}
+              disabled={busy}
             >
               {t("app.cancel")}
             </button>
@@ -285,7 +343,7 @@ export default function NetworkDriveDialog({
               className="primary-button"
               type="submit"
               disabled={
-                submitting ||
+                busy ||
                 !shareName ||
                 !driveLetter ||
                 !username.trim() ||

@@ -134,6 +134,7 @@ export function installBackend() {
     AddNetworkDrive: vi.fn().mockResolvedValue(undefined),
     RemoveNetworkDrive: vi.fn().mockResolvedValue(undefined),
     ForceRemoveNetworkDrive: vi.fn().mockResolvedValue(undefined),
+    CleanupServerNetworkSessions: vi.fn().mockResolvedValue(1),
     ListSambaUsers: vi.fn().mockResolvedValue([]),
     CreateSambaUser: vi.fn().mockResolvedValue(undefined),
     ChangeSambaUserPassword: vi.fn().mockResolvedValue(undefined),

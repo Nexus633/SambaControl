@@ -21,6 +21,7 @@ func connectNetworkDrive(drive, unc, username, password string, savePassword boo
 		return &CommandError{
 			Message: DescribeNetConnectError(drive, message),
 			Detail:  Redact(message, password),
+			Code:    ParseNetErrorCode(message),
 		}
 	}
 	return nil

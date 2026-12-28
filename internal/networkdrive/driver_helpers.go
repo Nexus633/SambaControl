@@ -21,12 +21,16 @@ func (e *MappingListError) Error() string {
 	return e.Message
 }
 
+// ErrorCodeMultipleConnections is the Windows ERROR_SESSION_CREDENTIAL_CONFLICT (1219).
+const ErrorCodeMultipleConnections uint32 = 1219
+
 // CommandError describes a failed Windows network drive command along with
 // sanitized output and whether Windows reported open files or active searches.
 type CommandError struct {
 	Message string
 	Detail  string
 	InUse   bool
+	Code    uint32
 }
 
 // Error returns the user-facing error summary.
@@ -34,18 +38,28 @@ func (e *CommandError) Error() string {
 	return e.Message
 }
 
+// IsError1219 reports whether err represents Windows Error 1219.
+func IsError1219(err error) bool {
+	var commandError *CommandError
+	return errors.As(err, &commandError) && commandError.Code == ErrorCodeMultipleConnections
+}
+
 var netErrorPattern = regexp.MustCompile(`(?i)(?:system(?:fehler|error)\s+)?(\d{2,5})\b`)
+
+// ParseNetErrorCode extracts a numeric Windows error code from net.exe output.
+func ParseNetErrorCode(message string) uint32 {
+	if match := netErrorPattern.FindStringSubmatch(message); len(match) > 1 {
+		if parsed, err := strconv.ParseUint(match[1], 10, 32); err == nil {
+			return uint32(parsed)
+		}
+	}
+	return 0
+}
 
 // DescribeNetConnectError extracts a Windows error code from net.exe output
 // and maps it to a readable message.
 func DescribeNetConnectError(drive, message string) string {
-	var code uint32
-	if match := netErrorPattern.FindStringSubmatch(message); len(match) > 1 {
-		if parsed, err := strconv.ParseUint(match[1], 10, 32); err == nil {
-			code = uint32(parsed)
-		}
-	}
-	return DescribeNetConnectCode(drive, code)
+	return DescribeNetConnectCode(drive, ParseNetErrorCode(message))
 }
 
 // DescribeNetConnectCode maps a Win32/SMB error code from WNetAddConnection2W

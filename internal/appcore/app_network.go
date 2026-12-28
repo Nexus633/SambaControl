@@ -3,6 +3,7 @@ package appcore
 import (
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 
 	"SambaClient/internal/networkdrive"
@@ -54,6 +55,38 @@ func normalizeDriveLabel(drive string) string {
 	return cleaned
 }
 
+func (a *App) targetHostForDrive(driveLabel string) string {
+	if a.network == nil {
+		return ""
+	}
+	mappings, err := a.network.ListMappings()
+	if err != nil {
+		return ""
+	}
+	return networkdrive.HostForMappedDrive(mappings, driveLabel)
+}
+
+func (a *App) cleanupTrailingServerSessions(host string) {
+	if host == "" || a.network == nil {
+		return
+	}
+	remaining, err := a.network.ListMappings()
+	if err != nil || networkdrive.HasMappedDriveForHost(remaining, host) {
+		return
+	}
+	cleaned, err := a.network.CleanupServerSessions(host, false, false)
+	if err != nil {
+		a.logNetworkDriveError("log.networkDriveSessionsCleanFailed", err)
+		return
+	}
+	if cleaned > 0 && a.logs != nil {
+		a.logs.InfoWithParams("log.networkDriveSessionsCleaned", map[string]string{
+			"host":  host,
+			"count": strconv.Itoa(cleaned),
+		}, "")
+	}
+}
+
 // RemoveNetworkDrive disconnects a mapped drive. The Wails boundary returns a
 // stable code so the frontend can translate the reason instead of rendering
 // backend prose; the raw command output remains in the application log.
@@ -62,6 +95,7 @@ func (a *App) RemoveNetworkDrive(drive string) error {
 		return fmt.Errorf("Netzwerklaufwerk wird nicht unterstützt")
 	}
 	driveLabel := normalizeDriveLabel(drive)
+	targetHost := a.targetHostForDrive(driveLabel)
 	if err := a.network.RemoveDrive(drive, false); err != nil {
 		var commandError *networkdrive.CommandError
 		if errors.As(err, &commandError) && commandError.InUse {
@@ -76,6 +110,7 @@ func (a *App) RemoveNetworkDrive(drive string) error {
 	if a.logs != nil {
 		a.logs.InfoWithParams("log.networkDriveDetached", map[string]string{"drive": driveLabel}, "")
 	}
+	a.cleanupTrailingServerSessions(targetHost)
 	return nil
 }
 
@@ -85,13 +120,16 @@ func (a *App) ForceRemoveNetworkDrive(drive string) error {
 	if a.network == nil {
 		return fmt.Errorf("Netzwerklaufwerk wird nicht unterstützt")
 	}
+	driveLabel := normalizeDriveLabel(drive)
+	targetHost := a.targetHostForDrive(driveLabel)
 	if err := a.network.RemoveDrive(drive, true); err != nil {
 		a.logNetworkDriveError("log.networkDriveForceDetachFailed", fmt.Errorf("%s: %w", drive, err))
 		return fmt.Errorf("network-drive-force-remove-failed: %s", drive)
 	}
 	if a.logs != nil {
-		a.logs.InfoWithParams("log.networkDriveForceDetached", map[string]string{"drive": normalizeDriveLabel(drive)}, "")
+		a.logs.InfoWithParams("log.networkDriveForceDetached", map[string]string{"drive": driveLabel}, "")
 	}
+	a.cleanupTrailingServerSessions(targetHost)
 	return nil
 }
 
@@ -113,10 +151,37 @@ func (a *App) AddNetworkDrive(profileID, shareName, driveLetter, username, passw
 	unc := `\\` + profile.Host + `\` + shareName
 	if err := a.network.MapDrive(driveLetter, unc, username, password, savePassword); err != nil {
 		a.logNetworkDriveError("log.networkDriveConnectFailed", err)
+		if networkdrive.IsError1219(err) {
+			return fmt.Errorf("network-drive-error-1219: %s", normalizeDriveLabel(driveLetter))
+		}
 		return err
 	}
 	if a.logs != nil {
 		a.logs.InfoWithParams("log.networkDriveConnected", map[string]string{"drive": normalizeDriveLabel(driveLetter)}, unc)
 	}
 	return nil
+}
+
+// CleanupServerNetworkSessions disconnects stale Windows SMB and IPC$ sessions
+// strictly for the target server profile, leaving other servers untouched.
+func (a *App) CleanupServerNetworkSessions(profileID string) (int, error) {
+	if a.network == nil {
+		return 0, fmt.Errorf("Netzwerklaufwerke werden nicht unterstützt")
+	}
+	profile, err := a.profile(profileID)
+	if err != nil {
+		return 0, err
+	}
+	cleaned, err := a.network.CleanupServerSessions(profile.Host, true, true)
+	if err != nil {
+		a.logNetworkDriveError("log.networkDriveSessionsCleanFailed", err)
+		return cleaned, fmt.Errorf("network-drive-cleanup-failed")
+	}
+	if a.logs != nil {
+		a.logs.InfoWithParams("log.networkDriveSessionsCleaned", map[string]string{
+			"host":  profile.Host,
+			"count": strconv.Itoa(cleaned),
+		}, "")
+	}
+	return cleaned, nil
 }

@@ -373,6 +373,18 @@ h1 { margin: 0; color: var(--text); font-size: 21px; font-weight: 650; letter-sp
 .connection-dialog .primary-button { min-height: 35px; }
 .form-error { margin: -3px 0 0; color: #b42318; font-size: 11px; }
 .form-success { margin: -3px 0 0; color: #146c43; font-size: 11px; }
+.network-cleanup-box {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 11px 12px;
+  border: 1px solid #e5d5a7;
+  background: #fffdf5;
+  color: #59491f;
+}
+.network-cleanup-box strong { font-size: 11px; font-weight: 650; }
+.network-cleanup-box p { margin: 0; font-size: 10.5px; line-height: 1.45; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 3px; padding-top: 13px; border-top: 1px solid var(--border); }
 
 .toast-viewport {

@@ -62,6 +62,7 @@ func connectNetworkDrive(drive, unc, username, password string, savePassword boo
 		return &CommandError{
 			Message: DescribeNetConnectCode(drive, uint32(code)),
 			Detail:  Redact(fmt.Sprintf("WNetAddConnection2W failed (code %d): %s", code, errno.Error()), password),
+			Code:    uint32(code),
 		}
 	}
 	return nil

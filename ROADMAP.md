@@ -7,7 +7,7 @@ Plans may evolve based on user feedback — suggestions and pull requests are we
 
 - [x] **`sudo` Support for Non-Root SSH Users** *(implemented on `dev`)*
   Manage Samba servers where direct `root` SSH login is disabled, using passwordless `sudo` or a session-only `sudo` password with a persistent elevated shell, single-roundtrip host probe, direct-`root` login warning, and optional user/group descriptions.
-- [ ] **Windows Network Drive Error 1219 Cleanup (`feat/networkdrive-1219-cleanup`)**
+- [x] **Windows Network Drive Error 1219 Cleanup (`feat/networkdrive-1219-cleanup`)**
   Targeted per-server cleanup of stale Windows SMB / `IPC$` sessions via `WNetOpenEnumW` / `WNetCancelConnection2W` (no local admin rights required, leaving other servers untouched), plus automatic `IPC$` cleanup when disconnecting the last mapped drive for a server.
 - [ ] **Share Disk Usage (`df -h`)**
   Display used and available storage space per share path directly in the Shares overview.

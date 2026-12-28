@@ -163,6 +163,7 @@ export type WailsApp = {
   ): Promise<void>;
   RemoveNetworkDrive(drive: string): Promise<void>;
   ForceRemoveNetworkDrive(drive: string): Promise<void>;
+  CleanupServerNetworkSessions(profileID: string): Promise<number>;
   GetAppLogs(limit: number): Promise<AppLogEntry[]>;
   ClearAppLogs(): Promise<void>;
   RecordAppEvent(level: string, message: string, detail: string): Promise<void>;

@@ -22,6 +22,10 @@ export function CheckForUpdates() {
   return window['go']['main']['App']['CheckForUpdates']();
 }
 
+export function CleanupServerNetworkSessions(arg1) {
+  return window['go']['main']['App']['CleanupServerNetworkSessions'](arg1);
+}
+
 export function ClearAppLogs() {
   return window['go']['main']['App']['ClearAppLogs']();
 }

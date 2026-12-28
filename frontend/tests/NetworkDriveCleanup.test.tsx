@@ -1,0 +1,158 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import NetworkDriveDialog from "../src/components/NetworkDriveDialog";
+import { LanguageProvider } from "../src/i18n";
+import { ToastProvider } from "../src/components/Toast";
+import { installBackend } from "./fixtures";
+
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+  Object.defineProperty(window, "go", { configurable: true, value: undefined });
+});
+
+function renderDialog() {
+  const onMapped = vi.fn();
+  render(
+    <LanguageProvider>
+      <ToastProvider>
+        <NetworkDriveDialog
+          profileID="srv-1"
+          shares={[
+            {
+              name: "archive",
+              path: "/srv/archive",
+              comment: "",
+              readOnly: false,
+              validUsers: "",
+              special: false,
+              available: true,
+            },
+          ]}
+          driveLetters={["Z:"]}
+          onClose={vi.fn()}
+          onMapped={onMapped}
+        />
+      </ToastProvider>
+    </LanguageProvider>,
+  );
+  return { onMapped };
+}
+
+describe("Netzlaufwerk Fehler-1219-Bereinigung", () => {
+  it("bietet bei Fehler 1219 die Server-Bereinigung an und verbindet danach erneut", async () => {
+    const backend = installBackend();
+    backend.ListSambaUsers.mockResolvedValue([{ name: "alice", uid: "1001" }]);
+    backend.ListSambaGroups.mockResolvedValue([]);
+    backend.AddNetworkDrive.mockRejectedValueOnce(
+      new Error("network-drive-error-1219: Z:"),
+    ).mockResolvedValueOnce(undefined);
+    backend.CleanupServerNetworkSessions.mockResolvedValue(2);
+
+    const { onMapped } = renderDialog();
+    const dialog = await screen.findByRole("dialog");
+
+    fireEvent.change(within(dialog).getByLabelText("Benutzer"), {
+      target: { value: "alice" },
+    });
+    fireEvent.change(within(dialog).getByLabelText("Passwort"), {
+      target: { value: "secret" },
+    });
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: /Netzlaufwerk hinzufügen/i }),
+    );
+
+    expect(
+      await within(dialog).findByText(/Fehler 1219/i),
+    ).toBeTruthy();
+
+    const cleanupButton = within(dialog).getByRole("button", {
+      name: /Server-Sitzungen bereinigen & erneut verbinden/i,
+    });
+    fireEvent.click(cleanupButton);
+
+    await waitFor(() =>
+      expect(backend.CleanupServerNetworkSessions).toHaveBeenCalledWith(
+        "srv-1",
+      ),
+    );
+    await waitFor(() => expect(backend.AddNetworkDrive).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(onMapped).toHaveBeenCalledTimes(1));
+  });
+
+  it("zeigt eine übersetzte Fehlermeldung, wenn die Sitzungsbereinigung fehlschlägt", async () => {
+    const backend = installBackend();
+    backend.ListSambaUsers.mockResolvedValue([{ name: "alice", uid: "1001" }]);
+    backend.ListSambaGroups.mockResolvedValue([]);
+    backend.AddNetworkDrive.mockRejectedValueOnce(
+      new Error("network-drive-error-1219: Z:"),
+    );
+    backend.CleanupServerNetworkSessions.mockRejectedValueOnce(
+      new Error("network-drive-cleanup-failed"),
+    );
+
+    const { onMapped } = renderDialog();
+    const dialog = await screen.findByRole("dialog");
+
+    fireEvent.change(within(dialog).getByLabelText("Benutzer"), {
+      target: { value: "alice" },
+    });
+    fireEvent.change(within(dialog).getByLabelText("Passwort"), {
+      target: { value: "secret" },
+    });
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: /Netzlaufwerk hinzufügen/i }),
+    );
+
+    const cleanupButton = await within(dialog).findByRole("button", {
+      name: /Server-Sitzungen bereinigen & erneut verbinden/i,
+    });
+    fireEvent.click(cleanupButton);
+
+    expect(
+      await within(dialog).findByText(
+        /Alte Server-Sitzungen konnten nicht vollständig bereinigt werden/i,
+      ),
+    ).toBeTruthy();
+    expect(onMapped).not.toHaveBeenCalled();
+  });
+
+  it("zeigt bei anderen Fehlern wie 1326 keinen 1219-Bereinigungsbutton", async () => {
+    const backend = installBackend();
+    backend.ListSambaUsers.mockResolvedValue([{ name: "alice", uid: "1001" }]);
+    backend.ListSambaGroups.mockResolvedValue([]);
+    backend.AddNetworkDrive.mockRejectedValueOnce(
+      new Error(
+        "Netzlaufwerk Z: konnte nicht verbunden werden. Benutzername oder Passwort sind falsch (Fehler 1326).",
+      ),
+    );
+
+    renderDialog();
+    const dialog = await screen.findByRole("dialog");
+
+    fireEvent.change(within(dialog).getByLabelText("Benutzer"), {
+      target: { value: "alice" },
+    });
+    fireEvent.change(within(dialog).getByLabelText("Passwort"), {
+      target: { value: "wrong" },
+    });
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: /Netzlaufwerk hinzufügen/i }),
+    );
+
+    expect(await within(dialog).findByText(/Fehler 1326/i)).toBeTruthy();
+    expect(
+      within(dialog).queryByRole("button", {
+        name: /Server-Sitzungen bereinigen & erneut verbinden/i,
+      }),
+    ).toBeNull();
+  });
+});
