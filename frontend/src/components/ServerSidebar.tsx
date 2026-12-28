@@ -25,6 +25,15 @@ function StopIcon() {
   );
 }
 
+function EditIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 20h9" />
+      <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5Z" />
+    </svg>
+  );
+}
+
 type Props = {
   profiles: ServerProfile[];
   selectedId: string | null;
@@ -36,6 +45,7 @@ type Props = {
   onRetryProfiles: () => void;
   onSelectProfile: (profileID: string) => void;
   onQuickConnect: (profile: ServerProfile) => void;
+  onEditProfile: (profile: ServerProfile) => void;
   onRequestDisconnect: (profileID: string) => void;
   onRequestDeleteProfile: (profileID: string) => void;
   onOpenAppSettings: () => void;
@@ -52,6 +62,7 @@ export default function ServerSidebar({
   onRetryProfiles,
   onSelectProfile,
   onQuickConnect,
+  onEditProfile,
   onRequestDisconnect,
   onRequestDeleteProfile,
   onOpenAppSettings,
@@ -108,6 +119,15 @@ export default function ServerSidebar({
                     <PlayIcon />
                   </button>
                 ) : null}
+                <button
+                  className="server-action"
+                  type="button"
+                  aria-label={t('app.profileEdit', { name: profile.name })}
+                  title={t('app.profileEdit', { name: profile.name })}
+                  onClick={() => onEditProfile(profile)}
+                >
+                  <EditIcon />
+                </button>
                 <button
                   className="server-action danger"
                   type="button"

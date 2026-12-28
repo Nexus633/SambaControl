@@ -7,7 +7,7 @@ import HostKeyDialog from './HostKeyDialog';
 import type { PendingHostKey } from './HostKeyConfirmation';
 import PassphraseDialog from './PassphraseDialog';
 import ServerOnboardingDialog from './ServerOnboardingDialog';
-import ServerProfileDialog from './ServerProfileDialog';
+import ServerProfileDialog, { type ProfilePasswordAction } from './ServerProfileDialog';
 import ShareEditDialog, { type ShareForm } from './ShareEditDialog';
 import SSHConnectionDialog from './SSHConnectionDialog';
 import SudoPasswordDialog from './SudoPasswordDialog';
@@ -42,9 +42,11 @@ type SudoPrompt = {
 };
 
 type Props = {
-  serverDialogOpen: boolean;
+  profileDialog: { mode: 'create' } | { mode: 'edit'; profile: ServerProfile } | null;
+  profileHasSavedPassword: boolean;
+  profileIsConnected: boolean;
   onCloseServerDialog: () => void;
-  onSaveProfile: (profile: ServerProfile) => Promise<boolean>;
+  onSaveProfile: (profile: ServerProfile, passwordAction: ProfilePasswordAction) => Promise<boolean>;
   connectDialogOpen: boolean;
   selectedProfile: ServerProfile | null;
   onCloseConnectDialog: () => void;
@@ -75,7 +77,9 @@ type Props = {
 };
 
 export default function AppDialogs({
-  serverDialogOpen,
+  profileDialog,
+  profileHasSavedPassword,
+  profileIsConnected,
   onCloseServerDialog,
   onSaveProfile,
   connectDialogOpen,
@@ -113,8 +117,14 @@ export default function AppDialogs({
 
   return (
     <>
-      {serverDialogOpen && (
-        <ServerProfileDialog onClose={onCloseServerDialog} onSave={onSaveProfile} />
+      {profileDialog && (
+        <ServerProfileDialog
+          initial={profileDialog.mode === 'edit' ? profileDialog.profile : undefined}
+          hasSavedPassword={profileHasSavedPassword}
+          isConnected={profileIsConnected}
+          onClose={onCloseServerDialog}
+          onSave={onSaveProfile}
+        />
       )}
       {connectDialogOpen && selectedProfile && (
         <SSHConnectionDialog

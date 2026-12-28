@@ -35,7 +35,7 @@ function AppWorkspace() {
   const [profilesLoading, setProfilesLoading] = useState(true);
   const [profilesError, setProfilesError] = useState('');
   const [credentialsById, setCredentialsById] = useState<Record<string, { hasPassword: boolean; hasKey: boolean }>>({});
-  const [serverDialogOpen, setServerDialogOpen] = useState(false);
+  const [profileDialog, setProfileDialog] = useState<{ mode: 'create' } | { mode: 'edit'; profile: ServerProfile } | null>(null);
   const [connectDialogOpen, setConnectDialogOpen] = useState(false);
   const [connectedIDs, setConnectedIDs] = useState<string[]>([]);
   const [storageError, setStorageError] = useState('');
@@ -136,6 +136,7 @@ function AppWorkspace() {
     setConnectionError,
     notify,
     refreshProfiles,
+    refreshCredentials,
     clearShareData: (profileID) => {
       workspace.clearShareData(profileID);
       if (selectedId === profileID) {
@@ -234,10 +235,11 @@ function AppWorkspace() {
           profilesError={profilesError}
           connectedIDs={connectedIDs}
           credentialsById={credentialsById}
-          onAddServer={() => setServerDialogOpen(true)}
+          onAddServer={() => setProfileDialog({ mode: 'create' })}
           onRetryProfiles={() => void refreshProfiles()}
           onSelectProfile={selectProfile}
           onQuickConnect={(profile) => void workspace.quickConnect(profile)}
+          onEditProfile={(profile) => setProfileDialog({ mode: 'edit', profile })}
           onRequestDisconnect={(profileID) => {
             setConfirmationError('');
             setConfirmation({ kind: 'disconnect', profileID });
@@ -322,8 +324,10 @@ function AppWorkspace() {
       </div>
 
       <AppDialogs
-        serverDialogOpen={serverDialogOpen}
-        onCloseServerDialog={() => setServerDialogOpen(false)}
+        profileDialog={profileDialog}
+        profileHasSavedPassword={Boolean(profileDialog?.mode === 'edit' && credentialsById[profileDialog.profile.id]?.hasPassword)}
+        profileIsConnected={Boolean(profileDialog?.mode === 'edit' && connectedIDs.includes(profileDialog.profile.id))}
+        onCloseServerDialog={() => setProfileDialog(null)}
         onSaveProfile={saveServerProfile}
         connectDialogOpen={connectDialogOpen}
         selectedProfile={selectedProfile}

@@ -181,4 +181,42 @@ describe('server profile management', () => {
     });
     await within(screen.getByRole('banner')).findByText('Verbunden');
   });
+
+  it('saves an optional DPAPI password when creating a new profile without storing it in profiles.json', async () => {
+    const backend = installBackend();
+    await renderWithProfile();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Server hinzufügen' }));
+    const dialog = screen.getByRole('dialog', { name: 'Server hinzufügen' });
+    fireEvent.change(within(dialog).getByLabelText('Servername'), { target: { value: 'Backup NAS' } });
+    fireEvent.change(within(dialog).getByLabelText('Hostname oder IP'), { target: { value: '192.168.1.30' } });
+    fireEvent.change(within(dialog).getByLabelText('SSH-Benutzer'), { target: { value: 'samba-admin' } });
+    fireEvent.change(within(dialog).getByLabelText(/^SSH-Passwort \(optional\)/), { target: { value: 'secret-123' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Server speichern' }));
+
+    await waitFor(() => expect(backend.SaveServerPassword).toHaveBeenCalledWith(expect.any(String), 'secret-123'));
+    const saved = await backend.ListServerProfiles();
+    expect(JSON.stringify(saved)).not.toContain('secret-123');
+    expect(saved).toEqual(
+      expect.arrayContaining([expect.objectContaining({ name: 'Backup NAS', host: '192.168.1.30' })]),
+    );
+  });
+
+  it('edits an existing profile in place and can remove its saved DPAPI password', async () => {
+    const backend = installBackend();
+    backend.GetServerPassword.mockResolvedValue('stored-password');
+    await renderWithProfile();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Serverprofil bearbeiten: NAS Zuhause' }));
+    const dialog = screen.getByRole('dialog', { name: 'Server bearbeiten' });
+    fireEvent.change(within(dialog).getByLabelText('Servername'), { target: { value: 'NAS Keller' } });
+    fireEvent.change(within(dialog).getByLabelText('SSH-Port'), { target: { value: '2222' } });
+    fireEvent.click(within(dialog).getByLabelText('Gespeichertes Passwort entfernen'));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Änderungen speichern' }));
+
+    await waitFor(() => expect(backend.DeleteServerPassword).toHaveBeenCalledWith('srv-1'));
+    const saved = await backend.ListServerProfiles();
+    expect(saved).toHaveLength(1);
+    expect(saved[0]).toEqual(expect.objectContaining({ id: 'srv-1', name: 'NAS Keller', port: 2222 }));
+  });
 });

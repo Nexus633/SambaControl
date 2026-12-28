@@ -3,9 +3,17 @@ import type { ServerProfile } from '../models/serverProfile';
 import { selectPrivateKeyFile } from '../sshApi';
 import { useLanguage } from '../i18n';
 
+export type ProfilePasswordAction =
+  | { kind: 'keep' }
+  | { kind: 'set'; password: string }
+  | { kind: 'delete' };
+
 type Props = {
+  initial?: ServerProfile;
+  hasSavedPassword?: boolean;
+  isConnected?: boolean;
   onClose: () => void;
-  onSave: (profile: ServerProfile) => Promise<boolean>;
+  onSave: (profile: ServerProfile, passwordAction: ProfilePasswordAction) => Promise<boolean>;
 };
 
 type Draft = {
@@ -18,9 +26,21 @@ type Draft = {
 
 const emptyDraft: Draft = { name: '', host: '', port: '22', username: '', keyPath: '' };
 
-export default function ServerProfileDialog({ onClose, onSave }: Props) {
+export default function ServerProfileDialog({ initial, hasSavedPassword = false, isConnected = false, onClose, onSave }: Props) {
   const { t } = useLanguage();
-  const [draft, setDraft] = useState(emptyDraft);
+  const [draft, setDraft] = useState<Draft>(() => (
+    initial
+      ? {
+          name: initial.name,
+          host: initial.host,
+          port: String(initial.port),
+          username: initial.username,
+          keyPath: initial.keyPath ?? '',
+        }
+      : emptyDraft
+  ));
+  const [password, setPassword] = useState('');
+  const [removeSavedPassword, setRemoveSavedPassword] = useState(false);
   const [formError, setFormError] = useState('');
   const [busy, setBusy] = useState(false);
   const [selectingKey, setSelectingKey] = useState(false);
@@ -63,17 +83,22 @@ export default function ServerProfileDialog({ onClose, onSave }: Props) {
         }
 
     const profile: ServerProfile = {
-      id: globalThis.crypto?.randomUUID?.() ?? `server-${Date.now()}`,
+      id: initial?.id ?? (globalThis.crypto?.randomUUID?.() ?? `server-${Date.now()}`),
       name,
       host,
       port,
       username,
       keyPath: draft.keyPath.trim(),
     };
+    const passwordAction: ProfilePasswordAction = removeSavedPassword
+      ? { kind: 'delete' }
+      : password !== ''
+        ? { kind: 'set', password }
+        : { kind: 'keep' };
     setBusy(true);
     setFormError('');
     try {
-      if (await onSave(profile)) onClose();
+      if (await onSave(profile, passwordAction)) onClose();
     } finally {
       setBusy(false);
     }
@@ -85,11 +110,12 @@ export default function ServerProfileDialog({ onClose, onSave }: Props) {
         <div className="dialog-heading">
           <div>
             <span className="section-label">{t('app.caption')}</span>
-            <h2 id="dialog-title">{t('app.addProfile')}</h2>
+            <h2 id="dialog-title">{initial ? t('app.editProfile') : t('app.addProfile')}</h2>
           </div>
           <button className="icon-button close-button" type="button" aria-label={t('app.closeDialog')} onClick={onClose}>×</button>
         </div>
         <p className="dialog-description">{t('app.profileDescription')}</p>
+        {initial && isConnected && <p className="settings-hint">{t('app.profileEditConnectedHint')}</p>}
         <form onSubmit={saveServer} noValidate>
           <label className="form-field">
             <span>{t('app.serverName')}</span>
@@ -130,10 +156,40 @@ export default function ServerProfileDialog({ onClose, onSave }: Props) {
             </div>
             <small className="settings-hint">{t('app.profileSSHKeyHint')}</small>
           </label>
+          <label className="form-field">
+            <span>{t('app.profilePassword')}</span>
+            <input
+              type="password"
+              value={password}
+              disabled={removeSavedPassword}
+              autoComplete="new-password"
+              placeholder={initial && hasSavedPassword && !removeSavedPassword ? t('app.profilePasswordSavedPlaceholder') : t('app.profilePasswordPlaceholder')}
+              onChange={(event) => {
+                setPassword(event.target.value);
+                if (event.target.value) setRemoveSavedPassword(false);
+              }}
+            />
+            <small className="settings-hint">{t('app.profilePasswordHint')}</small>
+          </label>
+          {initial && hasSavedPassword && (
+            <label className="checkbox-field">
+              <input
+                type="checkbox"
+                checked={removeSavedPassword}
+                onChange={(event) => {
+                  setRemoveSavedPassword(event.target.checked);
+                  if (event.target.checked) setPassword('');
+                }}
+              />
+              <span>{t('app.profileRemoveSavedPassword')}</span>
+            </label>
+          )}
           {formError && <p className="form-error" role="alert">{formError}</p>}
           <div className="dialog-actions">
             <button className="secondary-button" type="button" onClick={onClose}>{t('app.cancel')}</button>
-            <button className="primary-button" type="submit">{t('app.saveProfile')}</button>
+            <button className="primary-button" type="submit" disabled={busy}>
+              {initial ? t('app.saveChanges') : t('app.saveProfile')}
+            </button>
           </div>
         </form>
       </section>

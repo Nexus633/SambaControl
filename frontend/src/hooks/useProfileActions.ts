@@ -1,9 +1,12 @@
 import type { Dispatch, SetStateAction } from "react";
 import {
   createServerProfile,
+  deleteServerPassword,
   deleteServerProfile,
   disconnectServer,
+  saveServerPassword,
 } from "../sshApi";
+import type { ProfilePasswordAction } from "../components/ServerProfileDialog";
 import type { ServerProfile } from "../models/serverProfile";
 import type { AuditLevel } from "../components/AuditLogProvider";
 import { formatBackendError } from "../lib/backendMessages";
@@ -20,6 +23,7 @@ type ProfileActionsDeps = {
   setStorageError: Dispatch<SetStateAction<string>>;
   setConnectionError: Dispatch<SetStateAction<string>>;
   refreshProfiles: () => Promise<void>;
+  refreshCredentials?: () => Promise<void>;
   notify: (message: string, tone?: ToastTone) => void;
   clearShareData: (profileID: string) => void;
   addLog: (level: AuditLevel, message: string, detail?: string, params?: Record<string, string>) => void;
@@ -27,20 +31,14 @@ type ProfileActionsDeps = {
 
 export function useProfileActions(deps: ProfileActionsDeps) {
   const { t } = useLanguage();
-  async function saveServerProfile(profile: ServerProfile): Promise<boolean> {
+  async function saveServerProfile(
+    profile: ServerProfile,
+    passwordAction: ProfilePasswordAction = { kind: "keep" },
+  ): Promise<boolean> {
+    const isEdit = deps.profiles.some((candidate) => candidate.id === profile.id);
+    let saved: ServerProfile;
     try {
-      const saved = await createServerProfile(profile);
-      deps.setProfiles((current) => [saved, ...current]);
-      deps.setSelectedId(saved.id);
-      deps.setStorageError("");
-      deps.addLog(
-        "success",
-        "log.profileSavedNamed",
-        saved.id,
-        { name: saved.name },
-      );
-      deps.notify(t("app.profileSaved", { name: saved.name }));
-      return true;
+      saved = await createServerProfile(profile);
     } catch (error) {
       const message = formatBackendError(error, t, t("app.profileSaveError"));
       deps.setStorageError(message);
@@ -48,6 +46,41 @@ export function useProfileActions(deps: ProfileActionsDeps) {
       deps.notify(t("app.profileSaveError"), "error");
       return false;
     }
+
+    deps.setProfiles((current) =>
+      isEdit
+        ? current.map((item) => (item.id === saved.id ? saved : item))
+        : [saved, ...current],
+    );
+    deps.setSelectedId(saved.id);
+
+    try {
+      if (passwordAction.kind === "set" && passwordAction.password) {
+        await saveServerPassword(saved.id, passwordAction.password);
+      } else if (passwordAction.kind === "delete") {
+        await deleteServerPassword(saved.id);
+      }
+      await deps.refreshCredentials?.();
+    } catch (error) {
+      await deps.refreshCredentials?.();
+      const message = formatBackendError(error, t, t("app.profileSaveError"));
+      deps.setStorageError(message);
+      deps.addLog("error", "log.profileSaveFailed", message);
+      deps.notify(message, "error");
+      return false;
+    }
+
+    deps.setStorageError("");
+    deps.addLog(
+      "success",
+      isEdit ? "log.profileUpdatedNamed" : "log.profileSavedNamed",
+      saved.id,
+      { name: saved.name },
+    );
+    deps.notify(
+      t(isEdit ? "app.profileUpdated" : "app.profileSaved", { name: saved.name }),
+    );
+    return true;
   }
 
   async function removeServer(profile: ServerProfile) {
