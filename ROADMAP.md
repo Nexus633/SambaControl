@@ -28,6 +28,8 @@ Plans may evolve based on user feedback — suggestions and pull requests are we
   Minimize to the system tray with quick actions to mount/unmount network drives or open mapped shares in Windows Explorer.
 - [ ] **SSH Agent Integration**
   Support Windows OpenSSH Agent / Pageant for passwordless private-key authentication.
+- [ ] **Dark Mode (`Light / Dark / System`)**
+  Clean CSS-token-based dark theme across the React UI and Wails Windows titlebar (`app-settings.json` preference), plus matching theme support for the GitHub Pages site.
 
 ## v1.3.0+ — Enterprise, Quotas & Domain Integration
 
