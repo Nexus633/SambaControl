@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-29
+
 ### Added
 - **Non-Root SSH `sudo` Support:** Manage Samba servers where direct `root` SSH login is disabled using passwordless `sudo` or a session-only in-memory `sudo` password, backed by a persistent elevated shell, single-roundtrip host probe, direct-`root` login security warning banner, and optional user/group descriptions.
 - **Server Profile Editing & 3-Way Auth Selector:** Edit existing server profiles (display name, host, port, SSH user, authentication method) and choose between *Ask on connect*, *SSH password (DPAPI)*, or *Private SSH key* directly when creating or editing profiles, alongside full-width sidebar profile names with hover/focus action reveal.
@@ -20,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Share Convenience Toggles & Server-Wide Defaults:** Added plain-language collapsible share toggles for Recycle Bin (`vfs_recycle` with custom folder name, temp-file exclusion, and Explorer folder hiding), macOS / Time Machine (`vfs_fruit`), hidden shares (`browseable = no`), visible dot files (`hide dot files = no`), OS clutter blocking (`veto files` + `delete veto files = yes`, preserving custom VFS/veto/hide rules and macOS AppleDouble files), and per-share read-only guest access (`guest ok = yes`, including passwordless guest mapping in the *Add Network Drive* dialog), along with a dedicated *Convenience Options* Server Settings sub-tab for per-server defaults.
 - **Improved Samba Server Logs & Log Level Configuration:** Added selectable log sources in Server Settings (*Automatic*, *systemd-journald* supporting `smbd`/`nmbd`/`smb`/`nmb`, *Primary Samba log*, and *Client logs (%m)*), automatic discovery of per-client log files (excluding internal Samba daemon logs and marking 0-byte logs with a localized hint), live text and severity filtering with filtered `.log` download, and a structured `log level` selector (`0`–`3`) in Server Configuration.
 - **Samba Backup History, 1-Click Rollback, SHA-256 Deduplication & Table Pagination:** Added a dedicated *Backups* Server Settings sub-tab listing `/etc/samba/backups` grouped by transaction snapshot (`snapshotId`), multi-file green/red diff previews, atomic multi-file 1-click rollback with confirmation and share-change warnings, snapshot deletion, automatic post-transaction SHA-256 snapshot deduplication, reusable `TablePagination` across all five tables, and *System & Status* moved to the first tab and default landing view.
+- **Refreshed v1.1.0 Documentation & Screenshots:** Added 26 updated DE/EN screenshots under `docs/assets/v1.1.0/`, refreshed `README.md`, `docs/de/README.md`, `docs/screenshots.md`, `docs/de/screenshots.md`, and updated the GitHub Pages landing page and versioned Wiki (`docs/index.html`, `docs/wiki.html`, `versions.js`).
 
 ### Fixed
 - **App Settings 2-Column Layout:** Grouped App Settings cards into independent vertical columns so uneven card heights no longer leave large vertical gaps.
@@ -44,5 +47,6 @@ Initial public release of **Samba Control** — a native Windows desktop applica
 - Credentials, passphrases, and private keys are never written to plaintext logs, backups, profiles, or command-line arguments (`pdbedit`/`smbpasswd` receive passwords exclusively via `stdin`).
 - Strict input validation and POSIX `shellQuote` escaping for all remote commands, path traversal and `%` variable-expansion guards, and HTTPS-only verified update downloads.
 
-[Unreleased]: https://github.com/Nexus633/SambaControl/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/Nexus633/SambaControl/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/Nexus633/SambaControl/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/Nexus633/SambaControl/releases/tag/v1.0.0
