@@ -21,6 +21,7 @@ const labelKeys: Record<string, string> = {
   'server min protocol': 'app.sambaMinProtocol',
   'passdb backend': 'app.sambaPassdbBackend',
   'log file': 'app.sambaLogFile',
+  'log level': 'app.sambaLogLevel',
   'max log size': 'app.sambaMaxLogSize',
   'panic action': 'app.sambaPanicAction',
   interfaces: 'app.sambaInterfaces',
@@ -42,6 +43,7 @@ const helpKeys: Record<string, string> = {
   'server min protocol': 'app.sambaMinProtocolHelp',
   'passdb backend': 'app.sambaPassdbBackendHelp',
   'log file': 'app.sambaLogFileHelp',
+  'log level': 'app.sambaLogLevelHelp',
   'max log size': 'app.sambaMaxLogSizeHelp',
   'panic action': 'app.sambaPanicActionHelp',
   interfaces: 'app.sambaInterfacesHelp',
@@ -69,6 +71,12 @@ const optionLabelKeys: Record<string, Record<string, string>> = {
     'active directory member': 'app.sambaRoleAdMember',
     'cluster member': 'app.sambaRoleCluster',
     'standby server': 'app.sambaRoleStandby',
+  },
+  'log level': {
+    '0': 'app.sambaLogLevel0',
+    '1': 'app.sambaLogLevel1',
+    '2': 'app.sambaLogLevel2',
+    '3': 'app.sambaLogLevel3',
   },
 };
 

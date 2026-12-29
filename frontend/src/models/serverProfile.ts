@@ -47,10 +47,16 @@ export type AppLogEntry = {
   detail?: string;
 };
 
+export type SambaLogSource = 'auto' | 'journald' | 'smbd' | 'client';
+
 export type SambaLogResult = {
   source: string;
+  sourceKind?: string;
   entries: string[];
   truncated: boolean;
+  clientFiles?: string[];
+  emptyClientFiles?: string[];
+  configuredLogFile?: string;
   warning?: string;
 };
 

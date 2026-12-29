@@ -13,8 +13,8 @@ Plans may evolve based on user feedback — suggestions and pull requests are we
   Display used and available storage space per share path directly in the Shares overview, with configurable unit systems (`Binary IEC`, `Decimal SI`, `Classic 1024`) and automatic/fixed scaling in App Settings.
 - [x] **Share Convenience Toggles (`feat/share-convenience-toggles`)**
   One-click, plain-language toggles for Recycle Bin (`vfs_recycle` with custom folder name, temp-file exclusion, and Explorer folder hiding), macOS / Time Machine compatibility (`vfs_fruit`), hidden shares (`browseable = no`), visible dot files (`hide dot files = no`), OS clutter blocking (`veto files` + `delete veto files = yes`, macOS-safe), and per-share read-only guest access (`guest ok = yes`), plus per-server default convenience options in the *Convenience Options* Server Settings tab.
-- [ ] **Improved Samba Server Logs**
-  Selectable log sources in Server Settings (`systemd-journald`, `log.smbd`, and per-client `%m` log files) with improved `%m` fallback and filtering.
+- [x] **Improved Samba Server Logs (`feat/samba-server-logs`)**
+  Selectable log sources in Server Settings (`Automatic`, `systemd-journald` across `smbd`/`nmbd`/`smb`/`nmb`, `log.smbd`/`log.smb`/`log.`, and per-client `%m` log files with client-file discovery, daemon-log exclusion, `(empty)` indicator, live text/severity filtering, and `log level` selection in Server Configuration).
 - [ ] **Backup History & One-Click Rollback**
   Browse, compare, and restore configuration snapshots from `/etc/samba/backups` directly inside the app.
 - [x] **Automatic SELinux Context Management (`samba_share_t`)**

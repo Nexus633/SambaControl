@@ -113,6 +113,12 @@ export function installBackend() {
       entries: ["2026-12-25INFO smbd test log"],
       truncated: false,
     })),
+    GetSambaLogsFromSource: vi.fn(async (): Promise<SambaLogResult> => ({
+      source: "systemd-journald",
+      entries: ["2026-12-25INFO smbd test log"],
+      truncated: false,
+      clientFiles: ["log.192.168.178.10", "log.win11"],
+    })),
     GetAppLogs: vi.fn(async (): Promise<AppLogEntry[]> => []),
     ClearAppLogs: vi.fn(async () => undefined),
     RecordAppEvent: vi.fn(async () => undefined),

@@ -262,8 +262,12 @@ export namespace sambalogs {
 	
 	export class Result {
 	    source: string;
+	    sourceKind?: string;
 	    entries: string[];
 	    truncated: boolean;
+	    clientFiles?: string[];
+	    emptyClientFiles?: string[];
+	    configuredLogFile?: string;
 	    warning?: string;
 	
 	    static createFrom(source: any = {}) {
@@ -273,8 +277,12 @@ export namespace sambalogs {
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.source = source["source"];
+	        this.sourceKind = source["sourceKind"];
 	        this.entries = source["entries"];
 	        this.truncated = source["truncated"];
+	        this.clientFiles = source["clientFiles"];
+	        this.emptyClientFiles = source["emptyClientFiles"];
+	        this.configuredLogFile = source["configuredLogFile"];
 	        this.warning = source["warning"];
 	    }
 	}

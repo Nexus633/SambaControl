@@ -126,15 +126,6 @@ export default function ServerSettingsPanel({
     }
   }
 
-  async function refreshLogs() {
-    try {
-      setLogs(await getSambaLogs(profileID, settings?.logLines ?? 200));
-      setError('');
-    } catch (logError) {
-      setError(formatBackendError(logError, t, t('app.serverSettingsLogError')));
-    }
-  }
-
   async function reloadConfig() {
     setConfigLoading(true);
     setConfigError('');
@@ -194,20 +185,6 @@ export default function ServerSettingsPanel({
     });
     return () => onRegisterUnsavedGuard(null);
   }, [onRegisterUnsavedGuard, isConfigDirty, saveConfig, discardConfig]);
-
-  function downloadLogs() {
-    if (!logs?.entries.length) return;
-    const blob = new Blob([logs.entries.join('\n')], { type: 'text/plain' });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = `samba-logs-${profileID}-${new Date().toISOString().replace(/[:.]/g, '-')}.log`;
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-    URL.revokeObjectURL(url);
-    notify(t('app.logsDownloaded'));
-  }
 
   if (loading && !settings) {
     return <section className="share-panel" aria-label={t('app.serverSettings')}><div className="table-empty"><h3>{t('app.loading')}</h3></div></section>;
@@ -382,12 +359,13 @@ export default function ServerSettingsPanel({
             hidden={tab !== 'logs'}
           >
             <ServerLogsCard
+              profileID={profileID}
               logs={logs}
               logLines={settings.logLines}
               loading={loading}
               onLogLinesChange={(lines) => void saveSettings({ ...settings, logLines: lines })}
-              onRefresh={() => void refreshLogs()}
-              onDownload={downloadLogs}
+              onLogsChange={setLogs}
+              onError={setError}
             />
           </div>
 

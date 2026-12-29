@@ -5,39 +5,10 @@ import (
 
 	"SambaClient/internal/sambaconnections"
 	"SambaClient/internal/sambagroups"
-	"SambaClient/internal/sambalogs"
 	"SambaClient/internal/sambashares"
 	"SambaClient/internal/sambausers"
 	"SambaClient/internal/serversettings"
 )
-
-// GetSambaLogs reads recent Samba service logs through the active SSH session.
-func (a *App) GetSambaLogs(profileID string, lines int) (sambalogs.Result, error) {
-	runner, err := a.remoteRunner(profileID)
-	if err != nil {
-		return sambalogs.Result{}, err
-	}
-	if lines < 1 {
-		lines = 200
-	}
-	if lines > 2000 {
-		lines = 2000
-	}
-	ctx, cancel := a.commandContext()
-	defer cancel()
-	logFile, _ := sambashares.EffectiveParameter(ctx, runner, "log file")
-	result, err := sambalogs.FetchWithLogFile(ctx, runner, lines, logFile)
-	if err != nil {
-		if a.logs != nil {
-			a.logs.Error("log.sambaLogsReadFailed", profileID+": "+err.Error())
-		}
-		return result, err
-	}
-	if result.Warning != "" && a.logs != nil {
-		a.logs.Info("log.sambaLogsUnavailable", profileID+": "+result.Warning)
-	}
-	return result, nil
-}
 
 // GetSambaConnections returns active SMB sessions from smbstatus -j.
 func (a *App) GetSambaConnections(profileID string) ([]sambaconnections.Connection, error) {

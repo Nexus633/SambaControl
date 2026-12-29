@@ -59,6 +59,7 @@ export const EXACT_BACKEND_KEYS: Record<string, string> = {
   'no Samba log entries found': 'backend.noSambaLogEntries',
   'no readable Samba log entries': 'backend.noReadableSambaLogs',
   'no Samba logs available': 'backend.noSambaLogsAvailable',
+  'client-logs-empty': 'backend.clientLogsEmpty',
   'host probe runner is unavailable': 'backend.hostProbeUnavailable',
   'share-list runner is unavailable': 'backend.shareListUnavailable',
   'encrypted passwords require Windows': 'backend.encryptedPasswordsWindowsOnly',

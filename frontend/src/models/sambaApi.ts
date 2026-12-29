@@ -184,6 +184,12 @@ export type WailsApp = {
   DownloadUpdate(): Promise<UpdateStatus>;
   InstallUpdateAndRestart(): Promise<void>;
   GetSambaLogs(profileID: string, lines: number): Promise<SambaLogResult>;
+  GetSambaLogsFromSource?(
+    profileID: string,
+    lines: number,
+    source: string,
+    clientFile: string,
+  ): Promise<SambaLogResult>;
   GetSambaConfig(profileID: string): Promise<string>;
   SaveSambaConfig(profileID: string, content: string): Promise<void>;
   GetSambaConnections(profileID: string): Promise<SambaConnection[]>;

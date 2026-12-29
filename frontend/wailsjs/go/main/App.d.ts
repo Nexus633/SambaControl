@@ -78,6 +78,8 @@ export function GetSambaConnections(arg1:string):Promise<Array<sambaconnections.
 
 export function GetSambaLogs(arg1:string,arg2:number):Promise<sambalogs.Result>;
 
+export function GetSambaLogsFromSource(arg1:string,arg2:number,arg3:string,arg4:string):Promise<sambalogs.Result>;
+
 export function GetServerPassword(arg1:string):Promise<string>;
 
 export function GetServerSettings(arg1:string):Promise<serversettings.Settings>;

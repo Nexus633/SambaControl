@@ -130,6 +130,10 @@ export function GetSambaLogs(arg1, arg2) {
   return window['go']['main']['App']['GetSambaLogs'](arg1, arg2);
 }
 
+export function GetSambaLogsFromSource(arg1, arg2, arg3, arg4) {
+  return window['go']['main']['App']['GetSambaLogsFromSource'](arg1, arg2, arg3, arg4);
+}
+
 export function GetServerPassword(arg1) {
   return window['go']['main']['App']['GetServerPassword'](arg1);
 }

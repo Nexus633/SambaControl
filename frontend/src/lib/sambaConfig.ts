@@ -38,6 +38,7 @@ export const sambaConfigFields: SambaConfigField[] = [
   },
   { key: 'passdb backend', kind: 'text', default: 'tdbsam' },
   { key: 'log file', kind: 'text', placeholder: '/var/log/samba/log.%m' },
+  { key: 'log level', kind: 'select', options: ['0', '1', '2', '3'], default: '0' },
   { key: 'max log size', kind: 'number', default: '5000' },
   { key: 'panic action', kind: 'text', placeholder: '/usr/sbin/smbpanic %d' },
   { key: 'interfaces', kind: 'text' },
