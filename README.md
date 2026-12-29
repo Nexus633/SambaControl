@@ -22,15 +22,15 @@
 
 **Samba Control** is a lightweight Windows desktop application (Go / Wails + React) for managing Samba users, groups, shares, and Windows network drives on Linux servers over SSH—without manually editing `smb.conf` in a terminal.
 
-![Samba Control Shares Overview](docs/assets/shares_en.png)
+![Samba Control Shares Overview](docs/assets/v1.1.0/shares_en.png)
 
-| Guided Server Onboarding | Windows Network Drives |
+| System & Status (SELinux & Firewall) | Share Convenience Options |
 | :---: | :---: |
-| ![Guided Onboarding](docs/assets/onboarding_clean_server_en.png)<br>*Reviewable setup plan for missing Samba packages & directories* | ![Map Network Drive](docs/assets/add_drive_en.png)<br>*Map SMB shares directly to Windows drive letters* |
+| ![System & Status](docs/assets/v1.1.0/system_selinux_and_firewall_en.png)<br>*Host check, automatic SELinux `samba_share_t` status, and opt-in `firewalld` / `ufw` controls* | ![Share Convenience Options](docs/assets/v1.1.0/shares_add_expanded_en.png)<br>*Recycle Bin, macOS / Time Machine, dot files, clutter blocking, and guest access* |
 
-| Structured Samba Configuration | Samba User Management |
+| Backup History & Diff Rollback | Samba Server & Client Logs |
 | :---: | :---: |
-| ![Samba Settings](docs/assets/settings_dashboard_en.png)<br>*Structured global `smb.conf` editor with `testparm` validation* | ![User Management](docs/assets/userlist_en.png)<br>*Manage Samba & Linux accounts without interactive shells* |
+| ![Backup Diff](docs/assets/v1.1.0/server_settings_backup_compare_en.png)<br>*Transaction-grouped snapshots, green/red diff view, and 1-click atomic rollback* | ![Client Logs](docs/assets/v1.1.0/server_settings_logs_clients_en.png)<br>*Selectable log sources, per-client `%m` files, live search, and severity filters* |
 
 > **[View full screenshot gallery →](docs/screenshots.md)**
 
@@ -52,8 +52,8 @@
 | **Server Check & Guided Setup** | Read-only inspection covering OS, Samba version, configuration, services, and required commands. Missing components produce a **reviewable command plan** before any package is installed or service started. |
 | **User Management** | List, create, delete, edit optional descriptions, and change passwords for Samba users. Missing Linux accounts are automatically created without an interactive SSH shell (and remain intact when deleting the Samba account). Active SMB sessions are closed before destructive updates. |
 | **Group Management** | List regular groups and members, create new groups, manage optional local descriptions, add/remove users, and delete empty groups (provided they are not a user's primary group). |
-| **Share Management & Network Drives** | Create, edit and delete shares using a built-in **folder browser** that can create missing subdirectories on the fly. Map shares directly to Windows drive letters (with safe detach and confirmed force-detach for open files). |
-| **Safe Config Handling & Diagnostics** | Structured global `smb.conf` editor + raw view, automatic **backups**, `testparm` validation, Samba reload, and **automatic rollback** on failure—plus live Samba logs and active SMB connections. |
+| **Share Management & Network Drives** | Create, edit and delete shares using a built-in **folder browser**, disk-usage bars (`df -kP`), automatic **SELinux `samba_share_t`** management, and plain-language **convenience toggles** (Recycle Bin, macOS / Time Machine, hidden shares, dot files, OS clutter blocking, read-only guest access). Map shares directly to Windows drive letters (with a 4s port-445 precheck, Error 1219 cleanup, and confirmed force-detach). |
+| **Safe Config Handling, Backups & Logs** | Structured global `smb.conf` editor (including `log level`) + raw view, transaction-grouped **backup history** with green/red diff previews, SHA-256 deduplication, `testparm -s` validation, and **1-click atomic rollback**—plus selectable Samba/client `%m` logs with live filters and active SMB connections. |
 | **Updates, Backup & Localization** | Optional automatic GitHub Release update check & installer download with one-click restart, native Windows Explorer JSON backup export/import, localized local app logs, and **English / German** UI. |
 
 ### Non-Goals
@@ -69,7 +69,7 @@
 1. **Download and run** the installer.
 2. Launch **Samba Control** and create a server profile (nickname, host/IP, port `22`, SSH user).
 3. **Connect** and verify the SSH host key fingerprint on first login.
-4. Open **Server Check** to inspect prerequisites and run the guided setup if needed.
+4. Review **System & Status** (first tab) to inspect prerequisites, SELinux/firewall status, and run guided setup if needed.
 5. Manage your server via **Shares**, **Samba Users**, **Groups**, or **Server Settings**.
 
 ### Requirements
@@ -94,7 +94,7 @@
 
 ## Settings
 
-- **General:** Language selection (EN/DE), special-share visibility, automatic or manual GitHub release updates, and native Explorer profile/settings backup export and import.
+- **General:** Language selection (EN/DE), storage unit system & scaling (`KiB/MiB/GiB` vs. `KB/MB/GB`), special-share visibility, automatic or manual GitHub release updates, and native Explorer profile/settings backup export and import.
 - **Logs:** Inspect, refresh, and clear localized local application log files.
 
 ---
@@ -110,7 +110,7 @@ Built with **Wails** (Go backend, React/TypeScript frontend).
 wails dev
 
 # Production build (tests, stripped Wails binary, Inno Setup installer, checksums.txt)
-.\Build.ps1 -Version 1.0.0
+.\Build.ps1 -Version 1.1.0
 
 # Build Windows executable only
 wails build

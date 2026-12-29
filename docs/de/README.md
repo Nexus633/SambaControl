@@ -22,15 +22,15 @@
 
 **Samba Control** ist eine schlanke Windows-Desktop-App (Go / Wails + React), mit der sich Samba-Benutzer, -Gruppen, -Freigaben und Windows-Netzlaufwerke auf Linux-Servern direkt über SSH verwalten lassen – ohne ständiges Editieren der `smb.conf` im Terminal.
 
-![Samba Control Freigaben-Übersicht](../assets/shares_de.png)
+![Samba Control Freigaben-Übersicht](../assets/v1.1.0/shares_de.png)
 
-| Geführtes Server-Onboarding | Windows-Netzlaufwerke |
+| System & Status (SELinux & Firewall) | Freigabe-Komfortfunktionen |
 | :---: | :---: |
-| ![Geführtes Onboarding](../assets/onboarding_clean_server_de.png)<br>*Prüfbarer Einrichtungsplan für fehlende Samba-Pakete & Verzeichnisse* | ![Netzlaufwerk verbinden](../assets/add_drive_de.png)<br>*SMB-Freigaben direkt auf Windows-Laufwerksbuchstaben legen* |
+| ![System & Status](../assets/v1.1.0/system_selinux_and_firewall_de.png)<br>*Host-Prüfung, automatischer SELinux-`samba_share_t`-Status & Opt-In-Firewall (`firewalld` / `ufw`)* | ![Komfortfunktionen](../assets/v1.1.0/shares_add_expanded_de.png)<br>*Papierkorb, macOS / Time Machine, Punktdateien, System-Mülldateien & Gastzugriff* |
 
-| Strukturierte Samba-Konfiguration | Samba-Benutzerverwaltung |
+| Backup-Historie & Diff-Rollback | Samba-Server- & Client-Logs |
 | :---: | :---: |
-| ![Samba-Einstellungen](../assets/settings_dashboard_de.png)<br>*Strukturierter globaler `smb.conf`-Editor mit `testparm`-Prüfung* | ![Benutzerverwaltung](../assets/userlist_de.png)<br>*Samba- & Linux-Konten ohne interaktive SSH-Shell verwalten* |
+| ![Backup-Vergleich](../assets/v1.1.0/server_settings_backup_compare_de.png)<br>*Gruppierte Snapshots, Grün/Rot-Diff-Ansicht & atomares 1-Klick-Rollback* | ![Client-Logs](../assets/v1.1.0/server_settings_logs_clients_de.png)<br>*Auswählbare Log-Quellen, Client-`%m`-Dateien, Live-Suche & Schweregradfilter* |
 
 > **[Zur vollständigen Screenshot-Galerie →](screenshots.md)**
 
@@ -52,8 +52,8 @@
 | **Serverprüfung & Vorbereitung** | Lesende Systemprüfung (OS, Samba-Version, Konfiguration, Dienste, benötigte Befehle). Bei fehlenden Komponenten erstellt die App einen **prüfbaren Befehlsplan** und installiert/startet erst nach expliziter Bestätigung. |
 | **Benutzerverwaltung** | Samba-Konten auflisten, anlegen, optionale Beschreibungen pflegen, Passwörter ändern und löschen. Fehlende Linux-Systemkonten werden automatisch ohne interaktive SSH-Shell angelegt (bleiben beim Löschen des Samba-Kontos erhalten). Aktive SMB-Sitzungen werden bei Änderungen sauber getrennt. |
 | **Gruppenverwaltung** | Reguläre Gruppen inkl. Mitgliedern anzeigen, neue Gruppen anlegen, optionale lokale Beschreibungen pflegen, Benutzer zuweisen/entfernen sowie leere Gruppen (sofern keine primäre Gruppe) löschen. |
-| **Freigaben & Netzlaufwerke** | Freigaben anlegen, bearbeiten und löschen inklusive integriertem **Ordner-Browser** zum Erstellen fehlender Unterverzeichnisse. Freigaben direkt als Windows-Netzlaufwerk verbinden (inkl. sicherer Trennung und bestätigter Zwangstrennung bei offenen Dateien). |
-| **Sicheres Config-Handling & Diagnose** | Strukturierter globaler `smb.conf`-Editor + Rohansicht, automatische **Backups**, `testparm`-Validierung, Samba-Reload und **automatisches Rollback** bei Fehlern – plus Live-Samba-Logs und aktive SMB-Verbindungen. |
+| **Freigaben & Netzlaufwerke** | Freigaben inklusive **Ordner-Browser**, Speicherplatz-Anzeige (`df -kP`), automatischer **SELinux-`samba_share_t`-Verwaltung** und **Komfortschaltern** (Papierkorb, macOS / Time Machine, versteckte Freigaben, Punktdateien, System-Mülldateien, Gastzugriff) verwalten. Freigaben direkt als Windows-Netzlaufwerk verbinden (inkl. 4s-Port-445-Check, Fehler-1219-Bereinigung und bestätigter Zwangstrennung). |
+| **Sicheres Config-Handling, Backups & Logs** | Strukturierter globaler `smb.conf`-Editor (inkl. `log level`) + Rohansicht, gruppierte **Backup-Historie** mit Grün/Rot-Diff, SHA-256-Deduplizierung, `testparm -s`-Validierung und **1-Klick-Rollback** – plus auswählbare Samba-/Client-`%m`-Logs mit Live-Filtern und aktiven SMB-Verbindungen. |
 | **Updates, Backup & Sprache** | Optionale automatische Update-Prüfung & Installer-Download via GitHub Releases inkl. Neustart, nativer Windows-Explorer für JSON-Backup Export/Import, lokalisierte App-Logs und **Deutsch / Englisch**. |
 
 ### Abgrenzung (Was Samba Control *nicht* ist)
@@ -69,7 +69,7 @@
 1. **Installer herunterladen** und ausführen.
 2. **Samba Control** starten und ein Serverprofil anlegen (Name, Host/IP, Port `22`, SSH-Benutzer).
 3. **Verbinden** und beim ersten Login den angezeigten SSH-Host-Key-Fingerabdruck prüfen und bestätigen.
-4. **Serverprüfung** öffnen, um den Status zu kontrollieren und ggf. die geführte Vorbereitung auszuführen.
+4. Unter **System & Status** (erster Tab) Voraussetzungen, SELinux/Firewall prüfen und bei Bedarf die geführte Vorbereitung starten.
 5. In den Bereichen **Freigaben**, **Samba-Benutzer**, **Gruppen** oder **Server-Einstellungen** den Server verwalten.
 
 ### Systemanforderungen
@@ -94,7 +94,7 @@
 
 ## Einstellungen
 
-- **Allgemein:** Sprachauswahl (DE/EN), Sichtbarkeit von Sonderfreigaben, automatische oder manuelle GitHub-Update-Prüfung sowie Export/Import von Profilen und Einstellungen über den nativen Explorer.
+- **Allgemein:** Sprachauswahl (DE/EN), Speicher-Einheiten & Skalierung (`KiB/MiB/GiB` vs. `KB/MB/GB`), Sichtbarkeit von Sonderfreigaben, automatische oder manuelle GitHub-Update-Prüfung sowie Export/Import von Profilen und Einstellungen über den nativen Explorer.
 - **Protokolle:** Einsicht, Aktualisierung und Löschung der lokalisierten Anwendungsprotokolle.
 
 ---
@@ -110,7 +110,7 @@ Die Anwendung basiert auf **Wails** (Go-Backend, React/TypeScript-Frontend).
 wails dev
 
 # Production-Build (Tests, gestripptes Wails-Binary, Inno-Setup-Installer, checksums.txt)
-.\Build.ps1 -Version 1.0.0
+.\Build.ps1 -Version 1.1.0
 
 # Nur Windows-Binary erstellen
 wails build

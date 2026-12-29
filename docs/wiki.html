@@ -209,6 +209,18 @@ type $env:USERPROFILE\.ssh\id_ed25519.pub | ssh USER@SERVER_IP "mkdir -p ~/.ssh 
                 loading="lazy"
               >
             </button>
+            <button type="button" class="shot-button" style="margin-top: 14px;" data-min-version="1.1" data-lightbox data-title-i18n="wiki.v11SudoShotTitle">
+              <img
+                src="./assets/v1.1.0/sudo_password_prompt_de.png"
+                data-img-de="./assets/v1.1.0/sudo_password_prompt_de.png"
+                data-img-en="./assets/v1.1.0/sudo_password_prompt_en.png"
+                data-alt-i18n="wiki.v11SudoShotAlt"
+                alt="Sudo-Passwort-Abfrage für Nicht-Root-SSH-Sitzungen"
+                width="1416"
+                height="918"
+                loading="lazy"
+              >
+            </button>
           </section>
           </div>
         </article>
@@ -222,6 +234,18 @@ type $env:USERPROFILE\.ssh\id_ed25519.pub | ssh USER@SERVER_IP "mkdir -p ~/.ssh 
             <li data-i18n="wiki.a2Li3">Vor jeder Änderung wird ein Backup in /etc/samba/backups/ angelegt.</li>
             <li data-i18n="wiki.a2Li4">Jede Änderung durchläuft testparm -s und einen Samba-Reload; schlägt ein Schritt fehl, erfolgt automatisch ein Rollback.</li>
           </ul>
+          <button type="button" class="shot-button" style="margin-top: 14px;" data-min-version="1.1" data-lightbox data-title-i18n="wiki.v11BackupShotTitle">
+            <img
+              src="./assets/v1.1.0/server_settings_backup_compare_de.png"
+              data-img-de="./assets/v1.1.0/server_settings_backup_compare_de.png"
+              data-img-en="./assets/v1.1.0/server_settings_backup_compare_en.png"
+              data-alt-i18n="wiki.v11BackupShotAlt"
+              alt="Backup-Historie und Diff-Vergleich in Samba Control"
+              width="1416"
+              height="918"
+              loading="lazy"
+            >
+          </button>
         </article>
 
         <article id="ssh-security" class="wiki-article">
@@ -236,6 +260,7 @@ type $env:USERPROFILE\.ssh\id_ed25519.pub | ssh USER@SERVER_IP "mkdir -p ~/.ssh 
           <h2 data-i18n="wiki.a4Title">Freigaben, Ordnerrechte &amp; POSIX-ACLs</h2>
           <p data-i18n="wiki.a4P1">Dass eine Freigabe in smb.conf erlaubt ist, reicht unter Linux allein nicht — das zugrunde liegende Verzeichnis muss für die konfigurierten Benutzer oder Gruppen ebenfalls les-/schreibbar sein.</p>
           <p data-i18n="wiki.a4P2">Der integrierte Zugriffs-Check prüft die Unix-Berechtigungen vorab. Auf Systemen mit aktivem SELinux (Enforcing) benötigt ein neuer Freigabeordner ggf. den passenden Kontext:</p>
+          <p data-min-version="1.1" data-i18n="wiki.v11SelinuxP">Ab v1.1.0 verwaltet Samba Control den SELinux-Kontext (samba_share_t) bei aktiven Freigaben automatisch und bietet im Tab „System &amp; Status“ eine optionale Opt-In-Freigabe für firewalld/UFW.</p>
           <div class="code-block">
             <div class="code-block-header">
               <span>SELinux (RHEL / Rocky / Fedora)</span>
@@ -244,6 +269,18 @@ type $env:USERPROFILE\.ssh\id_ed25519.pub | ssh USER@SERVER_IP "mkdir -p ~/.ssh 
             <pre role="region" aria-label="SELinux example" tabindex="0"><code id="cmd-selinux">semanage fcontext -a -t samba_share_t "/srv/samba/share(/.*)?"
 restorecon -Rv /srv/samba/share</code></pre>
           </div>
+          <button type="button" class="shot-button" style="margin-top: 14px;" data-min-version="1.1" data-lightbox data-title-i18n="wiki.v11SystemShotTitle">
+            <img
+              src="./assets/v1.1.0/system_selinux_and_firewall_de.png"
+              data-img-de="./assets/v1.1.0/system_selinux_and_firewall_de.png"
+              data-img-en="./assets/v1.1.0/system_selinux_and_firewall_en.png"
+              data-alt-i18n="wiki.v11SystemShotAlt"
+              alt="System &amp; Status mit SELinux und Opt-In-Firewall"
+              width="1416"
+              height="918"
+              loading="lazy"
+            >
+          </button>
         </article>
 
         <article id="network-drives" class="wiki-article">

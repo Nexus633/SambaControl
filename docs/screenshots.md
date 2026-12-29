@@ -4,7 +4,7 @@
 
 ---
 
-## Start, Server Profiles & SSH Security
+## Start, Server Profiles & SSH / `sudo` Security
 
 | Overview / Empty State | Add Server Profile |
 | :---: | :---: |
@@ -14,9 +14,17 @@
 | :---: | :---: |
 | ![SSH connection](assets/connect_server_en.png)<br>*Password or private SSH key* | ![Changed host key](assets/reinstall_add_security_en.png)<br>*Explicit confirmation before replacing keys* |
 
+| Non-Root `sudo` Password Prompt | Direct `root` Security Warning |
+| :---: | :---: |
+| ![Sudo prompt](assets/v1.1.0/sudo_password_prompt_en.png)<br>*In-memory session `sudo` password prompt* | ![Root warning](assets/v1.1.0/server_root_warning_en.png)<br>*Security banner when connecting directly as `root`* |
+
 ---
 
-## Guided Server Onboarding
+## System & Status, SELinux, Firewall & Onboarding
+
+| System & Status (Debian / UFW) | System & Status (Rocky / SELinux & firewalld) |
+| :---: | :---: |
+| ![System status](assets/v1.1.0/system_en.png)<br>*First tab with host check, services, and UFW status* | ![SELinux and firewall](assets/v1.1.0/system_selinux_and_firewall_en.png)<br>*Enforcing SELinux `samba_share_t` status & opt-in `firewalld` rule* |
 
 | Clean Server Check | Guided Setup Plan | Onboarding Complete |
 | :---: | :---: | :---: |
@@ -24,15 +32,15 @@
 
 ---
 
-## Shares & Windows Network Drives
+## Shares, Convenience Options & Windows Network Drives
 
-| Shares Overview | Create Share | Folder Browser |
+| Shares Overview (Disk Usage & Badges) | Create Share | Convenience Options (Expanded) |
 | :---: | :---: | :---: |
-| ![Shares](assets/shares_en.png)<br>*Active Samba shares* | ![Create share](assets/add_share_main_en.png)<br>*Share configuration* | ![Folder browser](assets/add_share_path_en.png)<br>*Browse & create remote folders* |
+| ![Shares](assets/v1.1.0/shares_en.png)<br>*Active shares with disk usage & convenience badges* | ![Create share](assets/v1.1.0/shares_add_en.png)<br>*Share configuration dialog* | ![Convenience options](assets/v1.1.0/shares_add_expanded_en.png)<br>*Recycle Bin, macOS / Time Machine, dot files, clutter & guest* |
 
-| Share Users & Groups | Special Shares |
-| :---: | :---: |
-| ![Share access](assets/add_share_user_en.png)<br>*Assign allowed users* | ![Special shares](assets/special_shares_display_en.png)<br>*Read-only system/special shares* |
+| Folder Browser | Share Users & Groups | Special Shares |
+| :---: | :---: | :---: |
+| ![Folder browser](assets/add_share_path_en.png)<br>*Browse & create remote folders* | ![Share access](assets/add_share_user_en.png)<br>*Assign allowed users* | ![Special shares](assets/special_shares_display_en.png)<br>*Read-only system/special shares* |
 
 | Map Windows Network Drive | Drive Connected | Detach / Force Detach |
 | :---: | :---: | :---: |
@@ -52,16 +60,20 @@
 
 ---
 
-## Server Settings & App Settings
+## Server Settings, Backups, Logs & App Settings
 
-| Structured Samba Config | Raw `smb.conf` Editor |
-| :---: | :---: |
-| ![Structured config](assets/settings_dashboard_en.png)<br>*Typed global Samba settings* | ![Raw editor](assets/settings_2_dashboard_en.png)<br>*Direct `smb.conf` view* |
+| Structured Samba Config | Raw `smb.conf` Editor | Server-Wide Convenience Defaults |
+| :---: | :---: | :---: |
+| ![Structured config](assets/settings_dashboard_en.png)<br>*Typed global Samba settings* | ![Raw editor](assets/settings_2_dashboard_en.png)<br>*Direct `smb.conf` view* | ![Convenience defaults](assets/v1.1.0/server_settings_convenience_en.png)<br>*Preselected options for new shares* |
 
-| Samba Logs | Active SMB Connections |
-| :---: | :---: |
-| ![Samba logs](assets/settings_logs_dashboard_en.png)<br>*Server log viewer* | ![Active connections](assets/settings_connection_dashboard_en.png)<br>*Connected SMB clients* |
+| Backup History & Retention | Backup Diff & 1-Click Rollback | Active SMB Connections |
+| :---: | :---: | :---: |
+| ![Backup history](assets/v1.1.0/server_settings_backup_en.png)<br>*Grouped snapshots in `/etc/samba/backups`* | ![Backup diff](assets/v1.1.0/server_settings_backup_compare_en.png)<br>*Multi-file diff preview with atomic rollback* | ![Active connections](assets/settings_connection_dashboard_en.png)<br>*Connected SMB clients* |
 
-| App Settings | Local App Logs |
+| Selectable Samba Log Sources | Per-Client (`%m`) Logs & Filters |
 | :---: | :---: |
-| ![App settings](assets/settings_app_en.png)<br>*Language, updates & backup* | ![App logs](assets/settings_app_logs_en.png)<br>*Localized local audit log* |
+| ![Samba logs](assets/v1.1.0/server_settings_logs_en.png)<br>*Switch between `journald`, primary log, and `%m` logs* | ![Client logs](assets/v1.1.0/server_settings_logs_clients_en.png)<br>*Client log selector, live search & severity filter* |
+
+| App Settings & Storage Units | Local App Logs |
+| :---: | :---: |
+| ![App settings](assets/v1.1.0/app_settings_en.png)<br>*Language, storage units, updates & JSON backup* | ![App logs](assets/settings_app_logs_en.png)<br>*Localized local audit log* |

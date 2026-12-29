@@ -4,7 +4,7 @@
 
 ---
 
-## Start, Serverprofile & SSH-Sicherheit
+## Start, Serverprofile & SSH- / `sudo`-Sicherheit
 
 | Hauptansicht | Serverprofil anlegen |
 | :---: | :---: |
@@ -14,9 +14,17 @@
 | :---: | :---: |
 | ![SSH-Verbindung](../assets/connect_server_de.png)<br>*Passwort oder privater SSH-Schlüssel* | ![Host-Key-Prüfung](../assets/reinstall_add_security_de.png)<br>*Explizite Bestätigung vor Schlüsselwechsel* |
 
+| Nicht-Root `sudo`-Abfrage | Direkter `root`-Sicherheitshinweis |
+| :---: | :---: |
+| ![Sudo-Abfrage](../assets/v1.1.0/sudo_password_prompt_de.png)<br>*Session-`sudo`-Passwort im Arbeitsspeicher* | ![Root-Warnung](../assets/v1.1.0/server_root_warning_de.png)<br>*Sicherheitsbanner bei direktem `root`-Login* |
+
 ---
 
-## Geführtes Server-Onboarding
+## System & Status, SELinux, Firewall & Onboarding
+
+| System & Status (Debian / UFW) | System & Status (Rocky / SELinux & firewalld) |
+| :---: | :---: |
+| ![Systemstatus](../assets/v1.1.0/system_de.png)<br>*Erster Tab mit Host-Prüfung, Diensten & UFW-Status* | ![SELinux und Firewall](../assets/v1.1.0/system_selinux_and_firewall_de.png)<br>*Aktives SELinux (`samba_share_t`) & Opt-In-`firewalld`-Regel* |
 
 | Systemprüfung | Geplanter Einrichtungsplan | Einrichtung abgeschlossen |
 | :---: | :---: | :---: |
@@ -24,15 +32,15 @@
 
 ---
 
-## Freigaben & Windows-Netzlaufwerke
+## Freigaben, Komfortfunktionen & Windows-Netzlaufwerke
 
-| Freigaben-Übersicht | Freigabe anlegen | Ordner-Browser |
+| Freigaben-Übersicht (Speicherplatz & Badges) | Freigabe anlegen | Komfortfunktionen (Ausgeklappt) |
 | :---: | :---: | :---: |
-| ![Freigaben](../assets/shares_de.png)<br>*Aktive Samba-Freigaben* | ![Freigabe anlegen](../assets/add_share_main_de.png)<br>*Freigabe konfigurieren* | ![Ordner-Browser](../assets/add_share_path_de.png)<br>*Remote-Ordner durchsuchen & erstellen* |
+| ![Freigaben](../assets/v1.1.0/shares_de.png)<br>*Aktive Freigaben mit Speicherbalken & Komfort-Badges* | ![Freigabe anlegen](../assets/v1.1.0/shares_add_de.png)<br>*Freigabe-Dialog* | ![Komfortfunktionen](../assets/v1.1.0/shares_add_expanded_de.png)<br>*Papierkorb, macOS / Time Machine, Punktdateien, Müll & Gast* |
 
-| Benutzerrechte | Sonderfreigaben |
-| :---: | :---: |
-| ![Benutzerrechte](../assets/add_share_user_de.png)<br>*Berechtigte Benutzer zuweisen* | ![Sonderfreigaben](../assets/special_shares_display_de.png)<br>*Schreibgeschützte Systemfreigaben* |
+| Ordner-Browser | Benutzerrechte | Sonderfreigaben |
+| :---: | :---: | :---: |
+| ![Ordner-Browser](../assets/add_share_path_de.png)<br>*Remote-Ordner durchsuchen & erstellen* | ![Benutzerrechte](../assets/add_share_user_de.png)<br>*Berechtigte Benutzer zuweisen* | ![Sonderfreigaben](../assets/special_shares_display_de.png)<br>*Schreibgeschützte Systemfreigaben* |
 
 | Netzlaufwerk verbinden | Laufwerk verbunden | Trennen / Zwangstrennung |
 | :---: | :---: | :---: |
@@ -52,16 +60,20 @@
 
 ---
 
-## Server- & App-Einstellungen
+## Server-Einstellungen, Backups, Logs & App-Einstellungen
 
-| Strukturierte Samba-Config | Roher `smb.conf`-Editor |
-| :---: | :---: |
-| ![Strukturierte Config](../assets/settings_dashboard_de.png)<br>*Globale Samba-Einstellungen* | ![Roher Editor](../assets/settings_2_dashboard_de.png)<br>*Direkte `smb.conf`-Ansicht* |
+| Strukturierte Samba-Config | Roher `smb.conf`-Editor | Serverweite Komfort-Standards |
+| :---: | :---: | :---: |
+| ![Strukturierte Config](../assets/settings_dashboard_de.png)<br>*Globale Samba-Einstellungen* | ![Roher Editor](../assets/settings_2_dashboard_de.png)<br>*Direkte `smb.conf`-Ansicht* | ![Komfort-Standards](../assets/v1.1.0/server_settings_convenience_de.png)<br>*Vorauswahl für neue Freigaben* |
 
-| Samba-Logs | Aktive SMB-Verbindungen |
-| :---: | :---: |
-| ![Samba-Logs](../assets/settings_logs_dashboard_de.png)<br>*Server-Log-Ansicht* | ![Verbindungen](../assets/settings_connection_dashboard_de.png)<br>*Verbundene SMB-Clients* |
+| Backup-Historie & Aufbewahrung | Backup-Vergleich & 1-Klick-Rollback | Aktive SMB-Verbindungen |
+| :---: | :---: | :---: |
+| ![Backup-Historie](../assets/v1.1.0/server_settings_backup_de.png)<br>*Gruppierte Snapshots in `/etc/samba/backups`* | ![Backup-Vergleich](../assets/v1.1.0/server_settings_backup_compare_de.png)<br>*Mehrseitiger Diff-Vergleich mit atomarem Rollback* | ![Verbindungen](../assets/settings_connection_dashboard_de.png)<br>*Verbundene SMB-Clients* |
 
-| App-Einstellungen | Lokale App-Logs |
+| Auswählbare Samba-Log-Quellen | Client-Logs (`%m`) & Live-Filter |
 | :---: | :---: |
-| ![App-Einstellungen](../assets/settings_app_de.png)<br>*Sprache, Updates & Backup* | ![App-Logs](../assets/settings_app_logs_de.png)<br>*Lokalisiertes Anwendungsprotokoll* |
+| ![Samba-Logs](../assets/v1.1.0/server_settings_logs_de.png)<br>*Wechsel zwischen `journald`, Hauptlog und `%m`-Logs* | ![Client-Logs](../assets/v1.1.0/server_settings_logs_clients_de.png)<br>*Client-Auswahl, Live-Suche & Schweregradfilter* |
+
+| App-Einstellungen & Speicher-Einheiten | Lokale App-Logs |
+| :---: | :---: |
+| ![App-Einstellungen](../assets/v1.1.0/app_settings_de.png)<br>*Sprache, Speicher-Einheiten, Updates & JSON-Backup* | ![App-Logs](../assets/settings_app_logs_de.png)<br>*Lokalisiertes Anwendungsprotokoll* |
