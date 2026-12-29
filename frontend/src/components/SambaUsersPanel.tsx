@@ -1,5 +1,6 @@
 import type { SambaUser } from '../sshApi';
 import { useLanguage } from '../i18n';
+import TablePagination, { usePagination } from './TablePagination';
 
 type Props = {
   users: SambaUser[];
@@ -14,6 +15,7 @@ type Props = {
 
 export default function SambaUsersPanel({ users, loading, error, busy, onRefresh, onCreate, onChangePassword, onDelete }: Props) {
   const { t } = useLanguage();
+  const pagination = usePagination(users, 10);
   return (
     <div className="share-panel">
       <div className="table-toolbar">
@@ -48,23 +50,35 @@ export default function SambaUsersPanel({ users, loading, error, busy, onRefresh
         </div>
       )}
       {!error && users.length > 0 && (
-        <div className="table-body" role="rowgroup">
-          {users.map((user) => (
-            <div className="table-row user-row users-table" role="row" key={user.name}>
-              <span role="cell"><strong>{user.name}</strong></span>
-              <span role="cell" className="monospace">{user.uid || '—'}</span>
-              <span role="cell">{user.description || '—'}</span>
-              <span role="cell" className="row-actions">
-                <button className="tiny-button" type="button" disabled={busy} onClick={() => onChangePassword(user)}>
-                  {t('app.userPassword')}
-                </button>
-                <button className="tiny-button danger-text" type="button" disabled={busy} onClick={() => onDelete(user.name)}>
-                  {t('app.userDelete')}
-                </button>
-              </span>
-            </div>
-          ))}
-        </div>
+        <>
+          <div className="table-body" role="rowgroup">
+            {pagination.pageItems.map((user) => (
+              <div className="table-row user-row users-table" role="row" key={user.name}>
+                <span role="cell"><strong>{user.name}</strong></span>
+                <span role="cell" className="monospace">{user.uid || '—'}</span>
+                <span role="cell">{user.description || '—'}</span>
+                <span role="cell" className="row-actions">
+                  <button className="tiny-button" type="button" disabled={busy} onClick={() => onChangePassword(user)}>
+                    {t('app.userPassword')}
+                  </button>
+                  <button className="tiny-button danger-text" type="button" disabled={busy} onClick={() => onDelete(user.name)}>
+                    {t('app.userDelete')}
+                  </button>
+                </span>
+              </div>
+            ))}
+          </div>
+          <TablePagination
+            page={pagination.page}
+            pageSize={pagination.pageSize}
+            totalItems={pagination.totalItems}
+            totalPages={pagination.totalPages}
+            startIndex={pagination.startIndex}
+            endIndex={pagination.endIndex}
+            onPageChange={pagination.setPage}
+            onPageSizeChange={pagination.setPageSize}
+          />
+        </>
       )}
     </div>
   );

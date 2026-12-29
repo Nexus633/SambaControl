@@ -7,6 +7,7 @@ type Props = {
   confirmLabel: string;
   busy: boolean;
   destructive?: boolean;
+  warning?: string;
   error?: string;
   sectionLabel?: string;
   showCancel?: boolean;
@@ -20,6 +21,7 @@ export default function ConfirmDialog({
   confirmLabel,
   busy,
   destructive = true,
+  warning,
   error,
   sectionLabel,
   showCancel = true,
@@ -55,6 +57,11 @@ export default function ConfirmDialog({
         {label && <span className="section-label">{label}</span>}
         <h2 id={titleId}>{title}</h2>
         <p id={descriptionId}>{message}</p>
+        {warning && (
+          <div className="confirm-warning" role="alert">
+            {warning}
+          </div>
+        )}
         {error && (
           <p className="form-error" role="alert">
             {error}

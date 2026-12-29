@@ -10,6 +10,7 @@ import {
 } from '../sshApi';
 import SambaConfigForm from './SambaConfigForm';
 import ConnectionsPanel from './ConnectionsPanel';
+import ServerBackupsPanel from './ServerBackupsPanel';
 import ServerLogsCard from './ServerLogsCard';
 import ShareDefaultsCard from './ShareDefaultsCard';
 import { buildSambaConfig, parseSambaConfig, type SambaConfigValues } from '../lib/sambaConfig';
@@ -21,12 +22,14 @@ type Props = {
   profileID: string;
   onRegisterUnsavedGuard?: (guard: UnsavedGuardHandle | null) => void;
   onGuardAction?: (action: () => void) => void;
+  onSharesChanged?: () => void;
 };
 
 export default function ServerSettingsPanel({
   profileID,
   onRegisterUnsavedGuard,
   onGuardAction,
+  onSharesChanged,
 }: Props) {
   const { notify } = useToast();
   const { t } = useLanguage();
@@ -36,7 +39,7 @@ export default function ServerSettingsPanel({
   const [config, setConfig] = useState('');
   const [configValues, setConfigValues] = useState<SambaConfigValues>({});
   const [configMode, setConfigMode] = useState<'structured' | 'text'>('structured');
-  const [tab, setTab] = useState<'configuration' | 'convenience' | 'logs' | 'connections'>('configuration');
+  const [tab, setTab] = useState<'configuration' | 'convenience' | 'backups' | 'logs' | 'connections'>('configuration');
   const [loading, setLoading] = useState(true);
   const [configLoading, setConfigLoading] = useState(true);
   const [configSaving, setConfigSaving] = useState(false);
@@ -103,7 +106,7 @@ export default function ServerSettingsPanel({
     setConfigMode(nextMode);
   }
 
-  function switchTab(nextTab: 'configuration' | 'convenience' | 'logs' | 'connections') {
+  function switchTab(nextTab: 'configuration' | 'convenience' | 'backups' | 'logs' | 'connections') {
     if (nextTab === tab) return;
     if (onGuardAction) {
       onGuardAction(() => setTab(nextTab));
@@ -219,6 +222,16 @@ export default function ServerSettingsPanel({
               </button>
               <button
                 role="tab"
+                id="server-settings-backups-tab"
+                aria-controls="server-settings-backups-panel"
+                aria-selected={tab === 'backups'}
+                className={tab === 'backups' ? 'is-active' : ''}
+                onClick={() => switchTab('backups')}
+              >
+                {t('app.serverSettingsBackups')}
+              </button>
+              <button
+                role="tab"
                 id="server-settings-logs-tab"
                 aria-controls="server-settings-logs-panel"
                 aria-selected={tab === 'logs'}
@@ -311,31 +324,6 @@ export default function ServerSettingsPanel({
                 </div>
               </div>
 
-              <div className="settings-card backup-card">
-                <div className="settings-card-heading">
-                  <div>
-                    <h2>{t('app.serverSettingsBackups')}</h2>
-                    <p>{t('app.serverSettingsBackupsHint')}</p>
-                  </div>
-                  <span className="settings-badge">/etc/samba/backups</span>
-                </div>
-                <div className="settings-toolbar">
-                  <label className="settings-field">
-                    <span>{t('app.serverSettingsBackupRetention')}</span>
-                    <select
-                      value={settings.backupRetentionDays}
-                      onChange={(event) => void saveSettings({ ...settings, backupRetentionDays: Number(event.target.value) })}
-                    >
-                      {[7, 14, 30, 60, 90, 180, 365].map((days) => (
-                        <option key={days} value={days}>{days} {t('app.days')}</option>
-                      ))}
-                    </select>
-                  </label>
-                  <span className="settings-hint">
-                    {t('app.serverSettingsBackupRetentionHint', { days: settings.backupRetentionDays })}
-                  </span>
-                </div>
-              </div>
             </div>
           </div>
 
@@ -349,6 +337,27 @@ export default function ServerSettingsPanel({
               value={settings.shareDefaults}
               disabled={loading}
               onSave={(shareDefaults) => saveSettings({ ...settings, shareDefaults }, t('app.serverSettingsShareDefaultsSaved'))}
+            />
+          </div>
+
+          <div
+            role="tabpanel"
+            id="server-settings-backups-panel"
+            aria-labelledby="server-settings-backups-tab"
+            hidden={tab !== 'backups'}
+          >
+            <ServerBackupsPanel
+              profileID={profileID}
+              retentionDays={settings.backupRetentionDays}
+              loading={loading}
+              onRetentionChange={(days) => void saveSettings({ ...settings, backupRetentionDays: days })}
+              onRestored={(entry) => {
+                if (entry.kind === 'global' || entry.kind === 'main') {
+                  void reloadConfig();
+                } else if (entry.kind === 'share' || entry.kind === 'manifest') {
+                  onSharesChanged?.();
+                }
+              }}
             />
           </div>
 

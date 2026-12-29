@@ -148,6 +148,25 @@ export type DirectoryAccessIssue = {
   reason: string;
 };
 
+export type SambaBackupKind = "global" | "share" | "main" | "manifest";
+
+export type SambaBackupEntry = {
+  fileName: string;
+  snapshotId?: string;
+  targetName: string;
+  targetPath: string;
+  kind: SambaBackupKind | string;
+  timestamp: string;
+  sizeBytes: number;
+};
+
+export type SambaBackupPreview = {
+  entry: SambaBackupEntry;
+  backupContent: string;
+  currentContent: string;
+  currentExists: boolean;
+};
+
 export type UpdateStatus = {
   currentVersion: string;
   latestVersion?: string;
@@ -192,6 +211,20 @@ export type WailsApp = {
   ): Promise<SambaLogResult>;
   GetSambaConfig(profileID: string): Promise<string>;
   SaveSambaConfig(profileID: string, content: string): Promise<void>;
+  ListSambaBackups?(profileID: string): Promise<SambaBackupEntry[]>;
+  PreviewSambaBackup?(
+    profileID: string,
+    fileName: string,
+  ): Promise<SambaBackupPreview>;
+  RestoreSambaBackup?(
+    profileID: string,
+    fileName: string,
+  ): Promise<SambaBackupEntry>;
+  RestoreSambaBackupSnapshot?(
+    profileID: string,
+    fileNames: string[],
+  ): Promise<SambaBackupEntry[]>;
+  DeleteSambaBackups?(profileID: string, fileNames: string[]): Promise<void>;
   GetSambaConnections(profileID: string): Promise<SambaConnection[]>;
   ListNetworkDriveLetters(): Promise<string[]>;
   ListNetworkDriveMappings(): Promise<NetworkDriveMapping[]>;

@@ -66,6 +66,7 @@ describe("Samba-Freigaben", () => {
       screen.getByRole("button", { name: "SSH-Verbindung starten" }),
     );
     await within(screen.getByRole("banner")).findByText("Verbunden");
+    fireEvent.click(await screen.findByRole("tab", { name: "Freigaben" }));
 
     expect(backend.ListShares).toHaveBeenCalledWith("srv-1");
     expect(await screen.findByText("/srv/samba/public")).toBeTruthy();
@@ -139,6 +140,7 @@ describe("Samba-Freigaben", () => {
       screen.getByRole("button", { name: "SSH-Verbindung starten" }),
     );
     await within(screen.getByRole("banner")).findByText("Verbunden");
+    fireEvent.click(await screen.findByRole("tab", { name: "Freigaben" }));
 
     const region = screen.getByRole("region", { name: /Freigaben/ });
     fireEvent.click(
@@ -208,6 +210,7 @@ describe("Samba-Freigaben", () => {
       screen.getByRole("button", { name: "SSH-Verbindung starten" }),
     );
     await within(screen.getByRole("banner")).findByText("Verbunden");
+    fireEvent.click(await screen.findByRole("tab", { name: "Freigaben" }));
 
     expect(await screen.findByText("Als Laufwerk Z: eingebunden")).toBeTruthy();
     const region = screen.getByRole("region", { name: /Freigaben/ });
@@ -267,6 +270,7 @@ describe("Samba-Freigaben", () => {
       screen.getByRole("button", { name: "SSH-Verbindung starten" }),
     );
     await within(screen.getByRole("banner")).findByText("Verbunden");
+    fireEvent.click(await screen.findByRole("tab", { name: "Freigaben" }));
 
     expect(screen.getByText("/home")).toBeTruthy();
     expect(screen.getByText("Sonderfreigabe")).toBeTruthy();
@@ -294,6 +298,8 @@ describe("Samba-Freigaben", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "SSH-Verbindung starten" }),
     );
+    await within(screen.getByRole("banner")).findByText("Verbunden");
+    fireEvent.click(await screen.findByRole("tab", { name: "Freigaben" }));
 
     expect(await screen.findByText(/testparm failed/)).toBeTruthy();
     expect(
@@ -335,6 +341,7 @@ describe("Samba-Freigaben", () => {
       screen.getByRole("button", { name: "SSH-Verbindung starten" }),
     );
     await within(screen.getByRole("banner")).findByText("Verbunden");
+    fireEvent.click(await screen.findByRole("tab", { name: "Freigaben" }));
 
     expect(await screen.findByText("/srv/samba/public")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Löschen" }));

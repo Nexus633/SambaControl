@@ -21,7 +21,7 @@ describe('server profile management', () => {
     backend.ListServerProfiles.mockResolvedValue([]);
     render(<App />);
 
-    expect(screen.getByRole('heading', { name: 'Freigaben', level: 1 })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'System & Status', level: 1 })).toBeTruthy();
     expect(within(screen.getByRole('banner')).getByText('Nicht verbunden')).toBeTruthy();
     expect(await screen.findByText('Noch keine Server hinterlegt')).toBeTruthy();
   });
@@ -80,7 +80,7 @@ describe('server profile management', () => {
     backend.ListServerProfiles.mockResolvedValue([]);
     render(<App />);
 
-    expect(screen.getByRole('heading', { name: 'Freigaben', level: 1 })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'System & Status', level: 1 })).toBeTruthy();
     expect(await screen.findByText('Noch keine Server hinterlegt')).toBeTruthy();
     expect(within(screen.getByRole('banner')).getByText('Nicht verbunden')).toBeTruthy();
   });

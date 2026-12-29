@@ -47,8 +47,8 @@ function AppWorkspace() {
   const [shareDialog, setShareDialog] = useState<{ mode: 'create' | 'edit'; share?: Share } | null>(null);
   const [shareDialogBusy, setShareDialogBusy] = useState(false);
   const [shareDialogError, setShareDialogError] = useState('');
-  const [view, setView] = useState<View>('shares');
-  const [settingsReturnView, setSettingsReturnView] = useState<View>('shares');
+  const [view, setView] = useState<View>('system');
+  const [settingsReturnView, setSettingsReturnView] = useState<View>('system');
   const selectedProfile = profiles.find((profile) => profile.id === selectedId) ?? null;
   const { notify } = useToast();
   const { add: addLog } = useAuditLog();
@@ -128,7 +128,7 @@ function AppWorkspace() {
     if (profileID === selectedId && view !== 'appSettings') return;
     unsavedGuard.guardAction(() => {
       setSelectedId(profileID);
-      if (view === 'appSettings') setView('shares');
+      if (view === 'appSettings' || !connectedIDs.includes(profileID)) setView('system');
     });
   }
 
@@ -156,7 +156,7 @@ function AppWorkspace() {
       if (selectedId === profileID) {
         setShareDialog(null);
         setShareDialogError('');
-        setView((current) => (current === 'appSettings' ? current : 'shares'));
+        setView((current) => (current === 'appSettings' ? current : 'system'));
       }
     },
     addLog,

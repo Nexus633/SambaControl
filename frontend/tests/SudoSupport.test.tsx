@@ -48,6 +48,8 @@ describe('non-root SSH sudo support', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Bestätigen' }));
 
     await waitFor(() => expect(backend.SetServerSudoPassword).toHaveBeenCalledWith('srv-1', 'sudo-secret'));
+    await waitFor(() => expect(backend.ListShares).toHaveBeenCalledTimes(1));
+    fireEvent.click(await screen.findByRole('tab', { name: 'Freigaben' }));
     expect(await screen.findByText('daten')).toBeTruthy();
   });
 
@@ -141,7 +143,7 @@ describe('non-root SSH sudo support', () => {
     fireEvent.click(within(confirmDialog).getByRole('button', { name: 'Verbindung trennen' }));
 
     await waitFor(() => expect(backend.DisconnectServer).toHaveBeenCalledWith('srv-1'));
-    expect(screen.getByRole('tab', { name: 'Freigaben' }).getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByRole('tab', { name: 'System & Status' }).getAttribute('aria-selected')).toBe('true');
 
     fireEvent.click(await screen.findByRole('button', { name: 'SSH verbinden' }));
     fireEvent.change(screen.getByLabelText('SSH-Passwort'), { target: { value: 'ssh-pw' } });

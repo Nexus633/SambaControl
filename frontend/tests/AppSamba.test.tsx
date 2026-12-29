@@ -135,6 +135,7 @@ describe('Samba users, groups, and shares', () => {
       return [{ name: 'srv', path: '/srv' }];
     });
     await connectWithPassword();
+    selectView('Freigaben');
 
     fireEvent.click(screen.getByRole('button', { name: /Freigabe hinzufügen/ }));
     const dialog = screen.getByRole('dialog', { name: /Freigabe anlegen/ });
@@ -176,6 +177,7 @@ describe('Samba users, groups, and shares', () => {
     });
     backend.CreateSambaDirectory.mockResolvedValue(undefined);
     await connectWithPassword();
+    selectView('Freigaben');
 
     fireEvent.click(screen.getByRole('button', { name: /Freigabe hinzufügen/ }));
     const dialog = screen.getByRole('dialog', { name: /Freigabe anlegen/ });
@@ -205,6 +207,7 @@ describe('Samba users, groups, and shares', () => {
     backend.ListSambaUsers.mockResolvedValue([{ name: 'staff', uid: '1000' }]);
     backend.ListSambaGroups.mockResolvedValue([]);
     await connectWithPassword();
+    selectView('Freigaben');
     await screen.findByText('/srv/public');
 
     fireEvent.click(screen.getByRole('button', { name: 'Bearbeiten' }));
@@ -230,6 +233,7 @@ describe('Samba users, groups, and shares', () => {
       { principal: 'samba-test', reason: 'kein Schreibrecht: permission denied' },
     ]);
     await connectWithPassword();
+    selectView('Freigaben');
     await screen.findByText('/srv/public');
 
     fireEvent.click(screen.getByRole('button', { name: 'Bearbeiten' }));
@@ -251,6 +255,7 @@ describe('Samba users, groups, and shares', () => {
     backend.ListSambaUsers.mockResolvedValue([{ name: 'staff', uid: '1000' }]);
     backend.ListSambaGroups.mockResolvedValue([]);
     await connectWithPassword();
+    selectView('Freigaben');
     await screen.findByText('/srv/public');
 
     fireEvent.click(screen.getByRole('button', { name: 'Bearbeiten' }));

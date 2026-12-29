@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useState, type FormEvent } from 'react';
 import ConfirmDialog from './ConfirmDialog';
+import TablePagination, { usePagination } from './TablePagination';
 import {
   addSambaGroupMember,
   createSambaGroup,
@@ -42,6 +43,7 @@ export default function GroupsSection({ profileID, active }: Props) {
   const [editDescription, setEditDescription] = useState('');
   const [newMember, setNewMember] = useState('');
   const [deleteName, setDeleteName] = useState<string | null>(null);
+  const pagination = usePagination(groups, 10);
   const createTitleId = useId();
   const manageTitleId = useId();
 
@@ -180,7 +182,7 @@ export default function GroupsSection({ profileID, active }: Props) {
             <span>{t('app.groups')}</span><span>{t('app.gid')}</span><span>{t('app.description')}</span><span>{t('app.peerUsers')}</span><span>{t('app.groupMemberCount')}</span><span>{t('app.actions')}</span>
           </div>
           <div className="table-body" role="rowgroup">
-            {groups.map((group) => {
+            {pagination.pageItems.map((group) => {
               const members = membersOf(group);
               return (
                 <div className="table-row groups" role="row" key={group.name}>
@@ -209,6 +211,16 @@ export default function GroupsSection({ profileID, active }: Props) {
               );
             })}
           </div>
+          <TablePagination
+            page={pagination.page}
+            pageSize={pagination.pageSize}
+            totalItems={pagination.totalItems}
+            totalPages={pagination.totalPages}
+            startIndex={pagination.startIndex}
+            endIndex={pagination.endIndex}
+            onPageChange={pagination.setPage}
+            onPageSizeChange={pagination.setPageSize}
+          />
         </>
       )}
 

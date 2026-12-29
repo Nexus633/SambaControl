@@ -48,6 +48,8 @@ export function CreateSambaUser(arg1:string,arg2:string,arg3:string,arg4:string)
 
 export function CreateServerProfile(arg1:serverprofile.Profile):Promise<serverprofile.Profile>;
 
+export function DeleteSambaBackups(arg1:string,arg2:Array<string>):Promise<void>;
+
 export function DeleteSambaGroup(arg1:string,arg2:string):Promise<void>;
 
 export function DeleteSambaShare(arg1:string,arg2:string):Promise<void>;
@@ -92,6 +94,8 @@ export function ListNetworkDriveLetters():Promise<Array<string>>;
 
 export function ListNetworkDriveMappings():Promise<Array<networkdrive.Mapping>>;
 
+export function ListSambaBackups(arg1:string):Promise<Array<sambashares.BackupEntry>>;
+
 export function ListSambaDirectories(arg1:string,arg2:string):Promise<Array<sambashares.DirectoryEntry>>;
 
 export function ListSambaGroups(arg1:string):Promise<Array<sambagroups.Group>>;
@@ -103,6 +107,8 @@ export function ListServerProfiles():Promise<Array<serverprofile.Profile>>;
 export function ListShares(arg1:string):Promise<Array<sambashares.Share>>;
 
 export function PrepareServer(arg1:string):Promise<hostprobe.Facts>;
+
+export function PreviewSambaBackup(arg1:string,arg2:string):Promise<sambashares.BackupPreview>;
 
 export function ProbeServer(arg1:string):Promise<hostprobe.Facts>;
 
@@ -117,6 +123,10 @@ export function RemoveSambaFirewall(arg1:string):Promise<hostprobe.Facts>;
 export function RemoveSambaGroupMember(arg1:string,arg2:string,arg3:string):Promise<void>;
 
 export function ReplaceServerHostKey(arg1:serverprofile.Profile,arg2:string):Promise<void>;
+
+export function RestoreSambaBackup(arg1:string,arg2:string):Promise<sambashares.BackupEntry>;
+
+export function RestoreSambaBackupSnapshot(arg1:string,arg2:Array<string>):Promise<Array<sambashares.BackupEntry>>;
 
 export function SaveAppSettings(arg1:appsettings.Settings):Promise<appsettings.Settings>;
 

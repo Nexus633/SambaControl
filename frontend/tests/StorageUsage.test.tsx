@@ -135,6 +135,7 @@ describe("Speicher-Einheiten & Freigaben-Speicherplatz", () => {
       screen.getByRole("button", { name: "SSH-Verbindung starten" }),
     );
     await within(screen.getByRole("banner")).findByText("Verbunden");
+    fireEvent.click(await screen.findByRole("tab", { name: "Freigaben" }));
     expect(await screen.findByText("8 GiB frei von 10 GiB")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: /App-Einstellungen/i }));

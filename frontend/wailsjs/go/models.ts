@@ -291,6 +291,66 @@ export namespace sambalogs {
 
 export namespace sambashares {
 	
+	export class BackupEntry {
+	    fileName: string;
+	    snapshotId: string;
+	    targetName: string;
+	    targetPath: string;
+	    kind: string;
+	    timestamp: string;
+	    sizeBytes: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new BackupEntry(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.fileName = source["fileName"];
+	        this.snapshotId = source["snapshotId"];
+	        this.targetName = source["targetName"];
+	        this.targetPath = source["targetPath"];
+	        this.kind = source["kind"];
+	        this.timestamp = source["timestamp"];
+	        this.sizeBytes = source["sizeBytes"];
+	    }
+	}
+	export class BackupPreview {
+	    entry: BackupEntry;
+	    backupContent: string;
+	    currentContent: string;
+	    currentExists: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new BackupPreview(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.entry = this.convertValues(source["entry"], BackupEntry);
+	        this.backupContent = source["backupContent"];
+	        this.currentContent = source["currentContent"];
+	        this.currentExists = source["currentExists"];
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
 	export class DirectoryAccessIssue {
 	    principal: string;
 	    reason: string;

@@ -10,6 +10,7 @@ import {
 } from "../lib/storageFormat";
 import NetworkDriveDialog from "./NetworkDriveDialog";
 import NetworkDriveDialogs from "./NetworkDriveDialogs";
+import TablePagination, { usePagination } from "./TablePagination";
 
 type Props = {
   profileID: string;
@@ -59,6 +60,7 @@ export default function SharesPanel({
   const visibleShares = showSpecialShares
     ? shares
     : shares.filter((share) => !share.special);
+  const pagination = usePagination(visibleShares, 10);
 
   const loadMappings = useCallback(async () => {
     try {
@@ -160,7 +162,7 @@ export default function SharesPanel({
       )}
       {!error && visibleShares.length > 0 && (
         <div className="table-body" role="rowgroup">
-          {visibleShares.map((share) => {
+          {pagination.pageItems.map((share) => {
             const mapping = mappingForShare(share);
             return (
               <div
@@ -303,6 +305,18 @@ export default function SharesPanel({
             );
           })}
         </div>
+      )}
+      {!error && visibleShares.length > 0 && (
+        <TablePagination
+          page={pagination.page}
+          pageSize={pagination.pageSize}
+          totalItems={pagination.totalItems}
+          totalPages={pagination.totalPages}
+          startIndex={pagination.startIndex}
+          endIndex={pagination.endIndex}
+          onPageChange={pagination.setPage}
+          onPageSizeChange={pagination.setPageSize}
+        />
       )}
       {dialogOpen && (
         <NetworkDriveDialog

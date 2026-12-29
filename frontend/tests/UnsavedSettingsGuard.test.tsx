@@ -60,7 +60,7 @@ describe('Ungespeicherte Änderungen Guard', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Zurück' }));
     const discardDialog = await screen.findByRole('alertdialog');
     fireEvent.click(within(discardDialog).getByRole('button', { name: 'Verwerfen' }));
-    expect(await screen.findByRole('heading', { name: 'Freigaben', level: 1 })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'System & Status', level: 1 })).toBeTruthy();
     expect(backend.SaveAppSettings).not.toHaveBeenCalled();
 
     // 3. Speichern & fortfahren -> speichert vor dem Verlassen
@@ -78,7 +78,7 @@ describe('Ungespeicherte Änderungen Guard', () => {
         expect.objectContaining({ showSpecialShares: true }),
       ),
     );
-    expect(await screen.findByRole('heading', { name: 'Freigaben', level: 1 })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'System & Status', level: 1 })).toBeTruthy();
     expect(await screen.findByText('App-Einstellungen gespeichert.')).toBeTruthy();
   });
 

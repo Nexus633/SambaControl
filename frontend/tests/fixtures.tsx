@@ -78,6 +78,11 @@ export function installBackend() {
     ),
     GetSambaConfig: vi.fn(async () => "[global]\n   workgroup = WORKGROUP"),
     SaveSambaConfig: vi.fn(async () => undefined),
+    ListSambaBackups: vi.fn(async () => []),
+    PreviewSambaBackup: vi.fn(),
+    RestoreSambaBackup: vi.fn(),
+    RestoreSambaBackupSnapshot: vi.fn(),
+    DeleteSambaBackups: vi.fn(async () => undefined),
     SaveServerSettings: vi.fn(
       async (
         profileID: string,

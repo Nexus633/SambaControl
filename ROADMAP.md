@@ -15,8 +15,8 @@ Plans may evolve based on user feedback — suggestions and pull requests are we
   One-click, plain-language toggles for Recycle Bin (`vfs_recycle` with custom folder name, temp-file exclusion, and Explorer folder hiding), macOS / Time Machine compatibility (`vfs_fruit`), hidden shares (`browseable = no`), visible dot files (`hide dot files = no`), OS clutter blocking (`veto files` + `delete veto files = yes`, macOS-safe), and per-share read-only guest access (`guest ok = yes`), plus per-server default convenience options in the *Convenience Options* Server Settings tab.
 - [x] **Improved Samba Server Logs (`feat/samba-server-logs`)**
   Selectable log sources in Server Settings (`Automatic`, `systemd-journald` across `smbd`/`nmbd`/`smb`/`nmb`, `log.smbd`/`log.smb`/`log.`, and per-client `%m` log files with client-file discovery, daemon-log exclusion, `(empty)` indicator, live text/severity filtering, and `log level` selection in Server Configuration).
-- [ ] **Backup History & One-Click Rollback**
-  Browse, compare, and restore configuration snapshots from `/etc/samba/backups` directly inside the app.
+- [x] **Backup History & One-Click Rollback (`feat/samba-backup-history`)**
+  Browse transaction-grouped configuration snapshots from `/etc/samba/backups`, inspect multi-file diffs, atomically restore snapshots with confirmation & share-change warnings, delete obsolete snapshots, deduplicate identical snapshots via SHA-256, paginate all tables, and land on *System & Status* as the first tab.
 - [x] **Automatic SELinux Context Management (`samba_share_t`)**
   On SELinux `Enforcing` hosts (CentOS, RHEL, Rocky, AlmaLinux, Fedora), detect missing `semanage`/`restorecon` (`policycoreutils-python-utils`) during Server Check & Guided Onboarding, safely apply persistent `samba_share_t` rules (with space/regex escaping, exact-literal override for base-policy paths like `/srv`, protected system-path guards, `restorecon -FRv`, and post-apply verification) for managed share paths, and provide a one-click fix in the share access check.
 - [x] **System & Status Tab, Opt-In Firewall Management (`firewalld` / `ufw`) & Fast SMB Timeout**

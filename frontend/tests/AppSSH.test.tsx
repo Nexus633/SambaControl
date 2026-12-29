@@ -88,9 +88,8 @@ describe('SSH connection and host preflight', () => {
     fireEvent.click(screen.getByRole('button', { name: 'SSH-Verbindung starten' }));
 
     await within(screen.getByRole('banner')).findByText('Verbunden');
-    expect(screen.getByRole('heading', { name: 'Freigaben', level: 1 })).toBeTruthy();
-    expect(screen.queryByText('Bereit für Samba-Control')).toBeNull();
-    fireEvent.click(screen.getByRole('tab', { name: 'System & Status' }));
+    expect(screen.getAllByRole('tab')[0].textContent).toBe('System & Status');
+    expect(screen.getByRole('heading', { name: 'System & Status', level: 1 })).toBeTruthy();
     expect(await screen.findByText('Bereit für Samba-Control')).toBeTruthy();
   });
 
@@ -181,7 +180,6 @@ describe('SSH connection and host preflight', () => {
 
     await within(screen.getByRole('banner')).findByText('Verbunden');
     expect(backend.ProbeServer).toHaveBeenCalledWith('srv-1');
-    fireEvent.click(screen.getByRole('tab', { name: 'System & Status' }));
     expect(await screen.findByText('Debian GNU/Linux 12')).toBeTruthy();
     expect(screen.getByText('Bereit für Samba-Control')).toBeTruthy();
     expect(screen.getByText('4.17.12')).toBeTruthy();
@@ -207,7 +205,6 @@ describe('SSH connection and host preflight', () => {
     expect(await screen.findByText('Host-Prüfung unvollständig')).toBeTruthy();
     expect(screen.getByText('smbd wurde nicht gefunden.')).toBeTruthy();
     expect(backend.ListShares).not.toHaveBeenCalled();
-    expect(screen.getByRole('heading', { name: 'Server-Einrichtung erforderlich' })).toBeTruthy();
     expect(screen.getByRole('dialog')).toBeTruthy();
   });
 

@@ -3,6 +3,7 @@ import type { SambaConnection } from '../sshApi';
 import { getSambaConnections } from '../sshApi';
 import { useLanguage } from '../i18n';
 import { formatBackendError } from '../lib/backendMessages';
+import TablePagination, { usePagination } from './TablePagination';
 
 type Props = { profileID: string };
 
@@ -11,6 +12,7 @@ export default function ConnectionsPanel({ profileID }: Props) {
   const [connections, setConnections] = useState<SambaConnection[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const pagination = usePagination(connections, 10);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -64,7 +66,7 @@ export default function ConnectionsPanel({ profileID }: Props) {
               <span>{t('app.connectionsSince')}</span>
             </div>
             <div className="table-body" role="rowgroup">
-              {connections.map((connection) => (
+              {pagination.pageItems.map((connection) => (
                 <div
                   className="table-row connections-table"
                   role="row"
@@ -77,6 +79,16 @@ export default function ConnectionsPanel({ profileID }: Props) {
                 </div>
               ))}
             </div>
+            <TablePagination
+              page={pagination.page}
+              pageSize={pagination.pageSize}
+              totalItems={pagination.totalItems}
+              totalPages={pagination.totalPages}
+              startIndex={pagination.startIndex}
+              endIndex={pagination.endIndex}
+              onPageChange={pagination.setPage}
+              onPageSizeChange={pagination.setPageSize}
+            />
           </>
         )}
       </div>

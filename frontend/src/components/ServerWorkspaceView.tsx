@@ -242,8 +242,8 @@ export default function ServerWorkspaceView({
           <section className="share-panel" aria-label={t('app.systemStatus')}>
             <div className="table-empty">
               <div className="empty-symbol" aria-hidden="true">—</div>
-              <h3>{t('app.connectionRequired')}</h3>
-              <p>{t('app.connectionRequiredHint')}</p>
+              <h3>{selectedProfile ? t('app.noConnectionYet') : t('app.selectOrAddServer')}</h3>
+              <p>{selectedProfile ? t('app.connectHint') : t('app.createProfileHint')}</p>
             </div>
           </section>
         )
@@ -253,9 +253,10 @@ export default function ServerWorkspaceView({
           profileID={selectedProfile.id}
           onRegisterUnsavedGuard={onRegisterUnsavedGuard}
           onGuardAction={onGuardAction}
+          onSharesChanged={onRefreshShares}
         />
       )}
-      {view !== 'shares' && view !== 'serverSettings' && !selectedProfile && (
+      {view !== 'shares' && view !== 'system' && view !== 'serverSettings' && !selectedProfile && (
         <section className="share-panel" aria-label={t('app.noServerSelected')}>
           <div className="table-empty">
             <div className="empty-symbol" aria-hidden="true">—</div>

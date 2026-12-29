@@ -70,6 +70,10 @@ export function CreateServerProfile(arg1) {
   return window['go']['main']['App']['CreateServerProfile'](arg1);
 }
 
+export function DeleteSambaBackups(arg1, arg2) {
+  return window['go']['main']['App']['DeleteSambaBackups'](arg1, arg2);
+}
+
 export function DeleteSambaGroup(arg1, arg2) {
   return window['go']['main']['App']['DeleteSambaGroup'](arg1, arg2);
 }
@@ -158,6 +162,10 @@ export function ListNetworkDriveMappings() {
   return window['go']['main']['App']['ListNetworkDriveMappings']();
 }
 
+export function ListSambaBackups(arg1) {
+  return window['go']['main']['App']['ListSambaBackups'](arg1);
+}
+
 export function ListSambaDirectories(arg1, arg2) {
   return window['go']['main']['App']['ListSambaDirectories'](arg1, arg2);
 }
@@ -180,6 +188,10 @@ export function ListShares(arg1) {
 
 export function PrepareServer(arg1) {
   return window['go']['main']['App']['PrepareServer'](arg1);
+}
+
+export function PreviewSambaBackup(arg1, arg2) {
+  return window['go']['main']['App']['PreviewSambaBackup'](arg1, arg2);
 }
 
 export function ProbeServer(arg1) {
@@ -208,6 +220,14 @@ export function RemoveSambaGroupMember(arg1, arg2, arg3) {
 
 export function ReplaceServerHostKey(arg1, arg2) {
   return window['go']['main']['App']['ReplaceServerHostKey'](arg1, arg2);
+}
+
+export function RestoreSambaBackup(arg1, arg2) {
+  return window['go']['main']['App']['RestoreSambaBackup'](arg1, arg2);
+}
+
+export function RestoreSambaBackupSnapshot(arg1, arg2) {
+  return window['go']['main']['App']['RestoreSambaBackupSnapshot'](arg1, arg2);
 }
 
 export function SaveAppSettings(arg1) {

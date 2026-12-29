@@ -112,6 +112,13 @@ func applyFiles(ctx context.Context, runner EditorRunner, changes []fileChange, 
 			return fmt.Errorf("Verbindungen zu %s konnten nicht geschlossen werden, ursprüngliche Konfiguration wurde wiederhergestellt: %s", closeShare, err)
 		}
 	}
+	createdBackups := make([]string, 0, len(backups))
+	for _, entry := range backups {
+		if entry.existed && entry.backup != "" {
+			createdBackups = append(createdBackups, entry.backup)
+		}
+	}
+	deduplicateSnapshotBackups(ctx, runner, timestamp, createdBackups)
 	return nil
 }
 

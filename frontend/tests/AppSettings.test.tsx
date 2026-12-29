@@ -44,6 +44,7 @@ describe('app and server settings', () => {
       ),
     );
     fireEvent.click(screen.getByRole('button', { name: 'Zurück' }));
+    fireEvent.click(await screen.findByRole('tab', { name: 'Freigaben' }));
 
     expect(await screen.findByText('/home')).toBeTruthy();
     expect(screen.getByText('Sonderfreigabe')).toBeTruthy();
@@ -57,15 +58,15 @@ describe('app and server settings', () => {
     expect(screen.getByRole('heading', { name: 'App-Einstellungen' })).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: /^NAS Zuhause/ }));
-    expect(screen.getByRole('heading', { name: 'Freigaben', level: 1 })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'System & Status', level: 1 })).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: /App-Einstellungen/ }));
     fireEvent.click(screen.getByRole('button', { name: /App-Einstellungen/ }));
-    expect(screen.getByRole('heading', { name: 'Freigaben', level: 1 })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'System & Status', level: 1 })).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: /App-Einstellungen/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Zurück' }));
-    expect(screen.getByRole('heading', { name: 'Freigaben', level: 1 })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'System & Status', level: 1 })).toBeTruthy();
     expect(backend.ListServerProfiles).toHaveBeenCalled();
   });
 

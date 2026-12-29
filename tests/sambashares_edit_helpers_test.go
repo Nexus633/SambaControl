@@ -2,6 +2,7 @@ package tests
 
 import (
 	"context"
+	"crypto/sha256"
 	"errors"
 	"fmt"
 	"sort"
@@ -93,7 +94,9 @@ func (r *fakeEditRunner) Execute(_ context.Context, command, stdin string) (stri
 		}
 		return "", nil
 	case strings.HasPrefix(command, "rm -f "):
-		delete(r.files, unquoteField(strings.TrimPrefix(command, "rm -f ")))
+		for _, target := range splitQuoteFields(strings.TrimPrefix(command, "rm -f ")) {
+			delete(r.files, target)
+		}
 		return "", nil
 	case strings.HasPrefix(command, "for f in ") && strings.Contains(command, "@@FILE@@"):
 		paths := make([]string, 0)
@@ -178,8 +181,25 @@ func (r *fakeEditRunner) Execute(_ context.Context, command, stdin string) (stri
 			return "", errors.New("setfacl: Operation not supported")
 		}
 		return "", nil
+	case strings.Contains(command, "sha256sum"):
+		return r.backupChecksums(), nil
 	}
 	return "", fmt.Errorf("unexpected command: %s", command)
+}
+
+func (r *fakeEditRunner) backupChecksums() string {
+	paths := make([]string, 0)
+	for path := range r.files {
+		if strings.HasPrefix(path, "/etc/samba/backups/") && strings.HasSuffix(path, ".bak") {
+			paths = append(paths, path)
+		}
+	}
+	sort.Strings(paths)
+	var builder strings.Builder
+	for _, path := range paths {
+		fmt.Fprintf(&builder, "%x  %s\n", sha256.Sum256([]byte(r.files[path])), path)
+	}
+	return builder.String()
 }
 
 func (r *fakeEditRunner) effectiveConfig() string {

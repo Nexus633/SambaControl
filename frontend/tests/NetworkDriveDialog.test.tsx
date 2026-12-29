@@ -75,6 +75,7 @@ async function mountMappedDrive(backend: ReturnType<typeof installBackend>) {
     screen.getByRole("button", { name: "SSH-Verbindung starten" }),
   );
   await within(screen.getByRole("banner")).findByText("Verbunden");
+  fireEvent.click(await screen.findByRole("tab", { name: "Freigaben" }));
   expect(await screen.findByText("Als Laufwerk Z: eingebunden")).toBeTruthy();
 }
 
