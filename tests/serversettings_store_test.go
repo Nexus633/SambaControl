@@ -168,3 +168,72 @@ func TestServerSettingsGroupDescriptionsAndSavePreservation(t *testing.T) {
 		t.Fatalf("group description still present after DeleteGroupDescription: %#v", got.GroupDescriptions)
 	}
 }
+
+func TestServerSettingsShareDefaultsAndValidation(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "settings.json")
+	store, err := serversettings.NewStore(path)
+	if err != nil {
+		t.Fatalf("NewStore() error = %v", err)
+	}
+
+	if _, err := store.Save(serversettings.Settings{
+		ProfileID: "srv-1",
+		LogLines:  200,
+		ShareDefaults: serversettings.ShareDefaults{
+			Hidden:             true,
+			RecycleBin:         true,
+			RecycleDir:         "#recycle",
+			RecycleExcludeTemp: true,
+			HideRecycleDir:     true,
+			MacOS:              true,
+			TimeMachine:        true,
+			ShowDotFiles:       true,
+			BlockJunkFiles:     true,
+		},
+	}); err != nil {
+		t.Fatalf("Save(shareDefaults) error = %v", err)
+	}
+
+	reloaded, err := serversettings.NewStore(path)
+	if err != nil {
+		t.Fatalf("reload NewStore() error = %v", err)
+	}
+	got, err := reloaded.Get("srv-1")
+	if err != nil {
+		t.Fatalf("Get(srv-1) error = %v", err)
+	}
+	if !got.ShareDefaults.Hidden || !got.ShareDefaults.RecycleBin || got.ShareDefaults.RecycleDir != "#recycle" ||
+		!got.ShareDefaults.RecycleExcludeTemp || !got.ShareDefaults.HideRecycleDir ||
+		!got.ShareDefaults.MacOS || !got.ShareDefaults.TimeMachine ||
+		!got.ShareDefaults.ShowDotFiles || !got.ShareDefaults.BlockJunkFiles {
+		t.Fatalf("ShareDefaults = %+v", got.ShareDefaults)
+	}
+
+	// Disabling RecycleBin clears dependent RecycleExcludeTemp and HideRecycleDir.
+	savedNoRecycle, err := store.Save(serversettings.Settings{
+		ProfileID: "srv-1",
+		LogLines:  200,
+		ShareDefaults: serversettings.ShareDefaults{
+			RecycleBin:         false,
+			RecycleExcludeTemp: true,
+			HideRecycleDir:     true,
+		},
+	});
+	if err != nil {
+		t.Fatalf("Save(no recycle) error = %v", err)
+	}
+	if savedNoRecycle.ShareDefaults.RecycleExcludeTemp || savedNoRecycle.ShareDefaults.HideRecycleDir {
+		t.Fatalf("expected recycle sub-options cleared, got %+v", savedNoRecycle.ShareDefaults)
+	}
+
+	if _, err := store.Save(serversettings.Settings{
+		ProfileID: "srv-1",
+		LogLines:  200,
+		ShareDefaults: serversettings.ShareDefaults{
+			RecycleBin: true,
+			RecycleDir: "../escape",
+		},
+	}); err == nil {
+		t.Fatal("expected Save with invalid RecycleDir to fail")
+	}
+}

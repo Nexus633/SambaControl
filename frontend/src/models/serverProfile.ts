@@ -7,10 +7,23 @@ export type ServerProfile = {
   keyPath?: string;
 };
 
+export type ShareDefaults = {
+  hidden: boolean;
+  recycleBin: boolean;
+  recycleDir?: string;
+  recycleExcludeTemp?: boolean;
+  hideRecycleDir?: boolean;
+  macOS: boolean;
+  timeMachine: boolean;
+  showDotFiles?: boolean;
+  blockJunkFiles?: boolean;
+};
+
 export type ServerSettings = {
   profileId: string;
   logLines: number;
   backupRetentionDays: number;
+  shareDefaults?: ShareDefaults;
   updatedAt: string;
 };
 

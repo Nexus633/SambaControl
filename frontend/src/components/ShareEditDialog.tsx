@@ -1,8 +1,9 @@
-import { useEffect, useId, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import DirectoryPicker from './DirectoryPicker';
 import PeerSelector from './PeerSelector';
+import ShareOptionsSection from './ShareOptionsSection';
 import { applyShareSELinuxContext } from '../selinuxApi';
-import { checkDirectoryAccess, listSambaGroups, listSambaUsers, type DirectoryAccessIssue, type Group, type Share, type SambaUser } from '../sshApi';
+import { checkDirectoryAccess, getServerSettings, listSambaGroups, listSambaUsers, type DirectoryAccessIssue, type Group, type Share, type ShareOptions, type SambaUser } from '../sshApi';
 import { useLanguage } from '../i18n';
 import { formatBackendError, translateBackendText } from '../lib/backendMessages';
 
@@ -12,6 +13,7 @@ export type ShareForm = {
   comment: string;
   readOnly: boolean;
   validUsers: string;
+  options: ShareOptions;
 };
 
 type Props = {
@@ -38,6 +40,19 @@ export default function ShareEditDialog({ profileID, mode, initial, busy, error,
   const [comment, setComment] = useState(initial?.comment ?? '');
   const [readOnly, setReadOnly] = useState(initial?.readOnly ?? true);
   const [validUsers, setValidUsers] = useState(initial?.validUsers ?? '');
+  const [options, setOptions] = useState<ShareOptions>({
+    hidden: Boolean(initial?.hidden),
+    recycleBin: Boolean(initial?.recycleBin),
+    recycleDir: initial?.recycleDir || '.recycle',
+    recycleExcludeTemp: Boolean(initial?.recycleBin && initial?.recycleExcludeTemp),
+    hideRecycleDir: Boolean(initial?.recycleBin && initial?.hideRecycleDir),
+    macOS: Boolean(initial?.macOS),
+    timeMachine: Boolean(initial?.timeMachine && initial?.macOS && !initial?.readOnly),
+    showDotFiles: Boolean(initial?.showDotFiles),
+    blockJunkFiles: Boolean(initial?.blockJunkFiles),
+    guestOK: Boolean(initial?.guestOK && initial?.readOnly),
+  });
+  const userEditedOptions = useRef(false);
   const [accessIssues, setAccessIssues] = useState<DirectoryAccessIssue[]>([]);
   const [accessChecked, setAccessChecked] = useState(false);
   const [accessNote, setAccessNote] = useState('');
@@ -49,9 +64,32 @@ export default function ShareEditDialog({ profileID, mode, initial, busy, error,
   useEffect(() => {
     let active = true;
     setPeersLoading(true);
-    Promise.all([listSambaUsers(profileID), listSambaGroups(profileID)])
-      .then(([users, groups]) => {
-        if (active) setPeers({ users, groups });
+    const settingsPromise = isCreate
+      ? getServerSettings(profileID).catch(() => null)
+      : Promise.resolve(null);
+    Promise.all([listSambaUsers(profileID), listSambaGroups(profileID), settingsPromise])
+      .then(([users, groups, serverSettings]) => {
+        if (!active) return;
+        setPeers({ users, groups });
+        if (isCreate && serverSettings?.shareDefaults && !userEditedOptions.current) {
+          const def = serverSettings.shareDefaults;
+          const wantsTimeMachine = Boolean(def.macOS && def.timeMachine);
+          if (wantsTimeMachine) {
+            setReadOnly(false);
+          }
+          setOptions({
+            hidden: Boolean(def.hidden),
+            recycleBin: Boolean(def.recycleBin),
+            recycleDir: def.recycleDir || '.recycle',
+            recycleExcludeTemp: Boolean(def.recycleBin && def.recycleExcludeTemp),
+            hideRecycleDir: Boolean(def.recycleBin && def.hideRecycleDir),
+            macOS: Boolean(def.macOS),
+            timeMachine: wantsTimeMachine,
+            showDotFiles: Boolean(def.showDotFiles),
+            blockJunkFiles: Boolean(def.blockJunkFiles),
+            guestOK: false,
+          });
+        }
       })
       .catch(() => {
         if (active) setPeers({ users: [], groups: [] });
@@ -62,7 +100,7 @@ export default function ShareEditDialog({ profileID, mode, initial, busy, error,
     return () => {
       active = false;
     };
-  }, [profileID]);
+  }, [isCreate, profileID]);
 
   async function checkAccess() {
     setCheckingAccess(true);
@@ -71,7 +109,7 @@ export default function ShareEditDialog({ profileID, mode, initial, busy, error,
     setAccessChecked(false);
     setAccessNote('');
     try {
-      if (!validUsers.trim()) {
+      if (!validUsers.trim() && !options.guestOK) {
         setAccessNote(t('app.shareNoPeersShort'));
         setAccessChecked(true);
         return;
@@ -128,6 +166,18 @@ export default function ShareEditDialog({ profileID, mode, initial, busy, error,
       comment: comment.trim(),
       readOnly,
       validUsers: validUsers.trim(),
+      options: {
+        hidden: options.hidden,
+        recycleBin: options.recycleBin,
+        recycleDir: options.recycleBin ? (options.recycleDir?.trim() || '.recycle') : '',
+        recycleExcludeTemp: options.recycleBin ? options.recycleExcludeTemp : false,
+        hideRecycleDir: options.recycleBin ? options.hideRecycleDir : false,
+        macOS: options.macOS,
+        timeMachine: options.macOS && !readOnly ? options.timeMachine : false,
+        showDotFiles: options.showDotFiles,
+        blockJunkFiles: options.blockJunkFiles,
+        guestOK: readOnly ? options.guestOK : false,
+      },
     });
   }
 
@@ -191,10 +241,29 @@ export default function ShareEditDialog({ profileID, mode, initial, busy, error,
               type="checkbox"
               checked={readOnly}
               disabled={busy}
-              onChange={(event) => setReadOnly(event.target.checked)}
+              onChange={(event) => {
+                userEditedOptions.current = true;
+                const nextReadOnly = event.target.checked;
+                setReadOnly(nextReadOnly);
+                setOptions((current) => ({
+                  ...current,
+                  timeMachine: nextReadOnly ? false : current.timeMachine,
+                  guestOK: nextReadOnly ? current.guestOK : false,
+                }));
+              }}
             />
             <span>{t('app.shareReadOnly')}</span>
           </label>
+          <ShareOptionsSection
+            value={options}
+            readOnly={readOnly}
+            disabled={busy}
+            showGuestOption={true}
+            onChange={(next) => {
+              userEditedOptions.current = true;
+              setOptions(next);
+            }}
+          />
           <PeerSelector
             users={peers.users}
             groups={peers.groups}
@@ -203,9 +272,19 @@ export default function ShareEditDialog({ profileID, mode, initial, busy, error,
             disabled={busy}
             loading={peersLoading}
           />
-          {!validUsers.trim() && (
+          {!validUsers.trim() && !options.guestOK && (
             <p className="form-note">
               {t('app.shareNoPeers')}
+            </p>
+          )}
+          {!validUsers.trim() && options.guestOK && (
+            <p className="form-note">
+              {t('app.shareGuestActiveNote')}
+            </p>
+          )}
+          {validUsers.trim() && options.guestOK && (
+            <p className="form-note">
+              {t('app.shareGuestWithPeersWarning')}
             </p>
           )}
           {accessError && <p className="form-error" role="alert">{accessError}</p>}
@@ -239,6 +318,9 @@ export default function ShareEditDialog({ profileID, mode, initial, busy, error,
           )}
           {accessChecked && validUsers.trim() && accessIssues.length === 0 && (
             <p className="access-ok">{t('app.shareAccessOk')}</p>
+          )}
+          {accessChecked && !validUsers.trim() && options.guestOK && accessIssues.length === 0 && (
+            <p className="access-ok">{t('app.shareGuestAccessOk')}</p>
           )}
           {(localError || error) && <p className="form-error" role="alert">{localError || error}</p>}
           <div className="dialog-actions">

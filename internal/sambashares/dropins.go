@@ -191,7 +191,7 @@ func includeValue(line string) string {
 }
 
 func readDropInFiles(ctx context.Context, runner EditorRunner) (map[string]string, error) {
-	command := "for f in " + shellQuote(ShareDropInDir) + "/*.conf; do [ -f \"$f\" ] || continue; printf '@@FILE@@%s\\n' \"$f\"; cat \"$f\"; printf '@@END@@\\n'; done"
+	command := "for f in " + shellQuote(ShareDropInDir) + "/*.conf; do [ -f \"$f\" ] || continue; printf '@@FILE@@%s\\n' \"$f\"; cat \"$f\"; printf '\\n@@END@@\\n'; done"
 	output, err := runner.Execute(ctx, command, "")
 	if err != nil {
 		return nil, remoteerr.Wrap(err, "SMB-Drop-ins konnten nicht gelesen werden")
@@ -214,10 +214,10 @@ func parseDropInFiles(output string) map[string]string {
 			continue
 		}
 		body := parts[1]
-		if marker := strings.Index(body, "\n@@END@@"); marker >= 0 {
+		if marker := strings.LastIndex(body, "\n@@END@@"); marker >= 0 {
 			body = body[:marker]
-		} else if strings.HasPrefix(body, "@@END@@") {
-			body = body[len("@@END@@"):]
+		} else if marker := strings.LastIndex(body, "@@END@@"); marker >= 0 {
+			body = body[:marker]
 		}
 		files[path] = body
 	}
@@ -283,5 +283,6 @@ func renderShareSection(input ShareInput) (string, error) {
 	if input.GrantPermissions {
 		fmt.Fprintf(&builder, "\tcreate mask = 0660\n\tdirectory mask = 0770\n")
 	}
+	appendShareOptionLines(&builder, input.Options)
 	return builder.String(), nil
 }

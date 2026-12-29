@@ -11,6 +11,7 @@ import {
 import SambaConfigForm from './SambaConfigForm';
 import ConnectionsPanel from './ConnectionsPanel';
 import ServerLogsCard from './ServerLogsCard';
+import ShareDefaultsCard from './ShareDefaultsCard';
 import { buildSambaConfig, parseSambaConfig, type SambaConfigValues } from '../lib/sambaConfig';
 import { useToast } from './Toast';
 import { useLanguage } from '../i18n';
@@ -35,7 +36,7 @@ export default function ServerSettingsPanel({
   const [config, setConfig] = useState('');
   const [configValues, setConfigValues] = useState<SambaConfigValues>({});
   const [configMode, setConfigMode] = useState<'structured' | 'text'>('structured');
-  const [tab, setTab] = useState<'configuration' | 'logs' | 'connections'>('configuration');
+  const [tab, setTab] = useState<'configuration' | 'convenience' | 'logs' | 'connections'>('configuration');
   const [loading, setLoading] = useState(true);
   const [configLoading, setConfigLoading] = useState(true);
   const [configSaving, setConfigSaving] = useState(false);
@@ -102,7 +103,7 @@ export default function ServerSettingsPanel({
     setConfigMode(nextMode);
   }
 
-  function switchTab(nextTab: 'configuration' | 'logs' | 'connections') {
+  function switchTab(nextTab: 'configuration' | 'convenience' | 'logs' | 'connections') {
     if (nextTab === tab) return;
     if (onGuardAction) {
       onGuardAction(() => setTab(nextTab));
@@ -231,6 +232,16 @@ export default function ServerSettingsPanel({
               </button>
               <button
                 role="tab"
+                id="server-settings-convenience-tab"
+                aria-controls="server-settings-convenience-panel"
+                aria-selected={tab === 'convenience'}
+                className={tab === 'convenience' ? 'is-active' : ''}
+                onClick={() => switchTab('convenience')}
+              >
+                {t('app.serverSettingsTabConvenience')}
+              </button>
+              <button
+                role="tab"
                 id="server-settings-logs-tab"
                 aria-controls="server-settings-logs-panel"
                 aria-selected={tab === 'logs'}
@@ -349,6 +360,19 @@ export default function ServerSettingsPanel({
                 </div>
               </div>
             </div>
+          </div>
+
+          <div
+            role="tabpanel"
+            id="server-settings-convenience-panel"
+            aria-labelledby="server-settings-convenience-tab"
+            hidden={tab !== 'convenience'}
+          >
+            <ShareDefaultsCard
+              value={settings.shareDefaults}
+              disabled={loading}
+              onSave={(shareDefaults) => saveSettings({ ...settings, shareDefaults }, t('app.serverSettingsShareDefaultsSaved'))}
+            />
           </div>
 
           <div

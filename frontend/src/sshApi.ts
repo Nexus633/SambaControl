@@ -16,6 +16,7 @@ export type {
   SambaConnection,
   SambaUser,
   Share,
+  ShareOptions,
   SSHAuth,
   SSHConnectResult,
   SSHProfile,
@@ -178,41 +179,11 @@ export function createSambaDirectory(profileID: string, path: string) {
   return getWailsApp().CreateSambaDirectory(profileID, path);
 }
 
-export function createSambaShare(
-  profileID: string,
-  name: string,
-  path: string,
-  comment: string,
-  readOnly: boolean,
-  validUsers: string,
-) {
-  return getWailsApp().CreateSambaShare(
-    profileID,
-    name,
-    path,
-    comment,
-    readOnly,
-    validUsers,
-  );
-}
-
-export function updateSambaShare(
-  profileID: string,
-  name: string,
-  path: string,
-  comment: string,
-  readOnly: boolean,
-  validUsers: string,
-) {
-  return getWailsApp().UpdateSambaShare(
-    profileID,
-    name,
-    path,
-    comment,
-    readOnly,
-    validUsers,
-  );
-}
+export {
+  createSambaShare,
+  updateSambaShare,
+  DEFAULT_SHARE_OPTIONS,
+} from "./shareApi";
 
 export function deleteSambaShare(profileID: string, name: string) {
   return getWailsApp().DeleteSambaShare(profileID, name);

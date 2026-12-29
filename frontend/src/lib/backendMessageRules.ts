@@ -90,6 +90,7 @@ export const EXACT_BACKEND_KEYS: Record<string, string> = {
   'SELinux-Werkzeug restorecon fehlt auf dem Server (Paket policycoreutils installieren)': 'backend.selinuxRestoreconMissing',
   'SELinux-Kontext samba_share_t fehlt': 'backend.selinuxContextMissing',
   'keine aktive Firewall (firewalld oder ufw) erkannt': 'backend.firewallNoneActive',
+  'Papierkorb-Ordnername ist ungültig': 'backend.recycleDirInvalid',
   'keine gültigen Benutzer/Gruppen in valid users': 'backend.noValidPrincipals',
   'Benutzer existiert nicht': 'backend.userNotFoundShort',
   'kein Mitglied kann in das Verzeichnis schreiben': 'backend.noGroupMemberCanWrite',

@@ -18,14 +18,24 @@ type DiskUsage struct {
 
 // Share contains a safe summary of one Samba share, not the full smb.conf section.
 type Share struct {
-	Name       string     `json:"name"`
-	Path       string     `json:"path"`
-	Comment    string     `json:"comment"`
-	ReadOnly   bool       `json:"readOnly"`
-	ValidUsers string     `json:"validUsers"`
-	Special    bool       `json:"special"`
-	Available  bool       `json:"available"`
-	DiskUsage  *DiskUsage `json:"diskUsage,omitempty"`
+	Name               string     `json:"name"`
+	Path               string     `json:"path"`
+	Comment            string     `json:"comment"`
+	ReadOnly           bool       `json:"readOnly"`
+	ValidUsers         string     `json:"validUsers"`
+	Special            bool       `json:"special"`
+	Available          bool       `json:"available"`
+	Hidden             bool       `json:"hidden"`
+	RecycleBin         bool       `json:"recycleBin"`
+	RecycleDir         string     `json:"recycleDir,omitempty"`
+	RecycleExcludeTemp bool       `json:"recycleExcludeTemp"`
+	HideRecycleDir     bool       `json:"hideRecycleDir"`
+	MacOS              bool       `json:"macOS"`
+	TimeMachine        bool       `json:"timeMachine"`
+	ShowDotFiles       bool       `json:"showDotFiles"`
+	BlockJunkFiles     bool       `json:"blockJunkFiles"`
+	GuestOK            bool       `json:"guestOK"`
+	DiskUsage          *DiskUsage `json:"diskUsage,omitempty"`
 }
 
 // Runner executes one diagnostic command on the connected server.
@@ -56,6 +66,7 @@ func List(ctx context.Context, runner Runner) ([]Share, error) {
 func ParseTestparmOutput(output string) []Share {
 	shares := make([]Share, 0)
 	var current *Share
+	rawHideFiles := ""
 	for _, rawLine := range strings.Split(output, "\n") {
 		line := strings.TrimSpace(rawLine)
 		if line == "" || strings.HasPrefix(line, "#") || strings.HasPrefix(line, ";") {
@@ -63,8 +74,10 @@ func ParseTestparmOutput(output string) []Share {
 		}
 		if strings.HasPrefix(line, "[") && strings.HasSuffix(line, "]") {
 			if current != nil {
+				finalizeParsedShare(current, rawHideFiles)
 				shares = append(shares, *current)
 			}
+			rawHideFiles = ""
 			name := strings.TrimSpace(line[1 : len(line)-1])
 			if name == "" || strings.EqualFold(name, "global") {
 				current = nil
@@ -100,12 +113,59 @@ func ParseTestparmOutput(output string) []Share {
 			if writable, valid := parseBoolean(value); valid {
 				current.ReadOnly = !writable
 			}
+		case "browseable", "browsable":
+			if browseable, valid := parseBoolean(value); valid {
+				current.Hidden = !browseable
+			}
+		case "hide dot files":
+			if hideDot, valid := parseBoolean(value); valid {
+				current.ShowDotFiles = !hideDot
+			}
+		case "guest ok", "public":
+			if guest, valid := parseBoolean(value); valid {
+				current.GuestOK = guest
+			}
+		case "veto files":
+			current.BlockJunkFiles = hasManagedJunkVeto(value)
+		case "hide files":
+			rawHideFiles = value
+		case "vfs objects", "vfs object":
+			for _, mod := range strings.Fields(value) {
+				switch strings.ToLower(mod) {
+				case "recycle":
+					current.RecycleBin = true
+				case "fruit":
+					current.MacOS = true
+				}
+			}
+		case "fruit:time machine":
+			if tm, valid := parseBoolean(value); valid {
+				current.TimeMachine = tm
+			}
+		case "recycle:repository":
+			current.RecycleDir = value
+		case "recycle:exclude":
+			current.RecycleExcludeTemp = strings.TrimSpace(value) != ""
 		}
 	}
 	if current != nil {
+		finalizeParsedShare(current, rawHideFiles)
 		shares = append(shares, *current)
 	}
 	return shares
+}
+
+func finalizeParsedShare(share *Share, rawHideFiles string) {
+	if share.RecycleBin {
+		if strings.TrimSpace(share.RecycleDir) == "" {
+			share.RecycleDir = DefaultRecycleDir
+		}
+		share.HideRecycleDir = hasSlashToken(rawHideFiles, share.RecycleDir)
+	} else {
+		share.RecycleDir = ""
+		share.RecycleExcludeTemp = false
+		share.HideRecycleDir = false
+	}
 }
 
 func isSpecialShare(name string) bool {

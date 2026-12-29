@@ -14,12 +14,30 @@ import (
 // written by older versions without a retention value.
 const DefaultBackupRetentionDays = 30
 
+// DefaultRecycleDir is the default subfolder name for vfs_recycle.
+const DefaultRecycleDir = ".recycle"
+
+// ShareDefaults stores per-server default convenience options preselected
+// when creating a new share.
+type ShareDefaults struct {
+	Hidden             bool   `json:"hidden"`
+	RecycleBin         bool   `json:"recycleBin"`
+	RecycleDir         string `json:"recycleDir,omitempty"`
+	RecycleExcludeTemp bool   `json:"recycleExcludeTemp"`
+	HideRecycleDir     bool   `json:"hideRecycleDir"`
+	MacOS              bool   `json:"macOS"`
+	TimeMachine        bool   `json:"timeMachine"`
+	ShowDotFiles       bool   `json:"showDotFiles"`
+	BlockJunkFiles     bool   `json:"blockJunkFiles"`
+}
+
 // Settings stores per-server preferences. Only non-secret values are persisted.
 type Settings struct {
 	ProfileID           string            `json:"profileId"`
 	LogLines            int               `json:"logLines"`
 	BackupRetentionDays int               `json:"backupRetentionDays"`
 	GroupDescriptions   map[string]string `json:"groupDescriptions,omitempty"`
+	ShareDefaults       ShareDefaults     `json:"shareDefaults,omitempty"`
 	UpdatedAt           time.Time         `json:"updatedAt"`
 }
 
@@ -57,6 +75,7 @@ func Default(profileID string) Settings {
 		ProfileID:           profileID,
 		LogLines:            200,
 		BackupRetentionDays: DefaultBackupRetentionDays,
+		ShareDefaults:       ShareDefaults{RecycleDir: DefaultRecycleDir},
 		UpdatedAt:           time.Now().UTC(),
 	}
 }
@@ -75,7 +94,25 @@ func (s *Store) Get(profileID string) (Settings, error) {
 	if settings.BackupRetentionDays <= 0 {
 		settings.BackupRetentionDays = DefaultBackupRetentionDays
 	}
+	if strings.TrimSpace(settings.ShareDefaults.RecycleDir) == "" {
+		settings.ShareDefaults.RecycleDir = DefaultRecycleDir
+	}
 	return settings, nil
+}
+
+// ValidateRecycleDir checks and normalizes a single folder name for vfs_recycle.
+func ValidateRecycleDir(raw string) (string, error) {
+	dir := strings.TrimSpace(raw)
+	if dir == "" {
+		return DefaultRecycleDir, nil
+	}
+	if len(dir) > 64 || dir == "." || dir == ".." || strings.HasSuffix(dir, ".") {
+		return "", fmt.Errorf("Papierkorb-Ordnername ist ungültig")
+	}
+	if strings.ContainsAny(dir, "\r\n\x00/\\%;\"'*?<>|:") {
+		return "", fmt.Errorf("Papierkorb-Ordnername ist ungültig")
+	}
+	return dir, nil
 }
 
 // Save validates and persists settings for a server profile.
@@ -95,6 +132,18 @@ func (s *Store) Save(settings Settings) (Settings, error) {
 	}
 	if settings.BackupRetentionDays < 1 || settings.BackupRetentionDays > 3650 {
 		return Settings{}, fmt.Errorf("backup retention must be between 1 and 3650 days")
+	}
+	cleanRecycleDir, err := ValidateRecycleDir(settings.ShareDefaults.RecycleDir)
+	if err != nil {
+		return Settings{}, err
+	}
+	settings.ShareDefaults.RecycleDir = cleanRecycleDir
+	if !settings.ShareDefaults.MacOS {
+		settings.ShareDefaults.TimeMachine = false
+	}
+	if !settings.ShareDefaults.RecycleBin {
+		settings.ShareDefaults.RecycleExcludeTemp = false
+		settings.ShareDefaults.HideRecycleDir = false
 	}
 	settings.UpdatedAt = time.Now().UTC()
 

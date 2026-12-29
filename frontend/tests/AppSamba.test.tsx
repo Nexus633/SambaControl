@@ -155,7 +155,7 @@ describe('Samba users, groups, and shares', () => {
     fireEvent.click(within(within(dialog).getByRole('group', { name: /Gruppe/ })).getByRole('button', { name: /Hinzufügen/ }));
     fireEvent.click(within(dialog).getByRole('button', { name: 'Freigabe anlegen' }));
 
-    expect(backend.CreateSambaShare).toHaveBeenCalledWith('srv-1', 'archive', '/srv/archive', 'Long term', true, 'staff @team');
+    expect(backend.CreateSambaShare).toHaveBeenCalledWith('srv-1', 'archive', '/srv/archive', 'Long term', true, 'staff @team', { hidden: false, recycleBin: false, recycleDir: '', recycleExcludeTemp: false, hideRecycleDir: false, macOS: false, timeMachine: false, showDotFiles: false, blockJunkFiles: false, guestOK: false });
     expect(await screen.findByText('/srv/archive')).toBeTruthy();
     expect(backend.ListShares).toHaveBeenCalledTimes(2);
   });
@@ -214,7 +214,7 @@ describe('Samba users, groups, and shares', () => {
     fireEvent.click(within(dialog).getByLabelText('Nur lesen (kein Schreibzugriff)'));
     fireEvent.click(within(dialog).getByRole('button', { name: 'Schicken' }));
 
-    await waitFor(() => expect(backend.UpdateSambaShare).toHaveBeenCalledWith('srv-1', 'public', '/srv/public', 'Archive', false, 'staff'));
+    await waitFor(() => expect(backend.UpdateSambaShare).toHaveBeenCalledWith('srv-1', 'public', '/srv/public', 'Archive', false, 'staff', { hidden: false, recycleBin: false, recycleDir: '', recycleExcludeTemp: false, hideRecycleDir: false, macOS: false, timeMachine: false, showDotFiles: false, blockJunkFiles: false, guestOK: false }));
     expect(await screen.findByText('/srv/public')).toBeTruthy();
   });
 
@@ -260,7 +260,7 @@ describe('Samba users, groups, and shares', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Schicken' }));
 
     expect(await screen.findByText('Kein Zugriff')).toBeTruthy();
-    expect(backend.UpdateSambaShare).toHaveBeenCalledWith('srv-1', 'public', '/srv/public', 'Public', false, '');
+    expect(backend.UpdateSambaShare).toHaveBeenCalledWith('srv-1', 'public', '/srv/public', 'Public', false, '', { hidden: false, recycleBin: false, recycleDir: '', recycleExcludeTemp: false, hideRecycleDir: false, macOS: false, timeMachine: false, showDotFiles: false, blockJunkFiles: false, guestOK: false });
   });
 
   it('creates a group and adds a member', async () => {

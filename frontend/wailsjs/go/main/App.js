@@ -58,8 +58,8 @@ export function CreateSambaGroup(arg1, arg2, arg3) {
   return window['go']['main']['App']['CreateSambaGroup'](arg1, arg2, arg3);
 }
 
-export function CreateSambaShare(arg1, arg2, arg3, arg4, arg5, arg6) {
-  return window['go']['main']['App']['CreateSambaShare'](arg1, arg2, arg3, arg4, arg5, arg6);
+export function CreateSambaShare(arg1, arg2, arg3, arg4, arg5, arg6, arg7) {
+  return window['go']['main']['App']['CreateSambaShare'](arg1, arg2, arg3, arg4, arg5, arg6, arg7);
 }
 
 export function CreateSambaUser(arg1, arg2, arg3, arg4) {
@@ -242,8 +242,8 @@ export function UpdateSambaGroupDescription(arg1, arg2, arg3) {
   return window['go']['main']['App']['UpdateSambaGroupDescription'](arg1, arg2, arg3);
 }
 
-export function UpdateSambaShare(arg1, arg2, arg3, arg4, arg5, arg6) {
-  return window['go']['main']['App']['UpdateSambaShare'](arg1, arg2, arg3, arg4, arg5, arg6);
+export function UpdateSambaShare(arg1, arg2, arg3, arg4, arg5, arg6, arg7) {
+  return window['go']['main']['App']['UpdateSambaShare'](arg1, arg2, arg3, arg4, arg5, arg6, arg7);
 }
 
 export function UpdateSambaUserDescription(arg1, arg2, arg3) {

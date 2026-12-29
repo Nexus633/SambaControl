@@ -339,6 +339,16 @@ export namespace sambashares {
 	    validUsers: string;
 	    special: boolean;
 	    available: boolean;
+	    hidden: boolean;
+	    recycleBin: boolean;
+	    recycleDir?: string;
+	    recycleExcludeTemp: boolean;
+	    hideRecycleDir: boolean;
+	    macOS: boolean;
+	    timeMachine: boolean;
+	    showDotFiles: boolean;
+	    blockJunkFiles: boolean;
+	    guestOK: boolean;
 	    diskUsage?: DiskUsage;
 	
 	    static createFrom(source: any = {}) {
@@ -354,6 +364,16 @@ export namespace sambashares {
 	        this.validUsers = source["validUsers"];
 	        this.special = source["special"];
 	        this.available = source["available"];
+	        this.hidden = source["hidden"];
+	        this.recycleBin = source["recycleBin"];
+	        this.recycleDir = source["recycleDir"];
+	        this.recycleExcludeTemp = source["recycleExcludeTemp"];
+	        this.hideRecycleDir = source["hideRecycleDir"];
+	        this.macOS = source["macOS"];
+	        this.timeMachine = source["timeMachine"];
+	        this.showDotFiles = source["showDotFiles"];
+	        this.blockJunkFiles = source["blockJunkFiles"];
+	        this.guestOK = source["guestOK"];
 	        this.diskUsage = this.convertValues(source["diskUsage"], DiskUsage);
 	    }
 	
@@ -374,6 +394,36 @@ export namespace sambashares {
 		    }
 		    return a;
 		}
+	}
+	export class ShareOptions {
+	    hidden: boolean;
+	    recycleBin: boolean;
+	    recycleDir?: string;
+	    recycleExcludeTemp: boolean;
+	    hideRecycleDir: boolean;
+	    macOS: boolean;
+	    timeMachine: boolean;
+	    showDotFiles: boolean;
+	    blockJunkFiles: boolean;
+	    guestOK: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new ShareOptions(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.hidden = source["hidden"];
+	        this.recycleBin = source["recycleBin"];
+	        this.recycleDir = source["recycleDir"];
+	        this.recycleExcludeTemp = source["recycleExcludeTemp"];
+	        this.hideRecycleDir = source["hideRecycleDir"];
+	        this.macOS = source["macOS"];
+	        this.timeMachine = source["timeMachine"];
+	        this.showDotFiles = source["showDotFiles"];
+	        this.blockJunkFiles = source["blockJunkFiles"];
+	        this.guestOK = source["guestOK"];
+	    }
 	}
 
 }
@@ -428,11 +478,40 @@ export namespace serverprofile {
 
 export namespace serversettings {
 	
+	export class ShareDefaults {
+	    hidden: boolean;
+	    recycleBin: boolean;
+	    recycleDir?: string;
+	    recycleExcludeTemp: boolean;
+	    hideRecycleDir: boolean;
+	    macOS: boolean;
+	    timeMachine: boolean;
+	    showDotFiles: boolean;
+	    blockJunkFiles: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new ShareDefaults(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.hidden = source["hidden"];
+	        this.recycleBin = source["recycleBin"];
+	        this.recycleDir = source["recycleDir"];
+	        this.recycleExcludeTemp = source["recycleExcludeTemp"];
+	        this.hideRecycleDir = source["hideRecycleDir"];
+	        this.macOS = source["macOS"];
+	        this.timeMachine = source["timeMachine"];
+	        this.showDotFiles = source["showDotFiles"];
+	        this.blockJunkFiles = source["blockJunkFiles"];
+	    }
+	}
 	export class Settings {
 	    profileId: string;
 	    logLines: number;
 	    backupRetentionDays: number;
 	    groupDescriptions?: Record<string, string>;
+	    shareDefaults?: ShareDefaults;
 	    // Go type: time
 	    updatedAt: any;
 	
@@ -446,6 +525,7 @@ export namespace serversettings {
 	        this.logLines = source["logLines"];
 	        this.backupRetentionDays = source["backupRetentionDays"];
 	        this.groupDescriptions = source["groupDescriptions"];
+	        this.shareDefaults = this.convertValues(source["shareDefaults"], ShareDefaults);
 	        this.updatedAt = this.convertValues(source["updatedAt"], null);
 	    }
 	

@@ -11,8 +11,8 @@ Plans may evolve based on user feedback — suggestions and pull requests are we
   Targeted per-server cleanup of stale Windows SMB / `IPC$` sessions via `WNetOpenEnumW` / `WNetCancelConnection2W` (no local admin rights required, leaving other servers untouched), plus automatic `IPC$` cleanup when disconnecting the last mapped drive for a server.
 - [x] **Share Disk Usage (`df -h`)**
   Display used and available storage space per share path directly in the Shares overview, with configurable unit systems (`Binary IEC`, `Decimal SI`, `Classic 1024`) and automatic/fixed scaling in App Settings.
-- [ ] **Share Convenience Toggles**
-  One-click toggles for Recycle Bin (`vfs_recycle`), macOS / Time Machine compatibility (`vfs_fruit`), and hidden shares (`browseable = no`).
+- [x] **Share Convenience Toggles (`feat/share-convenience-toggles`)**
+  One-click, plain-language toggles for Recycle Bin (`vfs_recycle` with custom folder name, temp-file exclusion, and Explorer folder hiding), macOS / Time Machine compatibility (`vfs_fruit`), hidden shares (`browseable = no`), visible dot files (`hide dot files = no`), OS clutter blocking (`veto files` + `delete veto files = yes`, macOS-safe), and per-share read-only guest access (`guest ok = yes`), plus per-server default convenience options in the *Convenience Options* Server Settings tab.
 - [ ] **Improved Samba Server Logs**
   Selectable log sources in Server Settings (`systemd-journald`, `log.smbd`, and per-client `%m` log files) with improved `%m` fallback and filtering.
 - [ ] **Backup History & One-Click Rollback**

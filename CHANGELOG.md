@@ -17,9 +17,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Automatic SELinux Context Management (`samba_share_t`):** Detects SELinux mode and missing `semanage`/`restorecon` (`policycoreutils-python-utils`) during host check & onboarding, safely applies persistent `samba_share_t` rules (with space/regex escaping, exact-literal override for base-policy paths like `/srv`, protected system-path guards, `restorecon -FRv`, and post-apply verification) when creating/editing shares, and adds SELinux context verification + 1-click fix to share access checks.
 - **System & Status Tab & Opt-In Firewall Management (`firewalld` / `ufw`):** Moved the 3×3 Host Check (including Privilege Mode, POSIX ACLs, and SELinux) and a new dedicated Firewall card into a separate *System & Status* tab so Shares/Users/Groups remain uncluttered, with strict opt-in allow/decline/remove controls for Samba in `firewalld` and `ufw`.
 - **Fast SMB Port-445 Reachability Precheck:** Checks TCP port 445 with a 4-second timeout before Windows `WNetAddConnection2W` so blocked firewalls or offline servers fail fast with a clear localized error instead of hanging.
+- **Share Convenience Toggles & Server-Wide Defaults:** Added plain-language collapsible share toggles for Recycle Bin (`vfs_recycle` with custom folder name, temp-file exclusion, and Explorer folder hiding), macOS / Time Machine (`vfs_fruit`), hidden shares (`browseable = no`), visible dot files (`hide dot files = no`), OS clutter blocking (`veto files` + `delete veto files = yes`, preserving custom VFS/veto/hide rules and macOS AppleDouble files), and per-share read-only guest access (`guest ok = yes`), along with a dedicated *Convenience Options* Server Settings sub-tab for per-server defaults.
 
 ### Fixed
 - **App Settings 2-Column Layout:** Grouped App Settings cards into independent vertical columns so uneven card heights no longer leave large vertical gaps.
+- **Drop-in End-Marker & Trailing Newline Handling:** Ensured updated share drop-ins always end with a newline and `readDropInFiles` separates entries with a leading newline before `@@END@@`, preventing `@@END@@` from leaking into the last directive of a drop-in.
 
 ## [1.0.0] - 2026-12-27
 

@@ -16,6 +16,7 @@ type ShareInput struct {
 	Comment          string
 	ReadOnly         bool
 	ValidUsers       string
+	Options          ShareOptions
 	GrantPermissions bool
 	Deactivated      bool
 }
@@ -41,10 +42,14 @@ func CreateWithRetention(ctx context.Context, runner EditorRunner, input ShareIn
 		return err
 	}
 	input.Path = cleanPath
+	input.Options, err = NormalizeShareOptions(input.Options, input.ReadOnly)
+	if err != nil {
+		return err
+	}
 	if err := validateShare(input, true); err != nil {
 		return err
 	}
-	input.Deactivated, err = resolveDeactivated(ctx, runner, input.ValidUsers)
+	input.Deactivated, err = resolveDeactivated(ctx, runner, input.ValidUsers, input.Options.GuestOK)
 	if err != nil {
 		return err
 	}
@@ -103,13 +108,17 @@ func UpdateWithRetention(ctx context.Context, runner EditorRunner, name string, 
 		return err
 	}
 	input.Path = cleanPath
+	input.Options, err = NormalizeShareOptions(input.Options, input.ReadOnly)
+	if err != nil {
+		return err
+	}
 	if isSpecialShare(name) {
 		return fmt.Errorf("Sonderfreigabe %q kann nicht bearbeitet werden", name)
 	}
 	if err := validateShare(input, false); err != nil {
 		return err
 	}
-	input.Deactivated, err = resolveDeactivated(ctx, runner, input.ValidUsers)
+	input.Deactivated, err = resolveDeactivated(ctx, runner, input.ValidUsers, input.Options.GuestOK)
 	if err != nil {
 		return err
 	}
@@ -183,10 +192,10 @@ func validateShare(input ShareInput, checkName bool) error {
 	return nil
 }
 
-func resolveDeactivated(ctx context.Context, runner EditorRunner, validUsers string) (bool, error) {
+func resolveDeactivated(ctx context.Context, runner EditorRunner, validUsers string, guestOK bool) (bool, error) {
 	principals := parseAccessPrincipals(validUsers)
 	if len(principals) == 0 {
-		return true, nil
+		return !guestOK, nil
 	}
 	hasUser := false
 	for _, item := range principals {
@@ -235,6 +244,38 @@ func verifyShare(ctx context.Context, runner EditorRunner, mainPath, name string
 		}
 		if strings.TrimSpace(share.ValidUsers) != strings.TrimSpace(input.ValidUsers) {
 			return fmt.Errorf("Benutzer/Gruppen sind effektiv %q, erwartet %q", share.ValidUsers, input.ValidUsers)
+		}
+		if share.Hidden != input.Options.Hidden {
+			return fmt.Errorf("Sichtbarkeit (browseable) ist effektiv %v, erwartet wurde versteckt=%v", !share.Hidden, input.Options.Hidden)
+		}
+		if share.RecycleBin != input.Options.RecycleBin {
+			return fmt.Errorf("Papierkorb (vfs_recycle) ist effektiv %v, erwartet %v", share.RecycleBin, input.Options.RecycleBin)
+		}
+		if input.Options.RecycleBin {
+			if share.RecycleDir != input.Options.RecycleDir {
+				return fmt.Errorf("Papierkorb-Ordner ist effektiv %q, erwartet %q", share.RecycleDir, input.Options.RecycleDir)
+			}
+			if share.RecycleExcludeTemp != input.Options.RecycleExcludeTemp {
+				return fmt.Errorf("Papierkorb-Temp-Ausschluss ist effektiv %v, erwartet %v", share.RecycleExcludeTemp, input.Options.RecycleExcludeTemp)
+			}
+			if share.HideRecycleDir != input.Options.HideRecycleDir {
+				return fmt.Errorf("Papierkorb-Ordner versteckt ist effektiv %v, erwartet %v", share.HideRecycleDir, input.Options.HideRecycleDir)
+			}
+		}
+		if share.MacOS != input.Options.MacOS {
+			return fmt.Errorf("macOS-Modus (vfs_fruit) ist effektiv %v, erwartet %v", share.MacOS, input.Options.MacOS)
+		}
+		if share.TimeMachine != input.Options.TimeMachine {
+			return fmt.Errorf("Time-Machine-Modus ist effektiv %v, erwartet %v", share.TimeMachine, input.Options.TimeMachine)
+		}
+		if share.ShowDotFiles != input.Options.ShowDotFiles {
+			return fmt.Errorf("Punktdateien anzeigen ist effektiv %v, erwartet %v", share.ShowDotFiles, input.Options.ShowDotFiles)
+		}
+		if share.BlockJunkFiles != input.Options.BlockJunkFiles {
+			return fmt.Errorf("Mülldateien blockieren ist effektiv %v, erwartet %v", share.BlockJunkFiles, input.Options.BlockJunkFiles)
+		}
+		if share.GuestOK != input.Options.GuestOK {
+			return fmt.Errorf("Gastzugriff (guest ok) ist effektiv %v, erwartet %v", share.GuestOK, input.Options.GuestOK)
 		}
 		return nil
 	}

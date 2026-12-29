@@ -318,6 +318,22 @@ h1 { margin: 0; color: var(--text); font-size: 21px; font-weight: 650; letter-sp
 .peer-row button { white-space: nowrap; }
 .peer-adders select, .peer-adders button { font: inherit; font-size: 10px; padding: 5px 7px; }
 .peer-hint { margin: 0; color: var(--text-faint); font-size: 10px; }
+.share-dialog { max-height: 90vh; overflow-y: auto; }
+.share-options-plain { margin-top: 14px; }
+.share-options { border: 1px solid var(--border); background: var(--surface-muted, #f8fafc); padding: 10px 12px; }
+.share-options-summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer; list-style: none; }
+.share-options-summary::-webkit-details-marker { display: none; }
+.share-options-summary::before { content: '▸'; font-size: 10px; color: var(--text-muted); margin-right: 4px; }
+details.share-options[open] > .share-options-summary::before { content: '▾'; }
+.share-options-summary-meta { font-size: 10px; color: var(--text-muted); margin-left: auto; text-align: right; }
+.share-options-body { display: flex; flex-direction: column; gap: 8px; }
+details.share-options > .share-options-body { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+.share-options-title { font-size: 10px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.35px; color: var(--text-faint); }
+.share-option-row { align-items: flex-start; }
+.share-option-row input { margin-top: 2px; }
+.share-option-hint { display: block; margin-top: 2px; font-size: 10px; font-weight: 400; color: var(--text-muted); line-height: 1.4; }
+.share-option-sub { margin-left: 20px; padding-left: 10px; border-left: 2px solid var(--border); }
+.share-recycle-dir-field { gap: 4px; }
 .access-issues { border: 1px solid color-mix(in srgb, var(--danger) 40%, var(--border)); background: color-mix(in srgb, var(--danger) 7%, transparent); padding: 8px 10px; border-radius: 4px; font-size: 11px; }
 .access-issues strong { display: block; margin-bottom: 4px; }
 .access-issues ul { margin: 4px 0 6px 16px; padding: 0; }

@@ -202,11 +202,10 @@ function AppWorkspace() {
     setShareDialogBusy(true);
     setShareDialogError('');
     try {
-      if (mode === 'edit' && shareDialog?.share) {
-        await updateSambaShare(selectedProfile.id, shareDialog.share.name, form.path, form.comment, form.readOnly, form.validUsers);
-      } else {
-        await createSambaShare(selectedProfile.id, form.name, form.path, form.comment, form.readOnly, form.validUsers);
-      }
+      const isEdit = mode === 'edit' && Boolean(shareDialog?.share);
+      const saveShare = isEdit ? updateSambaShare : createSambaShare;
+      const targetName = isEdit && shareDialog?.share ? shareDialog.share.name : form.name;
+      await saveShare(selectedProfile.id, targetName, form.path, form.comment, form.readOnly, form.validUsers, form.options);
       setShareDialog(null);
       await workspace.runSharesList(selectedProfile.id);
       const label = mode === 'edit' ? t('app.shareUpdated') : t('app.shareCreated');

@@ -98,6 +98,22 @@ func hasKey(lines []string, sec section, keys ...string) bool {
 	return false
 }
 
+func sectionValue(lines []string, sec section, keys ...string) string {
+	for i := sec.start + 1; i < sec.end; i++ {
+		key, ok := configKey(lines[i])
+		if !ok {
+			continue
+		}
+		for _, wanted := range keys {
+			if key == wanted {
+				_, val, _ := strings.Cut(strings.TrimSpace(lines[i]), "=")
+				return strings.TrimSpace(val)
+			}
+		}
+	}
+	return ""
+}
+
 type keyUpdate struct {
 	key   string
 	value *string
@@ -138,8 +154,13 @@ func renderUpdate(content string, name string, input ShareInput) (string, error)
 	} else {
 		updates = append(updates, keyUpdate{key: "read only", value: stringPtr(yesNo(input.ReadOnly))})
 	}
+	existingVFS := sectionValue(lines, section, "vfs objects", "vfs object")
+	existingVeto := sectionValue(lines, section, "veto files")
+	existingHide := sectionValue(lines, section, "hide files")
+	existingRecycleDir := sectionValue(lines, section, "recycle:repository")
+	updates = append(updates, optionKeyUpdates(existingVFS, existingVeto, existingHide, existingRecycleDir, input.Options)...)
 
-	return strings.Join(applySectionUpdates(lines, section, updates), "\n"), nil
+	return strings.TrimRight(strings.Join(applySectionUpdates(lines, section, updates), "\n"), "\n") + "\n", nil
 }
 
 func applySectionUpdates(lines []string, sec section, updates []keyUpdate) []string {
@@ -149,7 +170,10 @@ func applySectionUpdates(lines []string, sec section, updates []keyUpdate) []str
 		key, ok := configKey(lines[i])
 		if ok {
 			replaced := false
-			for _, update := range updates {
+			for len(sectionLines) > 0 && strings.TrimSpace(sectionLines[len(sectionLines)-1]) == "" {
+		sectionLines = sectionLines[:len(sectionLines)-1]
+	}
+	for _, update := range updates {
 				if update.key != key {
 					continue
 				}
@@ -165,6 +189,9 @@ func applySectionUpdates(lines []string, sec section, updates []keyUpdate) []str
 			}
 		}
 		sectionLines = append(sectionLines, lines[i])
+	}
+	for len(sectionLines) > 0 && strings.TrimSpace(sectionLines[len(sectionLines)-1]) == "" {
+		sectionLines = sectionLines[:len(sectionLines)-1]
 	}
 	for _, update := range updates {
 		if !inserted[update.key] && update.value != nil {

@@ -292,7 +292,7 @@ func (a *App) CreateSambaDirectory(profileID, path string) error {
 
 // CreateSambaShare appends a share section after backing up, validating and
 // reloading the Samba configuration.
-func (a *App) CreateSambaShare(profileID, name, path, comment string, readOnly bool, validUsers string) error {
+func (a *App) CreateSambaShare(profileID, name, path, comment string, readOnly bool, validUsers string, options sambashares.ShareOptions) error {
 	runner, err := a.remoteRunner(profileID)
 	if err != nil {
 		return err
@@ -304,13 +304,13 @@ func (a *App) CreateSambaShare(profileID, name, path, comment string, readOnly b
 	ctx, cancel := a.commandContext()
 	defer cancel()
 	return sambashares.CreateWithRetention(ctx, runner, sambashares.ShareInput{
-		Name: name, Path: path, Comment: comment, ReadOnly: readOnly, ValidUsers: validUsers,
+		Name: name, Path: path, Comment: comment, ReadOnly: readOnly, ValidUsers: validUsers, Options: options,
 	}, settings.BackupRetentionDays)
 }
 
 // UpdateSambaShare changes an existing share section with backup, validation
 // and rollback.
-func (a *App) UpdateSambaShare(profileID, name, path, comment string, readOnly bool, validUsers string) error {
+func (a *App) UpdateSambaShare(profileID, name, path, comment string, readOnly bool, validUsers string, options sambashares.ShareOptions) error {
 	runner, err := a.remoteRunner(profileID)
 	if err != nil {
 		return err
@@ -322,7 +322,7 @@ func (a *App) UpdateSambaShare(profileID, name, path, comment string, readOnly b
 	ctx, cancel := a.commandContext()
 	defer cancel()
 	return sambashares.UpdateWithRetention(ctx, runner, name, sambashares.ShareInput{
-		Name: name, Path: path, Comment: comment, ReadOnly: readOnly, ValidUsers: validUsers,
+		Name: name, Path: path, Comment: comment, ReadOnly: readOnly, ValidUsers: validUsers, Options: options,
 	}, settings.BackupRetentionDays)
 }
 

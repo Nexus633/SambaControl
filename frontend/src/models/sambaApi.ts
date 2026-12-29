@@ -69,6 +69,19 @@ export type ShareDiskUsage = {
   mountPoint?: string;
 };
 
+export type ShareOptions = {
+  hidden: boolean;
+  recycleBin: boolean;
+  recycleDir?: string;
+  recycleExcludeTemp: boolean;
+  hideRecycleDir: boolean;
+  macOS: boolean;
+  timeMachine: boolean;
+  showDotFiles: boolean;
+  blockJunkFiles: boolean;
+  guestOK: boolean;
+};
+
 export type Share = {
   name: string;
   path: string;
@@ -77,6 +90,16 @@ export type Share = {
   validUsers: string;
   special: boolean;
   available: boolean;
+  hidden?: boolean;
+  recycleBin?: boolean;
+  recycleDir?: string;
+  recycleExcludeTemp?: boolean;
+  hideRecycleDir?: boolean;
+  macOS?: boolean;
+  timeMachine?: boolean;
+  showDotFiles?: boolean;
+  blockJunkFiles?: boolean;
+  guestOK?: boolean;
   diskUsage?: ShareDiskUsage;
 };
 
@@ -260,6 +283,7 @@ export type WailsApp = {
     comment: string,
     readOnly: boolean,
     validUsers: string,
+    options: ShareOptions,
   ): Promise<void>;
   UpdateSambaShare(
     profileID: string,
@@ -268,6 +292,7 @@ export type WailsApp = {
     comment: string,
     readOnly: boolean,
     validUsers: string,
+    options: ShareOptions,
   ): Promise<void>;
   DeleteSambaShare(profileID: string, name: string): Promise<void>;
   CheckDirectoryAccess(

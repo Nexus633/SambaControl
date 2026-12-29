@@ -176,6 +176,20 @@ export default function SharesPanel({
                   {!share.available && (
                     <span className="badge">{t("app.shareDisabled")}</span>
                   )}
+                  {share.hidden && (
+                    <span className="badge">{t("app.shareBadgeHidden")}</span>
+                  )}
+                  {share.recycleBin && (
+                    <span className="badge">{t("app.shareBadgeRecycle")}</span>
+                  )}
+                  {share.timeMachine ? (
+                    <span className="badge">{t("app.shareBadgeTimeMachine")}</span>
+                  ) : share.macOS ? (
+                    <span className="badge">{t("app.shareBadgeMacOS")}</span>
+                  ) : null}
+                  {share.guestOK && (
+                    <span className="badge">{t("app.shareBadgeGuest")}</span>
+                  )}
                   {mapping && (
                     <div className="share-mapping">
                       {t("app.shareMapped", { drive: mapping.drive })}
@@ -235,7 +249,9 @@ export default function SharesPanel({
                     {share.validUsers
                       ? t("app.shareUsers", { users: share.validUsers })
                       : share.available
-                        ? t("app.shareAllUsers")
+                        ? share.guestOK
+                          ? t("app.shareGuestAccess")
+                          : t("app.shareAllUsers")
                         : t("app.shareNoAccess")}
                   </span>
                 </span>

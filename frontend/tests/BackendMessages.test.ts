@@ -75,6 +75,9 @@ describe('backendMessages translation', () => {
     expect(
       translateBackendText('network-drive-port-unreachable: 192.168.178.115', tEn),
     ).toBe('Server 192.168.178.115 is unreachable on SMB port 445 (timed out). Check network connectivity and the server firewall.');
+    expect(
+      translateBackendText('Papierkorb-Ordnername ist ungültig', tEn),
+    ).toBe('Recycle Bin folder name is invalid.');
   });
 
   it('formats Error instances with fallback when empty', () => {
