@@ -17,8 +17,10 @@ Plans may evolve based on user feedback — suggestions and pull requests are we
   Selectable log sources in Server Settings (`systemd-journald`, `log.smbd`, and per-client `%m` log files) with improved `%m` fallback and filtering.
 - [ ] **Backup History & One-Click Rollback**
   Browse, compare, and restore configuration snapshots from `/etc/samba/backups` directly inside the app.
-- [ ] **Automatic SELinux Context Management (`samba_share_t`)**
-  On SELinux `Enforcing` hosts (CentOS, RHEL, Rocky, AlmaLinux, Fedora), detect missing `semanage` (`policycoreutils-python-utils`) during Server Check & Guided Onboarding and safely apply `semanage fcontext -a -t samba_share_t` and `restorecon -Rv` for managed share paths.
+- [x] **Automatic SELinux Context Management (`samba_share_t`)**
+  On SELinux `Enforcing` hosts (CentOS, RHEL, Rocky, AlmaLinux, Fedora), detect missing `semanage`/`restorecon` (`policycoreutils-python-utils`) during Server Check & Guided Onboarding, safely apply persistent `samba_share_t` rules (with space/regex escaping, exact-literal override for base-policy paths like `/srv`, protected system-path guards, `restorecon -FRv`, and post-apply verification) for managed share paths, and provide a one-click fix in the share access check.
+- [x] **System & Status Tab, Opt-In Firewall Management (`firewalld` / `ufw`) & Fast SMB Timeout**
+  Dedicated *System & Status* tab housing the 3×3 Host Check and a Firewall card with strict opt-in allow/decline/remove controls for `firewalld` and `ufw`, plus a 4-second TCP port-445 reachability precheck before Windows `WNetAddConnection2W`.
 
 ## v1.2.0 — Agent Automation (MCP) & Desktop Workflow
 

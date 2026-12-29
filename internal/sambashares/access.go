@@ -26,8 +26,12 @@ func CheckDirectoryAccess(ctx context.Context, runner EditorRunner, path, validU
 	if err := requireRoot(ctx, runner); err != nil {
 		return nil, err
 	}
-	if _, err := runner.Execute(ctx, "test -d "+shellQuote(path), ""); err != nil {
-		return nil, fmt.Errorf("Verzeichnis existiert nicht: %s", path)
+	cleanPath, err := NormalizeSharePath(path)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := runner.Execute(ctx, "test -d "+shellQuote(cleanPath), ""); err != nil {
+		return nil, fmt.Errorf("Verzeichnis existiert nicht: %s", cleanPath)
 	}
 
 	issues := make([]DirectoryAccessIssue, 0)
@@ -44,7 +48,7 @@ func CheckDirectoryAccess(ctx context.Context, runner EditorRunner, path, validU
 			}
 			writable := false
 			for _, member := range members {
-				ok, reason := userCanWrite(ctx, runner, member, path)
+				ok, reason := userCanWrite(ctx, runner, member, cleanPath)
 				if ok {
 					writable = true
 					break
@@ -57,11 +61,12 @@ func CheckDirectoryAccess(ctx context.Context, runner EditorRunner, path, validU
 			continue
 		}
 
-		ok, reason := userCanWrite(ctx, runner, item.name, path)
+		ok, reason := userCanWrite(ctx, runner, item.name, cleanPath)
 		if !ok {
 			issues = append(issues, DirectoryAccessIssue{Principal: item.name, Reason: reason})
 		}
 	}
+	issues = append(issues, CheckSELinuxShareContext(ctx, runner, cleanPath)...)
 	return issues, nil
 }
 

@@ -87,8 +87,11 @@ describe('SSH connection and host preflight', () => {
     fireEvent.change(screen.getByLabelText('SSH-Passwort'), { target: { value: 'ephemeral-secret' } });
     fireEvent.click(screen.getByRole('button', { name: 'SSH-Verbindung starten' }));
 
-    expect(await screen.findByText('Bereit für Samba-Control')).toBeTruthy();
+    await within(screen.getByRole('banner')).findByText('Verbunden');
     expect(screen.getByRole('heading', { name: 'Freigaben', level: 1 })).toBeTruthy();
+    expect(screen.queryByText('Bereit für Samba-Control')).toBeNull();
+    fireEvent.click(screen.getByRole('tab', { name: 'System & Status' }));
+    expect(await screen.findByText('Bereit für Samba-Control')).toBeTruthy();
   });
 
   it('selects a private key from the native file dialog and preserves the path on cancel', async () => {
@@ -176,11 +179,13 @@ describe('SSH connection and host preflight', () => {
     fireEvent.change(screen.getByLabelText('SSH-Passwort'), { target: { value: 'ephemeral-secret' } });
     fireEvent.click(screen.getByRole('button', { name: 'SSH-Verbindung starten' }));
 
+    await within(screen.getByRole('banner')).findByText('Verbunden');
+    expect(backend.ProbeServer).toHaveBeenCalledWith('srv-1');
+    fireEvent.click(screen.getByRole('tab', { name: 'System & Status' }));
     expect(await screen.findByText('Debian GNU/Linux 12')).toBeTruthy();
     expect(screen.getByText('Bereit für Samba-Control')).toBeTruthy();
     expect(screen.getByText('4.17.12')).toBeTruthy();
     expect(screen.getByText('/etc/samba/smb.conf')).toBeTruthy();
-    expect(backend.ProbeServer).toHaveBeenCalledWith('srv-1');
   });
 
   it('shows missing Samba prerequisites and keeps the preflight blocked', async () => {
@@ -288,6 +293,7 @@ describe('SSH connection and host preflight', () => {
     expect(await within(dialog).findByText(/Einrichtung abgeschlossen/)).toBeTruthy();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Fertigstellen' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    fireEvent.click(screen.getByRole('tab', { name: 'System & Status' }));
     expect(await screen.findByText('Bereit für Samba-Control')).toBeTruthy();
   });
 
@@ -321,6 +327,7 @@ describe('SSH connection and host preflight', () => {
     await waitFor(() => expect(backend.PrepareServer).toHaveBeenCalledWith('srv-1'));
     expect(await within(dialog).findByText(/Einrichtung abgeschlossen/)).toBeTruthy();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Fertigstellen' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'System & Status' }));
     expect(await screen.findByText('Bereit für Samba-Control')).toBeTruthy();
   });
 });

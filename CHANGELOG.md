@@ -14,6 +14,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Share Disk Usage & Configurable Storage Units:** Best-effort filesystem capacity display (`df -kP`) with usage progress bar directly in the Shares list, plus persistent App Settings to choose between Binary (`KiB/MiB/GiB/TiB`, base 1024), Decimal (`KB/MB/GB/TB`, base 1000), or Classic (`KB/MB/GB/TB`, base 1024) unit systems and automatic or fixed unit scaling.
 - **Explicit App Settings Save & Unsaved-Changes Guard:** App Settings now require clicking *Save* with toast feedback, and both App Settings and Server Settings (`00-global.conf`) display a tab-bar *Unsaved changes* badge and prompt to save, discard, or cancel before navigating away or closing the window (`X` / `Alt+F4` via Wails `OnBeforeClose`).
 - **Trademark Policy & Versioned Documentation:** Added `TRADEMARK.md` and a versioned GitHub Pages landing page & Wiki (`docs/`).
+- **Automatic SELinux Context Management (`samba_share_t`):** Detects SELinux mode and missing `semanage`/`restorecon` (`policycoreutils-python-utils`) during host check & onboarding, safely applies persistent `samba_share_t` rules (with space/regex escaping, exact-literal override for base-policy paths like `/srv`, protected system-path guards, `restorecon -FRv`, and post-apply verification) when creating/editing shares, and adds SELinux context verification + 1-click fix to share access checks.
+- **System & Status Tab & Opt-In Firewall Management (`firewalld` / `ufw`):** Moved the 3×3 Host Check (including Privilege Mode, POSIX ACLs, and SELinux) and a new dedicated Firewall card into a separate *System & Status* tab so Shares/Users/Groups remain uncluttered, with strict opt-in allow/decline/remove controls for Samba in `firewalld` and `ufw`.
+- **Fast SMB Port-445 Reachability Precheck:** Checks TCP port 445 with a 4-second timeout before Windows `WNetAddConnection2W` so blocked firewalls or offline servers fail fast with a clear localized error instead of hanging.
+
+### Fixed
+- **App Settings 2-Column Layout:** Grouped App Settings cards into independent vertical columns so uneven card heights no longer leave large vertical gaps.
 
 ## [1.0.0] - 2026-12-27
 

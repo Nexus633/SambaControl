@@ -179,152 +179,156 @@ export default function AppSettingsPanel({
 
       {settingsTab === 'general' ? (
         <div className="settings-grid">
-          <div className="settings-card">
-            <div className="settings-card-heading">
-              <div>
-                <h2>{t('app.language')}</h2>
-                <p>{t('app.languageHint')}</p>
+          <div className="settings-column">
+            <div className="settings-card">
+              <div className="settings-card-heading">
+                <div>
+                  <h2>{t('app.language')}</h2>
+                  <p>{t('app.languageHint')}</p>
+                </div>
+              </div>
+              <label className="settings-field">
+                <span>{t('app.language')}</span>
+                <select
+                  value={draft.draftLanguage}
+                  onChange={(event) => draft.setDraftLanguage(event.target.value as Language)}
+                >
+                  {(Object.entries(languageNames) as [Language, string][]).map(([code, name]) => (
+                    <option key={code} value={code}>{name}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+
+            <StorageUnitSettingsCard
+              storageUnitSystem={draft.draftStorageUnitSystem}
+              storageUnitScale={draft.draftStorageUnitScale}
+              onStorageUnitSystemChange={draft.setDraftStorageUnitSystem}
+              onStorageUnitScaleChange={draft.setDraftStorageUnitScale}
+            />
+
+            <div className="settings-card">
+              <div className="settings-card-heading">
+                <div>
+                  <h2>{t('app.export')} / {t('app.import')}</h2>
+                  <p>{t('app.importHint')}</p>
+                </div>
+              </div>
+              <div className="settings-toolbar">
+                <button className="secondary-button" type="button" disabled={backupBusy} onClick={() => void exportBackup()}>{t('app.export')}</button>
+                <button className="secondary-button" type="button" disabled={backupBusy} onClick={() => void importBackup()}>{t('app.import')}</button>
               </div>
             </div>
-            <label className="settings-field">
-              <span>{t('app.language')}</span>
-              <select
-                value={draft.draftLanguage}
-                onChange={(event) => draft.setDraftLanguage(event.target.value as Language)}
-              >
-                {(Object.entries(languageNames) as [Language, string][]).map(([code, name]) => (
-                  <option key={code} value={code}>{name}</option>
-                ))}
-              </select>
-            </label>
           </div>
 
-          <div className="settings-card">
-            <div className="settings-card-heading">
-              <div>
-                <h2>{t('app.shares')}</h2>
-                <p>{t('app.sharesVisibilityHint')}</p>
+          <div className="settings-column">
+            <div className="settings-card">
+              <div className="settings-card-heading">
+                <div>
+                  <h2>{t('app.shares')}</h2>
+                  <p>{t('app.sharesVisibilityHint')}</p>
+                </div>
               </div>
+              <label className="settings-field settings-check">
+                <input
+                  type="checkbox"
+                  checked={draft.draftShowSpecialShares}
+                  onChange={(event) => draft.setDraftShowSpecialShares(event.target.checked)}
+                />
+                <span>{t('app.showSpecialShares')}</span>
+              </label>
+              <p className="settings-hint">{t('app.showSpecialSharesHint')}</p>
             </div>
-            <label className="settings-field settings-check">
-              <input
-                type="checkbox"
-                checked={draft.draftShowSpecialShares}
-                onChange={(event) => draft.setDraftShowSpecialShares(event.target.checked)}
-              />
-              <span>{t('app.showSpecialShares')}</span>
-            </label>
-            <p className="settings-hint">{t('app.showSpecialSharesHint')}</p>
-          </div>
 
-          <StorageUnitSettingsCard
-            storageUnitSystem={draft.draftStorageUnitSystem}
-            storageUnitScale={draft.draftStorageUnitScale}
-            onStorageUnitSystemChange={draft.setDraftStorageUnitSystem}
-            onStorageUnitScaleChange={draft.setDraftStorageUnitScale}
-          />
-
-          <div className="settings-card">
-            <div className="settings-card-heading">
-              <div>
-                <h2>{t('app.updates')}</h2>
-                <p>{t('app.updatesHint')}</p>
+            <div className="settings-card">
+              <div className="settings-card-heading">
+                <div>
+                  <h2>{t('app.updates')}</h2>
+                  <p>{t('app.updatesHint')}</p>
+                </div>
+                <span className="settings-badge">{t('app.versionValue', { version: updater.appVersion })}</span>
               </div>
-              <span className="settings-badge">{t('app.versionValue', { version: updater.appVersion })}</span>
-            </div>
-            <div className="settings-repository">
-              <span>{t('app.repository')}</span>
-              <a
-                className="text-link"
-                href={REPOSITORY_URL}
-                target="_blank"
-                rel="noreferrer"
-                onClick={(event) => handleExternalLinkClick(event, REPOSITORY_URL)}
-              >
-                {REPOSITORY_URL}
-              </a>
-            </div>
-            <div className="settings-repository">
-              <span>{t('app.supportProject')}</span>
-              <a
-                className="text-link"
-                href={SPONSORS_URL}
-                target="_blank"
-                rel="noreferrer"
-                onClick={(event) => handleExternalLinkClick(event, SPONSORS_URL)}
-              >
-                {t('app.githubSponsors')}
-              </a>
-            </div>
-            <label className="settings-field settings-check">
-              <input
-                type="checkbox"
-                checked={draft.draftAutoCheckUpdates}
-                onChange={(event) => draft.setDraftAutoCheckUpdates(event.target.checked)}
-              />
-              <span>{t('app.autoCheckUpdates')}</span>
-            </label>
-            <p className="settings-hint">{t('app.autoCheckUpdatesHint')}</p>
-            <div className="settings-toolbar">
-              <button
-                className="secondary-button"
-                type="button"
-                onClick={() => void updater.checkNow()}
-                disabled={updater.checking || updater.downloading || updater.installing}
-              >
-                {updater.checking ? t('app.updateChecking') : t('app.checkUpdates')}
-              </button>
-              {updater.status?.updateAvailable && !updater.status.downloaded && (
+              <div className="settings-repository">
+                <span>{t('app.repository')}</span>
+                <a
+                  className="text-link"
+                  href={REPOSITORY_URL}
+                  target="_blank"
+                  rel="noreferrer"
+                  onClick={(event) => handleExternalLinkClick(event, REPOSITORY_URL)}
+                >
+                  {REPOSITORY_URL}
+                </a>
+              </div>
+              <div className="settings-repository">
+                <span>{t('app.supportProject')}</span>
+                <a
+                  className="text-link"
+                  href={SPONSORS_URL}
+                  target="_blank"
+                  rel="noreferrer"
+                  onClick={(event) => handleExternalLinkClick(event, SPONSORS_URL)}
+                >
+                  {t('app.githubSponsors')}
+                </a>
+              </div>
+              <label className="settings-field settings-check">
+                <input
+                  type="checkbox"
+                  checked={draft.draftAutoCheckUpdates}
+                  onChange={(event) => draft.setDraftAutoCheckUpdates(event.target.checked)}
+                />
+                <span>{t('app.autoCheckUpdates')}</span>
+              </label>
+              <p className="settings-hint">{t('app.autoCheckUpdatesHint')}</p>
+              <div className="settings-toolbar">
                 <button
                   className="secondary-button"
                   type="button"
-                  onClick={() => void updater.downloadNow()}
-                  disabled={updater.downloading || updater.installing}
+                  onClick={() => void updater.checkNow()}
+                  disabled={updater.checking || updater.downloading || updater.installing}
                 >
-                  {updater.downloading ? t('app.updateDownloading') : t('app.updateDownload')}
+                  {updater.checking ? t('app.updateChecking') : t('app.checkUpdates')}
                 </button>
-              )}
-              {updater.status?.updateAvailable && changelog && (
-                <button
-                  className="secondary-button"
-                  type="button"
-                  onClick={() => setChangelogOpen(true)}
-                >
-                  {t('app.updateShowChangelog')}
-                </button>
-              )}
-              {updater.status?.downloaded && (
-                <button
-                  className="primary-button"
-                  type="button"
-                  onClick={() => void updater.installAndRestart()}
-                  disabled={updater.installing}
-                >
-                  {t('app.updateRestartInstall')}
-                </button>
-              )}
-            </div>
-            {updater.error ? (
-              <p className="form-error" role="alert">{updater.error}</p>
-            ) : updater.status?.downloaded && updater.status.latestVersion ? (
-              <p className="settings-hint">{t('app.updateReadyTitle', { version: updater.status.latestVersion })}</p>
-            ) : updater.status?.updateAvailable && updater.status.latestVersion ? (
-              <p className="settings-hint">{`${t('app.updatesNew')} v${updater.status.latestVersion}`}</p>
-            ) : updater.checkedUpToDate ? (
-              <p className="settings-hint">{t('app.updatesCurrent')}</p>
-            ) : null}
-          </div>
-
-          <div className="settings-card">
-            <div className="settings-card-heading">
-              <div>
-                <h2>{t('app.export')} / {t('app.import')}</h2>
-                <p>{t('app.importHint')}</p>
+                {updater.status?.updateAvailable && !updater.status.downloaded && (
+                  <button
+                    className="secondary-button"
+                    type="button"
+                    onClick={() => void updater.downloadNow()}
+                    disabled={updater.downloading || updater.installing}
+                  >
+                    {updater.downloading ? t('app.updateDownloading') : t('app.updateDownload')}
+                  </button>
+                )}
+                {updater.status?.updateAvailable && changelog && (
+                  <button
+                    className="secondary-button"
+                    type="button"
+                    onClick={() => setChangelogOpen(true)}
+                  >
+                    {t('app.updateShowChangelog')}
+                  </button>
+                )}
+                {updater.status?.downloaded && (
+                  <button
+                    className="primary-button"
+                    type="button"
+                    onClick={() => void updater.installAndRestart()}
+                    disabled={updater.installing}
+                  >
+                    {t('app.updateRestartInstall')}
+                  </button>
+                )}
               </div>
-            </div>
-            <div className="settings-toolbar">
-              <button className="secondary-button" type="button" disabled={backupBusy} onClick={() => void exportBackup()}>{t('app.export')}</button>
-              <button className="secondary-button" type="button" disabled={backupBusy} onClick={() => void importBackup()}>{t('app.import')}</button>
+              {updater.error ? (
+                <p className="form-error" role="alert">{updater.error}</p>
+              ) : updater.status?.downloaded && updater.status.latestVersion ? (
+                <p className="settings-hint">{t('app.updateReadyTitle', { version: updater.status.latestVersion })}</p>
+              ) : updater.status?.updateAvailable && updater.status.latestVersion ? (
+                <p className="settings-hint">{`${t('app.updatesNew')} v${updater.status.latestVersion}`}</p>
+              ) : updater.checkedUpToDate ? (
+                <p className="settings-hint">{t('app.updatesCurrent')}</p>
+              ) : null}
             </div>
           </div>
         </div>

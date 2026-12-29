@@ -251,6 +251,9 @@ func (windowsDriver) MapDrive(drive, unc, username, password string, savePasswor
 	if len(drive) == 1 && drive[0] >= 'A' && drive[0] <= 'Z' {
 		drive += ":"
 	}
+	if err := CheckSMBPortReachable(unc, DefaultSMBDialTimeout, nil); err != nil {
+		return err
+	}
 	return connectNetworkDrive(drive, unc, username, password, savePassword)
 }
 

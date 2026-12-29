@@ -52,6 +52,10 @@ export type HostFacts = {
   serviceCommands: string[];
   services: { name: string; active: boolean }[];
   aclStatus: string;
+  selinuxMode?: string;
+  firewallBackend?: string;
+  firewallStatus?: string;
+  firewallCommand?: string;
   privilegeMode?: string;
   issues: string[];
   warnings: string[];
@@ -201,6 +205,8 @@ export type WailsApp = {
   SetServerSudoPassword(profileID: string, password: string): Promise<void>;
   ProbeServer(profileID: string): Promise<HostFacts>;
   PrepareServer(profileID: string): Promise<HostFacts>;
+  AllowSambaFirewall?(profileID: string): Promise<HostFacts>;
+  RemoveSambaFirewall?(profileID: string): Promise<HostFacts>;
   ListShares(profileID: string): Promise<Share[]>;
   ListSambaUsers(profileID: string): Promise<SambaUser[]>;
   CreateSambaUser(
@@ -269,6 +275,7 @@ export type WailsApp = {
     path: string,
     validUsers: string,
   ): Promise<DirectoryAccessIssue[]>;
+  ApplyShareSELinuxContext?(profileID: string, path: string): Promise<void>;
   SelectPrivateKeyFile(
     dialogTitle: string,
     keyFilterLabel: string,

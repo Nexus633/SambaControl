@@ -36,6 +36,51 @@ export default function HostPreflightPanel({
   const sudoUnavailable = facts?.privilegeMode === 'sudo-unavailable';
   const showOnboarding = !!facts && !facts.ready && !needsSudoPassword && !sudoUnavailable;
 
+  function formatPrivilegeMode(hostFacts: HostFacts): string {
+    switch (hostFacts.privilegeMode) {
+      case 'root':
+        return t('app.hostPreflightPrivilegeRoot');
+      case 'sudo-nopasswd':
+        return t('app.hostPreflightPrivilegeSudoNoPasswd');
+      case 'sudo-password':
+        return t('app.hostPreflightPrivilegeSudoPassword');
+      case 'sudo-password-required':
+        return t('app.hostPreflightPrivilegeSudoRequired');
+      case 'sudo-unavailable':
+        return t('app.hostPreflightPrivilegeSudoUnavailable');
+      default:
+        return t('app.hostPreflightUnknown');
+    }
+  }
+
+  function formatAclStatus(hostFacts: HostFacts): string {
+    switch (hostFacts.aclStatus) {
+      case 'ok':
+        return t('app.hostPreflightAclOk');
+      case 'missing':
+        return t('app.hostPreflightAclMissing');
+      case 'unsupported':
+        return t('app.hostPreflightAclUnsupported');
+      default:
+        return t('app.hostPreflightUnknown');
+    }
+  }
+
+  function formatSELinuxStatus(hostFacts: HostFacts): string {
+    switch (hostFacts.selinuxMode) {
+      case 'enforcing':
+        return hostFacts.binaries?.semanage && hostFacts.binaries?.restorecon
+          ? t('app.hostPreflightSelinuxEnforcingManaged')
+          : t('app.hostPreflightSelinuxEnforcingMissing');
+      case 'permissive':
+        return t('app.hostPreflightSelinuxPermissive');
+      case 'disabled':
+        return t('app.hostPreflightSelinuxDisabled');
+      default:
+        return t('app.hostPreflightSelinuxInactive');
+    }
+  }
+
   return (
     <section className="host-facts" aria-label={t('app.hostPreflight')}>
       <div className="host-facts-heading">
@@ -94,6 +139,9 @@ export default function HostPreflightPanel({
             <div className="host-fact"><span>{t('app.hostPreflightConfig')}</span><strong className="monospace">{facts.configPath || t('app.hostPreflightNotFound')}</strong></div>
             <div className="host-fact"><span>{t('app.hostPreflightTestparm')}</span><strong>{facts.configValid ? t('app.hostPreflightConfigValid') : t('app.hostPreflightConfigInvalid')}</strong></div>
             <div className="host-fact"><span>{t('app.hostPreflightServices')}</span><strong className="monospace">{serviceNames.join(', ') || t('app.hostPreflightUnknown')}</strong></div>
+            <div className="host-fact"><span>{t('app.hostPreflightPrivilege')}</span><strong>{formatPrivilegeMode(facts)}</strong></div>
+            <div className="host-fact"><span>{t('app.hostPreflightAcl')}</span><strong>{formatAclStatus(facts)}</strong></div>
+            <div className="host-fact"><span>{t('app.hostPreflightSelinux')}</span><strong>{formatSELinuxStatus(facts)}</strong></div>
           </div>
           {Object.keys(binaries).length > 0 && (
             <details className="binary-paths">

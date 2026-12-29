@@ -204,6 +204,28 @@ h1 { margin: 0; color: var(--text); font-size: 21px; font-weight: 650; letter-sp
 .onboarding .primary-button { margin-top: 11px; }
 .onboarding-banner { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 12px; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border)); background: #f8fafd; }
 .host-facts .onboarding-banner { margin: 12px 15px 0; }
+.firewall-banner { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; margin: 12px 15px; padding: 11px 13px; border: 1px solid color-mix(in srgb, #b7791f 45%, var(--border)); background: color-mix(in srgb, #b7791f 8%, var(--surface)); }
+.firewall-banner-body { flex: 1 1 280px; min-width: 0; }
+.firewall-banner-body strong { display: block; font-size: 12px; color: var(--text); }
+.firewall-banner-body p { margin: 4px 0 0; font-size: 11px; color: var(--text-muted); line-height: 1.45; }
+.firewall-command { display: inline-block; margin-top: 6px; padding: 3px 6px; border: 1px solid var(--border); background: var(--surface); font-family: var(--font-mono); font-size: 10px; color: var(--text); }
+.firewall-banner-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.firewall-strip { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 10px 15px; padding: 8px 12px; border: 1px solid var(--border); background: var(--surface-muted, #f6f8fa); font-size: 11px; color: var(--text-muted); }
+.firewall-strip.is-allowed { border-color: color-mix(in srgb, #2e7d32 35%, var(--border)); background: color-mix(in srgb, #2e7d32 6%, var(--surface)); color: var(--text); }
+.firewall-strip-action { padding: 4px 10px; font-size: 10px; }
+.firewall-card { margin-top: 14px; }
+.firewall-card-head { padding: 12px 15px; }
+.firewall-card-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.firewall-card-title-row h2 { margin: 0; }
+.firewall-pill { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 600; border: 1px solid var(--border); }
+.firewall-pill.is-active { border-color: color-mix(in srgb, #2e7d32 35%, var(--border)); background: color-mix(in srgb, #2e7d32 10%, var(--surface)); color: #1b5e20; }
+.firewall-pill.is-warning { border-color: color-mix(in srgb, #b7791f 45%, var(--border)); background: color-mix(in srgb, #b7791f 10%, var(--surface)); color: #8a4b0b; }
+.firewall-pill.is-muted { background: var(--surface-muted, #f6f8fa); color: var(--text-muted); }
+.firewall-card-body { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; padding: 13px 15px; }
+.firewall-card-info { flex: 1 1 280px; min-width: 0; }
+.firewall-card-info strong { display: block; font-size: 12px; color: var(--text); }
+.firewall-rule-hint { margin: 4px 0 0; font-size: 11px; color: var(--text-muted); line-height: 1.45; }
+.onboarding-dialog .firewall-banner, .onboarding-dialog .firewall-strip { margin: 12px 0 0; }
 .onboarding-banner.is-danger { border-color: #f1c0bc; background: #fdf3f2; }
 .onboarding-banner.is-danger strong { color: #9f1c14; }
 .onboarding-banner strong { display: block; color: var(--text); font-size: 12px; }
@@ -300,6 +322,7 @@ h1 { margin: 0; color: var(--text); font-size: 21px; font-weight: 650; letter-sp
 .access-issues strong { display: block; margin-bottom: 4px; }
 .access-issues ul { margin: 4px 0 6px 16px; padding: 0; }
 .access-issues p { margin: 0; color: var(--text-muted); }
+.access-issues-actions { margin-top: 8px; display: flex; gap: 8px; }
 .access-ok { margin: 0; color: var(--text-muted); font-size: 10px; }
 .empty-symbol { display: grid; place-items: center; width: 35px; height: 35px; margin-bottom: 10px; border: 1px solid var(--border); color: #8592a0; font-size: 16px; }
 .table-empty h3 { margin: 0; color: var(--text); font-size: 12px; font-weight: 600; }
@@ -442,6 +465,7 @@ h1 { margin: 0; color: var(--text); font-size: 21px; font-weight: 650; letter-sp
 .settings-tabs button.is-active { background: var(--card); color: var(--text); box-shadow: inset 0 0 0 1px var(--border); }
 .settings-tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .settings-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(280px, 0.8fr); gap: 12px; align-items: start; }
+.settings-column { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .settings-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
 .settings-check input { width: 16px; height: 16px; accent-color: var(--accent); }
 .break-all { overflow-wrap: anywhere; }
@@ -601,4 +625,5 @@ h1 { margin: 0; color: var(--text); font-size: 21px; font-weight: 650; letter-sp
   .host-summary-item { padding-right: 10px; padding-left: 10px; }
   .table-header { grid-template-columns: 1fr 1.2fr 1fr 0.7fr 0.6fr 0.8fr; }
   .host-facts-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .host-facts-grid > .host-fact:last-child:nth-child(odd) { grid-column: 1 / -1; }
 }

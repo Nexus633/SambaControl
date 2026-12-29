@@ -62,6 +62,11 @@ func CreateWithRetention(ctx context.Context, runner EditorRunner, input ShareIn
 	if _, exists := setup.sources[strings.ToLower(input.Name)]; exists {
 		return fmt.Errorf("Freigabe %q existiert bereits", input.Name)
 	}
+	if !input.Deactivated {
+		if err := EnsureSELinuxShareContext(ctx, runner, input.Path); err != nil {
+			return err
+		}
+	}
 	dropInContent, err := renderShareSection(input)
 	if err != nil {
 		return err
@@ -122,6 +127,11 @@ func UpdateWithRetention(ctx context.Context, runner EditorRunner, name string, 
 	source, ok := setup.sources[strings.ToLower(name)]
 	if !ok {
 		return fmt.Errorf("Freigabe %q wurde nicht gefunden", name)
+	}
+	if !input.Deactivated {
+		if err := EnsureSELinuxShareContext(ctx, runner, input.Path); err != nil {
+			return err
+		}
 	}
 	dropInPath := shareDropInPath(name)
 	dropInContent := source.dropInContent

@@ -39,6 +39,10 @@ type Facts struct {
 	ServiceCommands []string          `json:"serviceCommands"`
 	Services        []ServiceStatus   `json:"services"`
 	ACLStatus       string            `json:"aclStatus"`
+	SELinuxMode     string            `json:"selinuxMode,omitempty"`
+	FirewallBackend string            `json:"firewallBackend,omitempty"`
+	FirewallStatus  string            `json:"firewallStatus,omitempty"`
+	FirewallCommand string            `json:"firewallCommand,omitempty"`
 	PrivilegeMode   string            `json:"privilegeMode,omitempty"`
 	Issues          []string          `json:"issues"`
 	Warnings        []string          `json:"warnings"`
@@ -240,15 +244,18 @@ func Probe(ctx context.Context, runner Runner) (Facts, error) {
 
 	facts.ServiceNames = serviceCandidates(facts.OSFamily)
 	facts.PackageManager = detectPackageManager(ctx, runner)
+	facts.SELinuxMode = detectSELinuxMode(ctx, runner)
+	if err := probeSELinuxBinaries(ctx, runner, &facts); err != nil {
+		return facts, err
+	}
 	facts.MissingCommands = missingCommands(facts)
 	facts.MissingPackages = missingPackages(facts, facts.MissingCommands)
 	facts.InstallCommands = buildInstallCommands(facts)
 	facts.Services = checkServices(ctx, runner, facts)
 	facts.ServiceCommands = buildServiceCommands(facts)
 	facts.ACLStatus = checkACLSupport(ctx, runner, facts)
-	if selinuxWarning := checkSELinuxWarning(ctx, runner); selinuxWarning != "" {
-		facts.Warnings = append(facts.Warnings, selinuxWarning)
-	}
+	facts.FirewallBackend, facts.FirewallStatus, facts.FirewallCommand = detectFirewall(ctx, runner)
+	appendSELinuxWarning(&facts)
 	_, layoutErr := probeOutput(ctx, runner, layoutCheckCommand)
 	if err := ctx.Err(); err != nil {
 		return facts, err

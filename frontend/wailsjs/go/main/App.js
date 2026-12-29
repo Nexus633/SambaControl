@@ -10,6 +10,14 @@ export function AddSambaGroupMember(arg1, arg2, arg3) {
   return window['go']['main']['App']['AddSambaGroupMember'](arg1, arg2, arg3);
 }
 
+export function AllowSambaFirewall(arg1) {
+  return window['go']['main']['App']['AllowSambaFirewall'](arg1);
+}
+
+export function ApplyShareSELinuxContext(arg1, arg2) {
+  return window['go']['main']['App']['ApplyShareSELinuxContext'](arg1, arg2);
+}
+
 export function ChangeSambaUserPassword(arg1, arg2, arg3) {
   return window['go']['main']['App']['ChangeSambaUserPassword'](arg1, arg2, arg3);
 }
@@ -184,6 +192,10 @@ export function RecordAppEventWithParams(arg1, arg2, arg3, arg4) {
 
 export function RemoveNetworkDrive(arg1) {
   return window['go']['main']['App']['RemoveNetworkDrive'](arg1);
+}
+
+export function RemoveSambaFirewall(arg1) {
+  return window['go']['main']['App']['RemoveSambaFirewall'](arg1);
 }
 
 export function RemoveSambaGroupMember(arg1, arg2, arg3) {

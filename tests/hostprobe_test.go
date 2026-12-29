@@ -138,6 +138,7 @@ ID_LIKE=debian`,
 		"tmpdir=$(mktemp -d) && setfacl -m u:nobody:rwx \"$tmpdir\" >/dev/null 2>&1; rc=$?; rm -rf \"$tmpdir\"; exit $rc": true,
 		"testparm -s --parameter-name='config file'":                                                                      true, "testparm -s >/dev/null 2>&1": true,
 		"command -v getenforce >/dev/null 2>&1 && getenforce":                                                               true,
+		hostprobe.FirewallProbeCommand:                                                                                    true,
 		"test -d /etc/samba/smb.d && test -d /etc/samba/backups && test -f /etc/samba/smb.d/00-global.conf && test -f /etc/samba/smb.d/managed-includes.conf": true,
 	}
 	for _, command := range runner.commands {

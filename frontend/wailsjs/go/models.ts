@@ -126,6 +126,10 @@ export namespace hostprobe {
 	    serviceCommands: string[];
 	    services: ServiceStatus[];
 	    aclStatus: string;
+	    selinuxMode?: string;
+	    firewallBackend?: string;
+	    firewallStatus?: string;
+	    firewallCommand?: string;
 	    privilegeMode?: string;
 	    issues: string[];
 	    warnings: string[];
@@ -157,6 +161,10 @@ export namespace hostprobe {
 	        this.serviceCommands = source["serviceCommands"];
 	        this.services = this.convertValues(source["services"], ServiceStatus);
 	        this.aclStatus = source["aclStatus"];
+	        this.selinuxMode = source["selinuxMode"];
+	        this.firewallBackend = source["firewallBackend"];
+	        this.firewallStatus = source["firewallStatus"];
+	        this.firewallCommand = source["firewallCommand"];
 	        this.privilegeMode = source["privilegeMode"];
 	        this.issues = source["issues"];
 	        this.warnings = source["warnings"];

@@ -67,6 +67,80 @@ func (a *App) PrepareServer(profileID string) (hostprobe.Facts, error) {
 	return facts, err
 }
 
+// AllowSambaFirewall enables Samba/SMB access in the active host firewall
+// (firewalld or ufw) upon explicit user opt-in and re-probes the server.
+func (a *App) AllowSambaFirewall(profileID string) (hostprobe.Facts, error) {
+	profileID = strings.TrimSpace(profileID)
+	if profileID == "" || len(profileID) > 128 {
+		return hostprobe.Facts{}, fmt.Errorf("server profile ID is invalid")
+	}
+	runner, err := a.remoteRunner(profileID)
+	if err != nil {
+		return hostprobe.Facts{}, err
+	}
+	ctx := a.ctx
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
+	defer cancel()
+
+	backend, err := hostprobe.AllowSambaFirewall(ctx, runner)
+	if err != nil {
+		if a.logs != nil {
+			a.logs.Error("log.firewallSambaAllowFailed", profileID+": "+err.Error())
+		}
+		return hostprobe.Facts{}, err
+	}
+	if a.logs != nil {
+		a.logs.Info("log.firewallSambaAllowed", profileID+": "+backend)
+	}
+	facts, err := hostprobe.Probe(ctx, runner)
+	if err == nil {
+		if mode := a.getSessionPrivilegeMode(profileID); mode != "" {
+			hostprobe.ApplyPrivilegeMode(&facts, mode)
+		}
+	}
+	return facts, err
+}
+
+// RemoveSambaFirewall removes Samba/SMB access from the active host firewall
+// (firewalld or ufw) upon explicit user request and re-probes the server.
+func (a *App) RemoveSambaFirewall(profileID string) (hostprobe.Facts, error) {
+	profileID = strings.TrimSpace(profileID)
+	if profileID == "" || len(profileID) > 128 {
+		return hostprobe.Facts{}, fmt.Errorf("server profile ID is invalid")
+	}
+	runner, err := a.remoteRunner(profileID)
+	if err != nil {
+		return hostprobe.Facts{}, err
+	}
+	ctx := a.ctx
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
+	defer cancel()
+
+	backend, err := hostprobe.RemoveSambaFirewall(ctx, runner)
+	if err != nil {
+		if a.logs != nil {
+			a.logs.Error("log.firewallSambaRemoveFailed", profileID+": "+err.Error())
+		}
+		return hostprobe.Facts{}, err
+	}
+	if a.logs != nil {
+		a.logs.Info("log.firewallSambaRemoved", profileID+": "+backend)
+	}
+	facts, err := hostprobe.Probe(ctx, runner)
+	if err == nil {
+		if mode := a.getSessionPrivilegeMode(profileID); mode != "" {
+			hostprobe.ApplyPrivilegeMode(&facts, mode)
+		}
+	}
+	return facts, err
+}
+
 func activeServiceNames(facts hostprobe.Facts) []string {
 	active := make([]string, 0, len(facts.Services))
 	for _, service := range facts.Services {

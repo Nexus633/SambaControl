@@ -3,6 +3,7 @@ import { useLanguage } from '../i18n';
 import { translateBackendText } from '../lib/backendMessages';
 import type { ServerProfile } from '../models/serverProfile';
 import type { HostFacts } from '../sshApi';
+import FirewallNotice from './FirewallNotice';
 import {
   PREPARE_STEP_IDS,
   type PrepareStepID,
@@ -172,6 +173,7 @@ export default function ServerOnboardingDialog({
             {t('app.onboardingSuccess')}
           </div>
         )}
+        <FirewallNotice profileID={profile.id} facts={facts} disabled={preparing} hideWhenAllowed />
 
         <div className="dialog-actions">
           {isReady ? (

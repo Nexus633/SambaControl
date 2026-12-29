@@ -19,6 +19,9 @@ func missingCommands(facts Facts) []string {
 		"smbd", "nmbd", "smbcontrol", "smbstatus", "pdbedit", "smbpasswd", "testparm",
 		"setfacl", "getfacl", "getent", "id", "groupadd", "useradd", "usermod", "gpasswd", "groupdel", "find",
 	}
+	if facts.SELinuxMode == SELinuxEnforcing {
+		required = append(required, "semanage", "restorecon")
+	}
 	missing := make([]string, 0)
 	seen := make(map[string]bool)
 	for _, command := range required {
@@ -64,6 +67,10 @@ func packageForCommand(command, family string) string {
 		return "coreutils"
 	case "find":
 		return "findutils"
+	case "semanage":
+		return "policycoreutils-python-utils"
+	case "restorecon":
+		return "policycoreutils"
 	}
 	return ""
 }
@@ -130,14 +137,6 @@ func checkACLSupport(ctx context.Context, runner Runner, facts Facts) string {
 		return "unsupported"
 	}
 	return "ok"
-}
-
-func checkSELinuxWarning(ctx context.Context, runner Runner) string {
-	output, err := probeOutput(ctx, runner, "command -v getenforce >/dev/null 2>&1 && getenforce")
-	if err == nil && strings.EqualFold(strings.TrimSpace(output), "Enforcing") {
-		return "SELinux ist aktiv (Enforcing); Samba-Freigaben benötigen ggf. passende SELinux-Kontexte (samba_share_t)."
-	}
-	return ""
 }
 
 // ApplyPrivilegeMode updates PrivilegeMode, Issues, and Ready on facts.

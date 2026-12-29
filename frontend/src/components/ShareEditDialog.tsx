@@ -1,6 +1,7 @@
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import DirectoryPicker from './DirectoryPicker';
 import PeerSelector from './PeerSelector';
+import { applyShareSELinuxContext } from '../selinuxApi';
 import { checkDirectoryAccess, listSambaGroups, listSambaUsers, type DirectoryAccessIssue, type Group, type Share, type SambaUser } from '../sshApi';
 import { useLanguage } from '../i18n';
 import { formatBackendError, translateBackendText } from '../lib/backendMessages';
@@ -42,6 +43,7 @@ export default function ShareEditDialog({ profileID, mode, initial, busy, error,
   const [accessNote, setAccessNote] = useState('');
   const [accessError, setAccessError] = useState('');
   const [checkingAccess, setCheckingAccess] = useState(false);
+  const [applyingSELinux, setApplyingSELinux] = useState(false);
   const [localError, setLocalError] = useState('');
 
   useEffect(() => {
@@ -80,6 +82,30 @@ export default function ShareEditDialog({ profileID, mode, initial, busy, error,
       setAccessError(formatBackendError(error, t, t('app.shareAccessError')));
     } finally {
       setCheckingAccess(false);
+    }
+  }
+
+  const hasMissingSELinuxTools = accessIssues.some(
+    (issue) => issue.principal === 'SELinux' && issue.reason.includes('fehlt auf dem Server'),
+  );
+  const hasFixableSELinuxIssue = !hasMissingSELinuxTools && accessIssues.some(
+    (issue) =>
+      issue.principal === 'SELinux' &&
+      (issue.reason.startsWith('SELinux-Kontext ist ') || issue.reason === 'SELinux-Kontext samba_share_t fehlt'),
+  );
+
+  async function applySELinux() {
+    const trimmedPath = path.trim();
+    if (!trimmedPath || applyingSELinux) return;
+    setApplyingSELinux(true);
+    setAccessError('');
+    try {
+      await applyShareSELinuxContext(profileID, trimmedPath);
+      await checkAccess();
+    } catch (error) {
+      setAccessError(formatBackendError(error, t, t('app.shareApplySelinuxError')));
+    } finally {
+      setApplyingSELinux(false);
     }
   }
 
@@ -197,6 +223,18 @@ export default function ShareEditDialog({ profileID, mode, initial, busy, error,
               <p>
                 {t('app.shareAccessHint')}
               </p>
+              {hasFixableSELinuxIssue && (
+                <div className="access-issues-actions">
+                  <button
+                    className="secondary-button"
+                    type="button"
+                    onClick={() => void applySELinux()}
+                    disabled={busy || checkingAccess || applyingSELinux}
+                  >
+                    {applyingSELinux ? t('app.shareApplyingSelinux') : t('app.shareApplySelinux')}
+                  </button>
+                </div>
+              )}
             </div>
           )}
           {accessChecked && validUsers.trim() && accessIssues.length === 0 && (
@@ -221,6 +259,10 @@ export default function ShareEditDialog({ profileID, mode, initial, busy, error,
             initialPath={path || '/'}
             onSelect={(selected) => {
               setPath(selected);
+              setAccessIssues([]);
+              setAccessChecked(false);
+              setAccessNote('');
+              setAccessError('');
               setPickerOpen(false);
             }}
             onClose={() => setPickerOpen(false)}

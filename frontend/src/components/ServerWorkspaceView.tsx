@@ -4,6 +4,8 @@ import type { StorageFormatOptions } from '../lib/storageFormat';
 import type { UnsavedGuardHandle } from '../hooks/useUnsavedChangesGuard';
 import type { HostFacts, Share } from '../sshApi';
 import GroupsSection from './GroupsSection';
+import FirewallCard from './FirewallCard';
+import FirewallNotice from './FirewallNotice';
 import HostPreflightPanel from './HostPreflightPanel';
 import PageHeader, { type View } from './PageHeader';
 import SambaUsersManager from './SambaUsersManager';
@@ -114,7 +116,7 @@ export default function ServerWorkspaceView({
         </div>
       </section>
 
-      {selectedProfile && selectedConnected && (
+      {selectedProfile && selectedConnected && !serverReady && view !== 'system' && (
         <HostPreflightPanel
           facts={hostFacts}
           error={probeError}
@@ -124,6 +126,15 @@ export default function ServerWorkspaceView({
           onRequestSudo={onRequestSudo}
           preparing={preparing}
           prepareError={prepareError}
+        />
+      )}
+
+      {selectedProfile && selectedConnected && serverReady && view !== 'system' && (
+        <FirewallNotice
+          profileID={selectedProfile.id}
+          facts={hostFacts}
+          disabled={probing || preparing}
+          hideWhenAllowed
         />
       )}
 
@@ -207,6 +218,35 @@ export default function ServerWorkspaceView({
       )}
       {view === 'groups' && selectedProfile && (
         <GroupsSection profileID={selectedProfile.id} active={serverReady} />
+      )}
+      {view === 'system' && (
+        selectedProfile && selectedConnected ? (
+          <>
+            <HostPreflightPanel
+              facts={hostFacts}
+              error={probeError}
+              loading={probing}
+              onRefresh={onRefreshProbe}
+              onOpenOnboarding={onOpenOnboarding}
+              onRequestSudo={onRequestSudo}
+              preparing={preparing}
+              prepareError={prepareError}
+            />
+            <FirewallCard
+              profileID={selectedProfile.id}
+              facts={hostFacts}
+              disabled={probing || preparing}
+            />
+          </>
+        ) : (
+          <section className="share-panel" aria-label={t('app.systemStatus')}>
+            <div className="table-empty">
+              <div className="empty-symbol" aria-hidden="true">—</div>
+              <h3>{t('app.connectionRequired')}</h3>
+              <p>{t('app.connectionRequiredHint')}</p>
+            </div>
+          </section>
+        )
       )}
       {view === 'serverSettings' && selectedProfile && serverReady && (
         <ServerSettingsPanel

@@ -51,6 +51,30 @@ describe('backendMessages translation', () => {
     expect(translateBackendText('no Samba log entries found', tDe)).toBe(
       'Keine Samba-Logeinträge gefunden.',
     );
+    expect(
+      translateBackendText('SELinux-Verwaltung fehlt auf dem Server (Paket policycoreutils-python-utils installieren)', tEn),
+    ).toBe('SELinux management is missing on the server (install package policycoreutils-python-utils).');
+    expect(translateBackendText('SELinux-Kontext ist default_t statt samba_share_t', tEn)).toBe(
+      'SELinux context is default_t instead of samba_share_t.',
+    );
+    expect(
+      translateBackendText('SELinux-Kontext samba_share_t darf nicht auf das Systemverzeichnis /etc/samba angewendet werden', tEn),
+    ).toBe('SELinux context samba_share_t must not be applied to system directory /etc/samba.');
+    expect(
+      translateBackendText('SELinux-Kontext für /srv blieb var_t statt samba_share_t', tEn),
+    ).toBe('SELinux context for /srv remained var_t instead of samba_share_t.');
+    expect(
+      translateBackendText('keine aktive Firewall (firewalld oder ufw) erkannt', tEn),
+    ).toBe('No active firewall (firewalld or ufw) detected.');
+    expect(
+      translateBackendText('Firewall-Freigabe (firewalld) fehlgeschlagen: denied', tEn),
+    ).toBe('Firewall rule (firewalld) failed: denied');
+    expect(
+      translateBackendText('Firewall-Entfernung (firewalld) fehlgeschlagen: denied', tEn),
+    ).toBe('Firewall removal (firewalld) failed: denied');
+    expect(
+      translateBackendText('network-drive-port-unreachable: 192.168.178.115', tEn),
+    ).toBe('Server 192.168.178.115 is unreachable on SMB port 445 (timed out). Check network connectivity and the server firewall.');
   });
 
   it('formats Error instances with fallback when empty', () => {

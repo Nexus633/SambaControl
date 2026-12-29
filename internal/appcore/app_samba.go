@@ -342,8 +342,8 @@ func (a *App) DeleteSambaShare(profileID, name string) error {
 	return sambashares.DeleteWithRetention(ctx, runner, name, settings.BackupRetentionDays)
 }
 
-// CheckDirectoryAccess reports Unix write-access problems for the configured
-// users/groups without changing anything.
+// CheckDirectoryAccess reports Unix write-access and SELinux context problems
+// for the configured users/groups without changing anything.
 func (a *App) CheckDirectoryAccess(profileID, path, validUsers string) ([]sambashares.DirectoryAccessIssue, error) {
 	runner, err := a.remoteRunner(profileID)
 	if err != nil {
@@ -352,4 +352,25 @@ func (a *App) CheckDirectoryAccess(profileID, path, validUsers string) ([]sambas
 	ctx, cancel := a.commandContext()
 	defer cancel()
 	return sambashares.CheckDirectoryAccess(ctx, runner, path, validUsers)
+}
+
+// ApplyShareSELinuxContext explicitly registers and applies the samba_share_t
+// SELinux context for path on SELinux-enforcing servers.
+func (a *App) ApplyShareSELinuxContext(profileID, path string) error {
+	runner, err := a.remoteRunner(profileID)
+	if err != nil {
+		return err
+	}
+	ctx, cancel := a.commandContext()
+	defer cancel()
+	if err := sambashares.ApplySELinuxShareContext(ctx, runner, path); err != nil {
+		if a.logs != nil {
+			a.logs.Error("log.shareSelinuxApplyFailed", profileID+": "+err.Error())
+		}
+		return err
+	}
+	if a.logs != nil {
+		a.logs.Info("log.shareSelinuxApplied", profileID+": "+strings.TrimSpace(path))
+	}
+	return nil
 }

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type Dispatch, type SetStateAction } from 'react';
 import { EventsOn } from '../wailsjs/runtime/runtime';
+import { HOST_FACTS_UPDATED_EVENT, type HostFactsUpdatedDetail } from './firewallApi';
 import { useLanguage } from './i18n';
 import { formatBackendError } from './lib/backendMessages';
 import { prepareServer, type HostFacts } from './sshApi';
@@ -83,6 +84,18 @@ export function usePrepareServer(
       if (typeof off === 'function') off();
     };
   }, []);
+
+  useEffect(() => {
+    const onFactsUpdated = (event: Event) => {
+      const detail = (event as CustomEvent<HostFactsUpdatedDetail>).detail;
+      if (!detail?.profileID || !detail.facts) return;
+      setHostFactsById((current) => ({ ...current, [detail.profileID]: detail.facts }));
+    };
+    window.addEventListener(HOST_FACTS_UPDATED_EVENT, onFactsUpdated);
+    return () => {
+      window.removeEventListener(HOST_FACTS_UPDATED_EVENT, onFactsUpdated);
+    };
+  }, [setHostFactsById]);
 
   const resetPrepareState = useCallback((profileID: string) => {
     setPrepareErrorsById((current) => {

@@ -1,7 +1,7 @@
 import type { ServerProfile } from '../models/serverProfile';
 import { useLanguage } from '../i18n';
 
-export type View = 'shares' | 'users' | 'groups' | 'serverSettings' | 'appSettings';
+export type View = 'shares' | 'users' | 'groups' | 'system' | 'serverSettings' | 'appSettings';
 
 type Props = {
   view: View;
@@ -28,6 +28,7 @@ export default function PageHeader({
     shares: { title: t('app.shares'), subtitle: t('app.sharesSubtitle') },
     users: { title: t('app.users'), subtitle: t('app.usersSubtitle') },
     groups: { title: t('app.groups'), subtitle: t('app.groupsSubtitle') },
+    system: { title: t('app.systemStatus'), subtitle: t('app.systemStatusSubtitle') },
     serverSettings: { title: t('app.serverSettings'), subtitle: t('app.serverSettingsSubtitle') },
     appSettings: { title: t('app.settingsTitle'), subtitle: t('app.settingsSubtitle') },
   }[view];
@@ -80,6 +81,16 @@ export default function PageHeader({
           onClick={() => onViewChange('groups')}
         >
           {t('app.groups')}
+        </button>
+        <button
+          role="tab"
+          type="button"
+          aria-selected={view === 'system'}
+          className={view === 'system' ? 'is-active' : ''}
+          disabled={!selectedConnected}
+          onClick={() => onViewChange('system')}
+        >
+          {t('app.systemStatus')}
         </button>
         <button
           role="tab"

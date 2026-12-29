@@ -19,7 +19,7 @@ uname -s 2>/dev/null || true
 printf '\n===SC_SECTION:PID1===\n'
 cat /proc/1/comm 2>/dev/null || true
 printf '\n===SC_SECTION:BINARIES===\n'
-for b in smbd nmbd smbcontrol smbstatus pdbedit smbpasswd testparm samba setfacl getfacl getent id groupadd useradd usermod gpasswd groupdel find; do
+for b in smbd nmbd smbcontrol smbstatus pdbedit smbpasswd testparm samba setfacl getfacl getent id groupadd useradd usermod gpasswd groupdel find semanage restorecon; do
   p=$(command -v "$b" 2>/dev/null || true)
   if [ -z "$p" ]; then
     if [ -x "/usr/sbin/$b" ]; then p="/usr/sbin/$b"
@@ -79,13 +79,17 @@ else
   if [ -n "$tmpdir" ]; then rm -rf "$tmpdir"; fi
 fi
 printf '\n===SC_SECTION:SELINUX===\n'
-if command -v getenforce >/dev/null 2>&1; then getenforce 2>/dev/null || true; fi
+if command -v getenforce >/dev/null 2>&1; then getenforce 2>/dev/null || true
+elif [ -x /usr/sbin/getenforce ]; then /usr/sbin/getenforce 2>/dev/null || true
+fi
 printf '\n===SC_SECTION:LAYOUT_OK===\n'
 if test -d /etc/samba/smb.d && test -d /etc/samba/backups && test -f /etc/samba/smb.d/00-global.conf && test -f /etc/samba/smb.d/managed-includes.conf; then
   printf '1\n'
 else
   printf '0\n'
-fi`
+fi
+printf '\n===SC_SECTION:FIREWALL===\n'
+` + FirewallProbeCommand
 
 // BuildBatchProbeScript returns the fixed, read-only shell script for single-roundtrip probing.
 func BuildBatchProbeScript() string {
@@ -207,6 +211,7 @@ func ParseBatchProbeOutput(output string) Facts {
 
 	facts.ServiceNames = serviceCandidates(facts.OSFamily)
 	facts.PackageManager = strings.TrimSpace(sections["PKG_MGR"])
+	facts.SELinuxMode = NormalizeSELinuxMode(sections["SELINUX"])
 	facts.MissingCommands = missingCommands(facts)
 	facts.MissingPackages = missingPackages(facts, facts.MissingCommands)
 	facts.InstallCommands = buildInstallCommands(facts)
@@ -223,11 +228,10 @@ func ParseBatchProbeOutput(output string) Facts {
 	}
 	facts.ACLStatus = aclStatus
 
-	if strings.EqualFold(strings.TrimSpace(sections["SELINUX"]), "Enforcing") {
-		facts.Warnings = append(facts.Warnings, "SELinux ist aktiv (Enforcing); Samba-Freigaben benötigen ggf. passende SELinux-Kontexte (samba_share_t).")
-	}
+	appendSELinuxWarning(&facts)
 
 	facts.ConfigPrepared = strings.TrimSpace(sections["LAYOUT_OK"]) == "1"
+	facts.FirewallBackend, facts.FirewallStatus, facts.FirewallCommand = ParseFirewallProbeOutput(sections["FIREWALL"])
 	facts.Issues = buildIssues(facts)
 	facts.PreflightPassed = facts.OSName != "" && facts.OSVersion != "" && facts.OSFamily != "other" && facts.InitSystem != "unknown" && facts.SmbdPath != "" && facts.TestparmPath != "" && facts.SambaVersion != "" && facts.ConfigValid
 	facts.Ready = isFactsReady(facts)
