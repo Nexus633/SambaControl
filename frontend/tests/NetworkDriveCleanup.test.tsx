@@ -240,4 +240,87 @@ describe("Netzlaufwerk Fehler-1219-Bereinigung", () => {
     fireEvent.change(shareSelect, { target: { value: "group-solo" } });
     await waitFor(() => expect(userSelect.value).toBe("carol"));
   });
+
+  it("verbindet Gast-Freigaben ohne Benutzername und Passwort", async () => {
+    const backend = installBackend();
+    backend.ListSambaUsers.mockResolvedValue([{ name: "alice", uid: "1001" }]);
+    backend.ListSambaGroups.mockResolvedValue([]);
+    backend.AddNetworkDrive.mockResolvedValue(undefined);
+
+    const onMapped = vi.fn();
+    render(
+      <LanguageProvider>
+        <ToastProvider>
+          <NetworkDriveDialog
+            profileID="srv-1"
+            shares={[
+              {
+                name: "public",
+                path: "/srv/public",
+                comment: "",
+                readOnly: true,
+                validUsers: "",
+                special: false,
+                available: true,
+                guestOK: true,
+              },
+              {
+                name: "private",
+                path: "/srv/private",
+                comment: "",
+                readOnly: false,
+                validUsers: "alice",
+                special: false,
+                available: true,
+                guestOK: false,
+              },
+            ]}
+            driveLetters={["Z:"]}
+            initialShareName="public"
+            onClose={vi.fn()}
+            onMapped={onMapped}
+          />
+        </ToastProvider>
+      </LanguageProvider>,
+    );
+
+    const dialog = await screen.findByRole("dialog");
+    const guestCheckbox = within(dialog).getByLabelText(
+      /Als Gast ohne Benutzername und Passwort verbinden/i,
+    ) as HTMLInputElement;
+    expect(guestCheckbox.checked).toBe(true);
+    expect(within(dialog).queryByLabelText("Benutzer")).toBeNull();
+    expect(within(dialog).queryByLabelText("Passwort")).toBeNull();
+
+    fireEvent.click(
+      within(dialog).getByLabelText(
+        /Laufwerk beim nächsten Anmelden automatisch wieder verbinden/i,
+      ),
+    );
+    const submitButton = within(dialog).getByRole("button", {
+      name: /Netzlaufwerk hinzufügen/i,
+    }) as HTMLButtonElement;
+    expect(submitButton.disabled).toBe(false);
+    fireEvent.click(submitButton);
+
+    await waitFor(() =>
+      expect(backend.AddNetworkDrive).toHaveBeenCalledWith(
+        "srv-1",
+        "public",
+        "Z:",
+        "",
+        "",
+        true,
+      ),
+    );
+    await waitFor(() => expect(onMapped).toHaveBeenCalledTimes(1));
+
+    // Switching to a non-guest share restores User/Password inputs and requirement.
+    fireEvent.change(within(dialog).getByLabelText("Freigabe"), {
+      target: { value: "private" },
+    });
+    expect(within(dialog).getByLabelText("Benutzer")).toBeTruthy();
+    expect(within(dialog).getByLabelText("Passwort")).toBeTruthy();
+    expect(submitButton.disabled).toBe(true);
+  });
 });

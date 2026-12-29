@@ -156,6 +156,20 @@ func normalizeStatus(raw json.RawMessage) string {
 	return strings.Trim(string(raw), "\"")
 }
 
+// BuildNetUseConnectArgs builds the argument slice for "net use <drive> <unc>".
+// Guest connections omit both password and /user: so Windows connects anonymously.
+func BuildNetUseConnectArgs(drive, unc, username, password string, savePassword bool) []string {
+	persistent := "no"
+	if savePassword {
+		persistent = "yes"
+	}
+	username = strings.TrimSpace(username)
+	if username == "" && password == "" {
+		return []string{"use", drive, unc, "/persistent:" + persistent}
+	}
+	return []string{"use", drive, unc, password, "/persistent:" + persistent, "/user:" + username}
+}
+
 // BuildNetUseDetachArgs builds the argument slice for "net use <drive> /delete".
 func BuildNetUseDetachArgs(drive string, force bool) []string {
 	args := []string{"use", drive, "/delete"}

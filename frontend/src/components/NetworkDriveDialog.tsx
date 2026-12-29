@@ -12,6 +12,10 @@ import { useLanguage } from "../i18n";
 import { formatBackendError } from "../lib/backendMessages";
 import { useToast } from "./Toast";
 import { sendNativeNotification } from "../lib/notifications";
+import NetworkDriveCredentials, {
+  allowedUsersFor,
+  isNetworkDrive1219Error,
+} from "./NetworkDriveCredentials";
 
 type Props = {
   profileID: string;
@@ -22,38 +26,8 @@ type Props = {
   onMapped: () => void;
 };
 
-function allowedUsersFor(
-  users: SambaUser[],
-  groups: Group[],
-  validUsers: string,
-): SambaUser[] {
-  if (!validUsers.trim()) return users;
-  const knownUsers = new Set(users.map((user) => user.name));
-  const allowed = new Set<string>();
-  for (const entry of validUsers.trim().split(/[\s,]+/).filter(Boolean)) {
-    if (
-      entry.startsWith("@") ||
-      entry.startsWith("%") ||
-      entry.startsWith("+")
-    ) {
-      const group = groups.find(
-        (candidate) => candidate.name === entry.slice(1),
-      );
-      if (group) for (const member of group.members) allowed.add(member);
-    } else if (knownUsers.has(entry)) {
-      allowed.add(entry);
-    }
-  }
-  return users.filter((user) => allowed.has(user.name));
-}
-
-function isNetworkDrive1219Error(error: unknown): boolean {
-  const raw = error instanceof Error ? error.message : String(error ?? "");
-  return (
-    raw.includes("network-drive-error-1219") ||
-    raw.includes("Fehler 1219") ||
-    raw.includes("error 1219")
-  );
+function isGuestShare(share?: Share): boolean {
+  return Boolean(share?.guestOK && !share.validUsers?.trim());
 }
 
 export default function NetworkDriveDialog({
@@ -69,10 +43,12 @@ export default function NetworkDriveDialog({
   const titleId = useId();
   const descriptionId = useId();
   const shareOptions = shares.filter((share) => !share.special);
-  const [shareName, setShareName] = useState(
-    (initialShareName || shareOptions[0]?.name) ?? "",
-  );
+  const initialShare =
+    shareOptions.find((share) => share.name === initialShareName) ??
+    shareOptions[0];
+  const [shareName, setShareName] = useState(initialShare?.name ?? "");
   const [driveLetter, setDriveLetter] = useState(driveLetters[0] ?? "");
+  const [useGuest, setUseGuest] = useState(() => isGuestShare(initialShare));
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [savePassword, setSavePassword] = useState(false);
@@ -115,12 +91,17 @@ export default function NetworkDriveDialog({
   }, [profileID, t]);
 
   const activeShare = shares.find((share) => share.name === shareName);
+  const guestAvailable = Boolean(activeShare?.guestOK);
   const allowedUsers = allowedUsersFor(
     users,
     groups,
     activeShare?.validUsers ?? "",
   );
   const allowedUsersKey = allowedUsers.map((user) => user.name).join("\0");
+
+  useEffect(() => {
+    setUseGuest(isGuestShare(activeShare));
+  }, [activeShare?.name, activeShare?.guestOK, activeShare?.validUsers]);
 
   useEffect(() => {
     if (peersLoading || peersError) return;
@@ -142,8 +123,8 @@ export default function NetworkDriveDialog({
         profileID,
         shareName,
         driveLetter,
-        username.trim(),
-        password,
+        useGuest ? "" : username.trim(),
+        useGuest ? "" : password,
         savePassword,
       );
       notify(
@@ -166,7 +147,14 @@ export default function NetworkDriveDialog({
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!shareName || !driveLetter || !username.trim() || !password) {
+    if (!shareName || !driveLetter) {
+      setError(
+        t(useGuest ? "app.networkDriveRequiredGuest" : "app.networkDriveRequired"),
+      );
+      setCanCleanup1219(false);
+      return;
+    }
+    if (!useGuest && (!username.trim() || !password)) {
       setError(t("app.networkDriveRequired"));
       setCanCleanup1219(false);
       return;
@@ -268,64 +256,21 @@ export default function NetworkDriveDialog({
               ))}
             </select>
           </label>
-          <label className="form-field">
-            <span>{t("app.networkDriveUser")}</span>
-            {peersLoading ? (
-              <select value={username} disabled>
-                <option value="">{t("app.loading")}</option>
-              </select>
-            ) : peersError ? (
-              <input
-                value={username}
-                autoComplete="off"
-                disabled={busy}
-                onChange={(event) => setUsername(event.target.value)}
-              />
-            ) : (
-              <select
-                value={username}
-                disabled={busy}
-                onChange={(event) => setUsername(event.target.value)}
-              >
-                <option value="">{t("app.networkDriveSelectUser")}</option>
-                {allowedUsers.map((user) => (
-                  <option key={user.name} value={user.name}>
-                    {user.name}
-                  </option>
-                ))}
-              </select>
-            )}
-          </label>
-          {peersError && (
-            <p className="form-error" role="alert">
-              {peersError}
-            </p>
-          )}
-          {!peersLoading && !peersError && allowedUsers.length === 0 && (
-            <p className="form-error" role="alert">
-              {t("app.networkDriveNoAllowedUsers")}
-            </p>
-          )}
-          <label className="form-field">
-            <span>{t("app.networkDrivePassword")}</span>
-            <input
-              type="password"
-              value={password}
-              autoFocus
-              autoComplete="new-password"
-              disabled={busy}
-              onChange={(event) => setPassword(event.target.value)}
-            />
-          </label>
-          <label className="checkbox-field">
-            <input
-              type="checkbox"
-              checked={savePassword}
-              disabled={busy}
-              onChange={(event) => setSavePassword(event.target.checked)}
-            />
-            <span>{t("app.networkDriveSavePassword")}</span>
-          </label>
+          <NetworkDriveCredentials
+            guestAvailable={guestAvailable}
+            useGuest={useGuest}
+            onUseGuestChange={setUseGuest}
+            username={username}
+            onUsernameChange={setUsername}
+            password={password}
+            onPasswordChange={setPassword}
+            savePassword={savePassword}
+            onSavePasswordChange={setSavePassword}
+            allowedUsers={allowedUsers}
+            peersLoading={peersLoading}
+            peersError={peersError}
+            busy={busy}
+          />
           {(error || emptyError) && (
             <p className="form-error" role="alert">
               {error || emptyError}
@@ -363,8 +308,7 @@ export default function NetworkDriveDialog({
                 busy ||
                 !shareName ||
                 !driveLetter ||
-                !username.trim() ||
-                !password
+                (!useGuest && (!username.trim() || !password))
               }
             >
               {submitting ? t("app.saving") : t("app.networkDriveAdd")}

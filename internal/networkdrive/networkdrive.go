@@ -144,10 +144,10 @@ func (m *Manager) MapDrive(drive, unc, username, password string, savePassword b
 		return err
 	}
 	username = strings.TrimSpace(username)
-	if username == "" {
+	if username == "" && password != "" {
 		return fmt.Errorf("Benutzer ist erforderlich")
 	}
-	if password == "" {
+	if username != "" && password == "" {
 		return fmt.Errorf("Passwort ist erforderlich")
 	}
 	return m.driver.MapDrive(drive, unc, username, password, savePassword)

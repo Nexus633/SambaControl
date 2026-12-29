@@ -37,26 +37,52 @@ func connectNetworkDrive(drive, unc, username, password string, savePassword boo
 	if err != nil {
 		return err
 	}
-	userPtr, err := syscall.UTF16PtrFromString(username)
-	if err != nil {
-		return err
-	}
-	pwPtr, err := syscall.UTF16PtrFromString(password)
-	if err != nil {
-		return err
-	}
 
 	resource := netResource{
 		dwType:       resourceTypeDisk,
 		lpLocalName:  localNamePtr,
 		lpRemoteName: remoteNamePtr,
 	}
-	code, _, _ := procWNetAddConnection2W.Call(
-		uintptr(unsafe.Pointer(&resource)),
-		uintptr(unsafe.Pointer(pwPtr)),
-		uintptr(unsafe.Pointer(userPtr)),
-		uintptr(ConnectFlags(savePassword)),
-	)
+	flags := uintptr(ConnectFlags(savePassword))
+
+	var code uintptr
+	if username == "" && password == "" {
+		// Try NULL/NULL first so existing Explorer guest sessions are reused cleanly;
+		// if Windows rejects the local user's implicit credentials (1326/86), retry
+		// with explicit empty strings (L""/L"") for an anonymous null session.
+		code, _, _ = procWNetAddConnection2W.Call(
+			uintptr(unsafe.Pointer(&resource)),
+			0,
+			0,
+			flags,
+		)
+		if code == 1326 || code == 86 {
+			emptyPtr, emptyErr := syscall.UTF16PtrFromString("")
+			if emptyErr == nil {
+				code, _, _ = procWNetAddConnection2W.Call(
+					uintptr(unsafe.Pointer(&resource)),
+					uintptr(unsafe.Pointer(emptyPtr)),
+					uintptr(unsafe.Pointer(emptyPtr)),
+					flags,
+				)
+			}
+		}
+	} else {
+		userPtr, err := syscall.UTF16PtrFromString(username)
+		if err != nil {
+			return err
+		}
+		pwPtr, err := syscall.UTF16PtrFromString(password)
+		if err != nil {
+			return err
+		}
+		code, _, _ = procWNetAddConnection2W.Call(
+			uintptr(unsafe.Pointer(&resource)),
+			uintptr(unsafe.Pointer(pwPtr)),
+			uintptr(unsafe.Pointer(userPtr)),
+			flags,
+		)
+	}
 	if code != 0 {
 		errno := syscall.Errno(code)
 		return &CommandError{
