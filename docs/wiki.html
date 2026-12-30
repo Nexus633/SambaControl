@@ -84,7 +84,7 @@
           class="wiki-search-input"
           type="search"
           data-i18n-placeholder="wiki.searchPlaceholder"
-          placeholder="Stichwort filtern (z. B. sudo, 1219, ACL)..."
+          placeholder="Stichwort filtern (z. B. SSH-Agent, sudo, 1219, ACL)..."
         >
       </search>
 
@@ -92,18 +92,23 @@
         <li class="wiki-nav-group-label" data-i18n="wiki.groupStart">Einstieg</li>
         <li><a class="wiki-nav-link is-active" href="#erste-schritte" data-i18n="wiki.nav1">Erste Schritte &amp; Setup</a></li>
         <li><a class="wiki-nav-link" href="#config-layout" data-i18n="wiki.nav2">Config-Layout (smb.d)</a></li>
-        <li class="wiki-nav-group-label" data-i18n="wiki.groupOps">Betrieb &amp; Sicherheit</li>
+        <li class="wiki-nav-group-label" data-i18n="wiki.groupSecurity">Sicherheit</li>
+        <li><a class="wiki-nav-link" href="#ssh-auth" data-i18n="wiki.navAuth">Authentifizierung &amp; SSH-Keys</a></li>
         <li><a class="wiki-nav-link" href="#ssh-security" data-i18n="wiki.nav3">SSH-Sicherheit &amp; known_hosts</a></li>
+        <li class="wiki-nav-group-label" data-i18n="wiki.groupOps">Betrieb</li>
         <li><a class="wiki-nav-link" href="#shares-acls" data-i18n="wiki.nav4">Freigaben, Rechte &amp; ACLs</a></li>
         <li><a class="wiki-nav-link" href="#network-drives" data-i18n="wiki.nav5">Netzlaufwerke &amp; Fehler 1219</a></li>
         <li class="wiki-nav-group-label" data-i18n="wiki.groupHelp">Wartung &amp; Hilfe</li>
         <li><a class="wiki-nav-link" href="#updates-backups" data-i18n="wiki.nav6">SmartScreen, SHA-256 &amp; Backups</a></li>
         <li><a class="wiki-nav-link" href="#faq" data-i18n="wiki.nav7">Häufige Fragen (FAQ)</a></li>
+        <li><a class="wiki-nav-link" href="#community" data-i18n="wiki.nav8">Mitwirken &amp; Richtlinien</a></li>
       </ul>
 
       <div class="wiki-sidebar-links">
         <a href="https://github.com/Nexus633/SambaControl/issues" target="_blank" rel="noreferrer">GitHub Issues</a>
         <a href="https://github.com/Nexus633/SambaControl/blob/main/ROADMAP.md" target="_blank" rel="noreferrer" data-i18n="footer.roadmap">Roadmap</a>
+        <a href="https://github.com/Nexus633/SambaControl/blob/main/docs/de/CONTRIBUTING.md" data-href-de="https://github.com/Nexus633/SambaControl/blob/main/docs/de/CONTRIBUTING.md" data-href-en="https://github.com/Nexus633/SambaControl/blob/main/CONTRIBUTING.md" target="_blank" rel="noreferrer" data-i18n="footer.contributing">Mitwirken (CONTRIBUTING.md)</a>
+        <a href="https://github.com/Nexus633/SambaControl/blob/main/docs/de/SECURITY.md" data-href-de="https://github.com/Nexus633/SambaControl/blob/main/docs/de/SECURITY.md" data-href-en="https://github.com/Nexus633/SambaControl/blob/main/SECURITY.md" target="_blank" rel="noreferrer" data-i18n="footer.security">Sicherheitsrichtlinie (SECURITY.md)</a>
         <a href="https://github.com/Nexus633/SambaControl/blob/main/TRADEMARK.md" target="_blank" rel="noreferrer" data-i18n="footer.trademark">Markenhinweis (TRADEMARK.md)</a>
       </div>
     </aside>
@@ -200,6 +205,7 @@ su - sambaadmin -c "sudo -v"</code></pre>
               <pre role="region" aria-label="Setup SSH key authentication" tabindex="0"><code id="cmd-ssh-key">ssh-keygen -t ed25519
 type $env:USERPROFILE\.ssh\id_ed25519.pub | ssh USER@SERVER_IP "mkdir -p ~/.ssh &amp;&amp; chmod 700 ~/.ssh &amp;&amp; cat &gt;&gt; ~/.ssh/authorized_keys &amp;&amp; chmod 600 ~/.ssh/authorized_keys"</code></pre>
             </div>
+            <p data-min-version="1.2" data-i18n="wiki.s4AgentHint">Tipp: Eine ausführliche Anleitung inklusive SSH-Agent-Einrichtung und Schlüssel-Widerruf findest du in der Sektion „Sicherheit → Authentifizierung &amp; SSH-Agent“.</p>
           </section>
 
           <section class="wiki-step">
@@ -275,6 +281,217 @@ type $env:USERPROFILE\.ssh\id_ed25519.pub | ssh USER@SERVER_IP "mkdir -p ~/.ssh 
               loading="lazy"
             >
           </button>
+        </article>
+
+        <article id="ssh-auth" class="wiki-article">
+          <h2 data-max-version="1.1" data-i18n="wiki.authTitleV11">Authentifizierung &amp; SSH-Schlüssel</h2>
+          <h2 data-min-version="1.2" data-i18n="wiki.authTitle">Authentifizierung, SSH-Schlüssel &amp; SSH-Agent</h2>
+          <p data-max-version="1.1" data-i18n="wiki.authLeadV11">Samba Control unterstützt mehrere sichere Anmeldearten — von einmaliger Passwortabfrage über Windows DPAPI bis hin zu lokal geschützten SSH-Schlüsseldateien.</p>
+          <p data-min-version="1.2" data-i18n="wiki.authLead">Samba Control unterstützt mehrere sichere Anmeldearten — von einmaliger Passwortabfrage über lokal geschützte Schlüsseldateien bis hin zur komfortablen SSH-Agent-Integration.</p>
+
+          <h3 data-i18n="wiki.authMethodsTitle">Alle Anmeldearten im Vergleich</h3>
+          <div class="wiki-table-wrap">
+            <table class="wiki-table">
+              <thead>
+                <tr>
+                  <th data-i18n="wiki.authColMethod">Anmeldeart</th>
+                  <th data-i18n="wiki.authColStorage">Speicherung</th>
+                  <th data-i18n="wiki.authColInput">Passphrase / Eingabe</th>
+                  <th data-i18n="wiki.authColIdeal">Ideal für</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td data-i18n="wiki.authM1Name">Beim Verbinden wählen</td>
+                  <td data-i18n="wiki.authM1Store">Nichts gespeichert</td>
+                  <td data-i18n="wiki.authM1Input">Eingabe bei jeder Verbindung</td>
+                  <td data-i18n="wiki.authM1Ideal">Geteilte Rechner &amp; seltene Wartung</td>
+                </tr>
+                <tr>
+                  <td data-i18n="wiki.authM2Name">SSH-Passwort (DPAPI)</td>
+                  <td data-i18n="wiki.authM2Store">Windows DPAPI (benutzer- &amp; gerätegebunden)</td>
+                  <td data-i18n="wiki.authM2Input">Schnellverbindung ohne Tippen</td>
+                  <td data-i18n="wiki.authM2Ideal">Schneller Einstieg ohne SSH-Schlüssel</td>
+                </tr>
+                <tr>
+                  <td data-i18n="wiki.authM3Name">Privater SSH-Schlüssel (Datei)</td>
+                  <td data-i18n="wiki.authM3Store">Nur Dateipfad im Profil</td>
+                  <td data-i18n="wiki.authM3Input">Passphrase einmal pro Sitzung im RAM</td>
+                  <td data-i18n="wiki.authM3Ideal">Vorhandene Key-Dateien ohne Agent</td>
+                </tr>
+                <tr data-min-version="1.2">
+                  <td>
+                    <span data-i18n="wiki.authM4Name">SSH-Agent (OpenSSH / Pageant)</span>
+                    <span class="version-pill">v1.2.x</span>
+                  </td>
+                  <td data-i18n="wiki.authM4Store">Nur Flag im Profil (kein Key/Secret in der App)</td>
+                  <td data-i18n="wiki.authM4Input">Einmal im Agent entsperren, danach Quick-Connect &amp; Tray Quick-Mount</td>
+                  <td data-i18n="wiki.authM4Ideal">Empfohlen für täglichen Betrieb, Passwortmanager &amp; Hardware-Keys</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="notice-box" data-max-version="1.1">
+            <span data-i18n="wiki.authV12PreviewNote">Hinweis: Die SSH-Agent-Integration (Windows OpenSSH-Agent / Pageant) ist ab v1.2.0 enthalten. Schalte oben links unter „Dokumentations-Version“ auf „v1.2.x (Vorschau)“, um die komplette SSH-Agent-Erklärung und Einrichtung anzuzeigen.</span>
+          </div>
+
+          <section data-min-version="1.2">
+            <h3>
+              <span data-i18n="wiki.agentHowTitle">Wie der SSH-Agent funktioniert &amp; welche Vorteile er bietet</span>
+              <span class="version-pill">v1.2.x</span>
+            </h3>
+            <p data-i18n="wiki.agentHowP1">Beim Anmelden mit „SSH-Agent“ öffnet Samba Control keine private Schlüsseldatei selbst. Stattdessen sendet die App die Signieranfrage lokal an den laufenden SSH-Agent — der private Schlüssel verlässt den Agent-Prozess nie.</p>
+            <ul>
+              <li data-i18n="wiki.agentBen1">Passphrase nicht ständig neu tippen: Schlüssel einmal im Agent entsperren; Quick-Connect und Tray-Quick-Mount verbinden danach ohne erneute Passphrase-Abfrage.</li>
+              <li data-i18n="wiki.agentBen2">Strikte Schlüssel-Isolation: Samba Control sieht ausschließlich öffentliche Schlüssel und SHA-256-Fingerabdrücke — niemals den privaten Schlüssel.</li>
+              <li data-i18n="wiki.agentBen3">Passwortmanager &amp; Hardware-Tokens: Funktioniert nahtlos mit dem Windows OpenSSH Agent sowie kompatiblen Agents von 1Password, KeePassXC, Bitwarden oder YubiKey.</li>
+              <li data-i18n="wiki.agentBen4">Kein Dateipfad pro Server nötig: Der Agent bietet passende geladene Schlüssel automatisch für beliebige Serverprofile an.</li>
+            </ul>
+            <div class="notice-box" style="margin-top: 12px;">
+              <span data-i18n="wiki.agentNoPuttyNote">Kein PuTTY nötig: Windows 10 und 11 bringen den nativen OpenSSH-Agent (\\.\pipe\openssh-ssh-agent) bereits eingebaut mit. PuTTY Pageant wird zusätzlich als optionaler Fallback unterstützt, muss aber nicht installiert werden.</span>
+            </div>
+          </section>
+
+          <h3 data-max-version="1.1" data-i18n="wiki.keyGuideTitleV11">Anleitung: SSH-Schlüssel erstellen &amp; auf den Server kopieren</h3>
+          <h3 data-min-version="1.2" data-i18n="wiki.keyGuideTitle">Anleitung: SSH-Schlüssel erstellen, auf den Server kopieren &amp; mit SSH-Agent nutzen</h3>
+          <div class="wiki-steps">
+            <section class="wiki-step">
+              <h3 data-i18n="wiki.keyStep1Title">Ed25519-Schlüssel mit Passphrase unter Windows erstellen</h3>
+              <p data-i18n="wiki.keyStep1P1">Öffne eine normale PowerShell (ohne Adminrechte) und erzeuge ein modernes Ed25519-Schlüsselpaar. Vergib bei der Abfrage unbedingt eine sichere Passphrase zum Schutz des privaten Schlüssels:</p>
+              <div class="code-block">
+                <div class="code-block-header">
+                  <span>Windows PowerShell</span>
+                  <button type="button" class="copy-btn" data-copy-target="cmd-guide-keygen" data-i18n="wiki.copy">Kopieren</button>
+                </div>
+                <pre role="region" aria-label="Generate Ed25519 SSH key" tabindex="0"><code id="cmd-guide-keygen">ssh-keygen -t ed25519 -C "sambacontrol-windows"</code></pre>
+              </div>
+              <p data-i18n="wiki.keyStep1Hint">Dabei entstehen unter %USERPROFILE%\.ssh\ zwei Dateien: id_ed25519 (privat — niemals weitergeben!) und id_ed25519.pub (öffentlich — für den Server).</p>
+            </section>
+
+            <section class="wiki-step">
+              <h3 data-i18n="wiki.keyStep2Title">Öffentlichen Schlüssel auf den Linux-Server kopieren &amp; testen</h3>
+              <p data-i18n="wiki.keyStep2P1">Übertrage den Inhalt von id_ed25519.pub in die Datei ~/.ssh/authorized_keys deines Linux-Benutzers (Platzhalter USER und SERVER_IP anpassen):</p>
+              <div class="code-block">
+                <div class="code-block-header">
+                  <span>Windows PowerShell</span>
+                  <button type="button" class="copy-btn" data-copy-target="cmd-guide-copyid" data-i18n="wiki.copy">Kopieren</button>
+                </div>
+                <pre role="region" aria-label="Copy public key to Linux server" tabindex="0"><code id="cmd-guide-copyid">type $env:USERPROFILE\.ssh\id_ed25519.pub | ssh USER@SERVER_IP "mkdir -p ~/.ssh &amp;&amp; chmod 700 ~/.ssh &amp;&amp; cat &gt;&gt; ~/.ssh/authorized_keys &amp;&amp; chmod 600 ~/.ssh/authorized_keys"</code></pre>
+              </div>
+              <div class="code-block">
+                <div class="code-block-header">
+                  <span>Login-Test (PowerShell)</span>
+                  <button type="button" class="copy-btn" data-copy-target="cmd-guide-test" data-i18n="wiki.copy">Kopieren</button>
+                </div>
+                <pre role="region" aria-label="Test SSH key login" tabindex="0"><code id="cmd-guide-test">ssh USER@SERVER_IP</code></pre>
+              </div>
+              <p data-i18n="wiki.keyStep2Hint">Beim Test solltest du nun nach deiner Key-Passphrase (statt nach dem Server-Passwort) gefragt werden.</p>
+            </section>
+
+            <section class="wiki-step" data-min-version="1.2">
+              <h3>
+                <span data-i18n="wiki.keyStep3Title">Windows OpenSSH-Agent einmalig aktivieren</span>
+                <span class="version-pill">v1.2.x</span>
+              </h3>
+              <p data-i18n="wiki.keyStep3P1">Unter Windows ist der OpenSSH-Agent-Dienst standardmäßig deaktiviert. Aktiviere ihn einmalig in einer PowerShell als Administrator:</p>
+              <div class="code-block">
+                <div class="code-block-header">
+                  <span>PowerShell (Administrator)</span>
+                  <button type="button" class="copy-btn" data-copy-target="cmd-guide-agent-service" data-i18n="wiki.copy">Kopieren</button>
+                </div>
+                <pre role="region" aria-label="Enable Windows OpenSSH Agent" tabindex="0"><code id="cmd-guide-agent-service">Set-Service -Name ssh-agent -StartupType Automatic
+Start-Service ssh-agent
+Get-Service ssh-agent</code></pre>
+              </div>
+            </section>
+
+            <section class="wiki-step" data-min-version="1.2">
+              <h3>
+                <span data-i18n="wiki.keyStep4Title">Schlüssel in den SSH-Agent laden &amp; prüfen</span>
+                <span class="version-pill">v1.2.x</span>
+              </h3>
+              <p data-i18n="wiki.keyStep4P1">Füge deinen privaten Schlüssel nun in einer normalen PowerShell zum Agent hinzu und gib die Passphrase einmalig ein:</p>
+              <div class="code-block">
+                <div class="code-block-header">
+                  <span>Windows PowerShell</span>
+                  <button type="button" class="copy-btn" data-copy-target="cmd-guide-agent-add" data-i18n="wiki.copy">Kopieren</button>
+                </div>
+                <pre role="region" aria-label="Add SSH key to agent" tabindex="0"><code id="cmd-guide-agent-add">ssh-add $env:USERPROFILE\.ssh\id_ed25519
+ssh-add -l</code></pre>
+              </div>
+              <p data-i18n="wiki.keyStep4Hint">Der Windows-OpenSSH-Agent merkt sich den Schlüssel benutzergebunden (DPAPI-geschützt) über Neustarts hinweg. Mit ssh-add -l siehst du jederzeit alle geladenen Fingerabdrücke.</p>
+            </section>
+
+            <section class="wiki-step" data-min-version="1.2">
+              <h3>
+                <span data-i18n="wiki.keyStep5Title">In Samba Control aktivieren &amp; per Schnellverbindung nutzen</span>
+                <span class="version-pill">v1.2.x</span>
+              </h3>
+              <ol>
+                <li data-i18n="wiki.keyStep5Li1">Öffne oder erstelle dein Serverprofil und wähle bei „Anmeldeart“ den Eintrag „SSH-Agent (OpenSSH / Pageant)“.</li>
+                <li data-i18n="wiki.keyStep5Li2">Prüfe im Statusbanner, ob „OpenSSH-Agent aktiv (X Schlüssel geladen)“ erscheint (bei Bedarf auf „Aktualisieren“ klicken), und speichere das Profil.</li>
+                <li data-i18n="wiki.keyStep5Li3">Klicke in der Seitenleiste auf das Play-Symbol (Schnellverbindung) oder nutze das Tray-Quick-Mount-Menü — die Anmeldung erfolgt ab sofort ohne wiederholte Passphrase-Eingabe.</li>
+              </ol>
+            </section>
+          </div>
+
+          <h3 data-i18n="wiki.keyRemoveTitle">Schlüssel wieder entfernen &amp; Zugänge widerrufen</h3>
+          <p data-i18n="wiki.keyRemoveLead">Wenn ein Schlüssel nicht mehr benötigt wird, ein Gerät außer Dienst geht oder du Zugänge rotieren möchtest, gehst du in drei klaren Schritten vor:</p>
+          <div class="wiki-steps">
+            <section class="wiki-step" data-min-version="1.2">
+              <h3>
+                <span data-i18n="wiki.keyRemStep1Title">Schlüssel aus dem Windows SSH-Agent entladen</span>
+                <span class="version-pill">v1.2.x</span>
+              </h3>
+              <p data-i18n="wiki.keyRemStep1P1">Entferne entweder einen einzelnen Schlüssel oder alle geladenen Schlüssel aus dem laufenden Agent (die lokalen Dateien bleiben dabei noch erhalten):</p>
+              <div class="code-block">
+                <div class="code-block-header">
+                  <span>Windows PowerShell</span>
+                  <button type="button" class="copy-btn" data-copy-target="cmd-guide-agent-remove" data-i18n="wiki.copy">Kopieren</button>
+                </div>
+                <pre role="region" aria-label="Remove SSH key from agent" tabindex="0"><code id="cmd-guide-agent-remove"># Einzelnen Schlüssel aus dem Agent entfernen:
+ssh-add -d $env:USERPROFILE\.ssh\id_ed25519
+
+# Alle geladenen Schlüssel aus dem Agent entfernen:
+ssh-add -D
+
+# Prüfen (sollte leer sein):
+ssh-add -l</code></pre>
+              </div>
+            </section>
+
+            <section class="wiki-step">
+              <h3 data-i18n="wiki.keyRemStep2Title">Öffentlichen Schlüssel auf dem Linux-Server widerrufen</h3>
+              <p data-i18n="wiki.keyRemStep2P1">Damit sich niemand mehr mit dem alten Schlüssel am Server anmelden kann, entferne die entsprechende Zeile aus ~/.ssh/authorized_keys auf dem Linux-Host:</p>
+              <div class="code-block">
+                <div class="code-block-header">
+                  <span>Linux Shell (als SSH-Benutzer)</span>
+                  <button type="button" class="copy-btn" data-copy-target="cmd-guide-revoke-server" data-i18n="wiki.copy">Kopieren</button>
+                </div>
+                <pre role="region" aria-label="Revoke public key on Linux server" tabindex="0"><code id="cmd-guide-revoke-server"># Alle autorisierten Schlüssel mit Zeilennummer anzeigen:
+nl -ba ~/.ssh/authorized_keys
+
+# Gewünschte Zeile (z. B. mit Kommentar "sambacontrol-windows") entfernen:
+nano ~/.ssh/authorized_keys</code></pre>
+              </div>
+            </section>
+
+            <section class="wiki-step">
+              <h3 data-i18n="wiki.keyRemStep3Title">Lokale Schlüsseldateien löschen &amp; Profil anpassen</h3>
+              <p data-i18n="wiki.keyRemStep3P1">Falls du den Schlüssel komplett ausmustern möchtest, lösche abschließend das lokale Schlüsselpaar unter Windows und stelle das Serverprofil in Samba Control auf eine andere Anmeldeart (oder einen neuen Schlüssel) um:</p>
+              <div class="code-block">
+                <div class="code-block-header">
+                  <span>Windows PowerShell</span>
+                  <button type="button" class="copy-btn" data-copy-target="cmd-guide-delete-local" data-i18n="wiki.copy">Kopieren</button>
+                </div>
+                <pre role="region" aria-label="Delete local SSH key files" tabindex="0"><code id="cmd-guide-delete-local">Remove-Item $env:USERPROFILE\.ssh\id_ed25519, $env:USERPROFILE\.ssh\id_ed25519.pub</code></pre>
+              </div>
+              <div class="notice-box" style="margin-top: 12px;">
+                <span data-i18n="wiki.keyRemLockoutNote">Aussperr-Schutz: Bevor du einen Schlüssel aus ~/.ssh/authorized_keys entfernst oder lokal löschst, prüfe unbedingt, dass ein alternativer Zugang (z. B. ein neuer Schlüssel oder Passwort-Login) funktioniert.</span>
+              </div>
+            </section>
+          </div>
         </article>
 
         <article id="ssh-security" class="wiki-article">
@@ -404,7 +621,69 @@ net use \\SERVERNAME\IPC$ /delete</code></pre>
                 <p data-i18n="wiki.v12A6">Nein. quick-mount.json speichert ausschließlich nicht-geheime Verlaufsdaten (Server-ID, Freigabename, Laufwerksbuchstabe). Gespeicherte SSH-Passwörter liegen weiterhin separat DPAPI-verschlüsselt vor; SMB-Zugangsdaten werden nur bei explizitem Opt-in direkt an Windows übergeben.</p>
               </div>
             </details>
+            <details data-min-version="1.2">
+              <summary>
+                <span data-i18n="wiki.v12Q7">Muss ich PuTTY / Pageant installieren, um den SSH-Agent zu nutzen?</span>
+                <span class="version-pill">v1.2.x</span>
+              </summary>
+              <div class="faq-body">
+                <p data-i18n="wiki.v12A7">Nein. Windows 10 und 11 bringen den OpenSSH-Agent bereits eingebaut mit. Samba Control nutzt diesen (und kompatible Passwortmanager wie 1Password oder KeePassXC) bevorzugt; PuTTY Pageant ist lediglich ein optionaler Fallback.</p>
+              </div>
+            </details>
+            <details data-min-version="1.2">
+              <summary>
+                <span data-i18n="wiki.v12Q8">Was ist der Unterschied zwischen „Privater SSH-Schlüssel“ und „SSH-Agent“?</span>
+                <span class="version-pill">v1.2.x</span>
+              </summary>
+              <div class="faq-body">
+                <p data-i18n="wiki.v12A8">Bei „Privater SSH-Schlüssel“ liest Samba Control die angegebene Key-Datei direkt und fragt eine gesetzte Passphrase pro Sitzung neu ab. Beim „SSH-Agent“ bleibt der Schlüssel isoliert im Agent (oder Passwortmanager), sodass Quick-Connect und Tray-Quick-Mount ohne erneute Passphrase-Eingabe funktionieren.</p>
+              </div>
+            </details>
           </section>
+        </article>
+
+        <article id="community" class="wiki-article">
+          <h2 data-i18n="wiki.commTitle">Mitwirken, Fehler melden &amp; Richtlinien</h2>
+          <p data-i18n="wiki.commLead">Samba Control lebt von Feedback aus der Praxis. Egal ob Bug-Report, Feature-Wunsch, Übersetzung oder Pull Request — Beiträge auf Deutsch und Englisch sind gleichermaßen willkommen.</p>
+
+          <div class="wiki-steps">
+            <section class="wiki-step">
+              <h3 data-i18n="wiki.commContribTitle">Mitwirken &amp; Pull Requests (CONTRIBUTING.md)</h3>
+              <p data-i18n="wiki.commContribP1">Alle Regeln zu Branching (Ziel-Branch dev), Conventional Commits, dem 400-Zeilen-Limit, i18n-Synchronität (de.json / en.json) und den Pflicht-Checks findest du im Beitrags-Leitfaden:</p>
+              <ul>
+                <li><a href="https://github.com/Nexus633/SambaControl/blob/main/docs/de/CONTRIBUTING.md" data-href-de="https://github.com/Nexus633/SambaControl/blob/main/docs/de/CONTRIBUTING.md" data-href-en="https://github.com/Nexus633/SambaControl/blob/main/CONTRIBUTING.md" target="_blank" rel="noreferrer" data-i18n="wiki.commContribLink">Beitrags-Leitfaden öffnen (CONTRIBUTING.md)</a></li>
+                <li><a href="https://github.com/Nexus633/SambaControl/blob/main/DEVELOPMENT.md" target="_blank" rel="noreferrer" data-i18n="wiki.commDevLink">Entwickler- &amp; Build-Anleitung (DEVELOPMENT.md)</a></li>
+                <li><a href="https://github.com/Nexus633/SambaControl/blob/main/AGENTS.md" target="_blank" rel="noreferrer" data-i18n="wiki.commAgentsLink">Architektur- &amp; Qualitätsrichtlinien (AGENTS.md)</a></li>
+              </ul>
+            </section>
+
+            <section class="wiki-step">
+              <h3 data-i18n="wiki.commSecTitle">Sicherheitslücken privat melden (SECURITY.md)</h3>
+              <p data-i18n="wiki.commSecP1">Bitte melde Sicherheitsprobleme niemals öffentlich in einem GitHub-Issue, sondern nutze das private GitHub Security Advisory, damit wir vor der Veröffentlichung einen Fix bereitstellen können:</p>
+              <ul>
+                <li><a href="https://github.com/Nexus633/SambaControl/security/advisories/new" target="_blank" rel="noreferrer" data-i18n="wiki.commSecReportLink">Sicherheitslücke privat melden (GitHub Security Advisory)</a></li>
+                <li><a href="https://github.com/Nexus633/SambaControl/blob/main/docs/de/SECURITY.md" data-href-de="https://github.com/Nexus633/SambaControl/blob/main/docs/de/SECURITY.md" data-href-en="https://github.com/Nexus633/SambaControl/blob/main/SECURITY.md" target="_blank" rel="noreferrer" data-i18n="wiki.commSecPolicyLink">Sicherheitsrichtlinie lesen (SECURITY.md)</a></li>
+              </ul>
+            </section>
+
+            <section class="wiki-step">
+              <h3 data-i18n="wiki.commIssueTitle">Bugs melden &amp; neue Funktionen vorschlagen</h3>
+              <p data-i18n="wiki.commIssueP1">Auf GitHub stehen strukturierte Formulare bereit (auf Deutsch und Englisch ausfüllbar). Wichtig: Poste in öffentlichen Issues niemals Passwörter, Passphrases oder private SSH-Schlüssel.</p>
+              <ul>
+                <li><a href="https://github.com/Nexus633/SambaControl/issues/new/choose" target="_blank" rel="noreferrer" data-i18n="wiki.commIssueLink">Neues Issue / Feature-Request erstellen</a></li>
+                <li><a href="https://github.com/Nexus633/SambaControl/blob/main/ROADMAP.md" target="_blank" rel="noreferrer" data-i18n="wiki.commRoadmapLink">Geplante Features auf der Roadmap ansehen</a></li>
+              </ul>
+            </section>
+
+            <section class="wiki-step">
+              <h3 data-i18n="wiki.commConductTitle">Verhaltenskodex &amp; Markenhinweis</h3>
+              <p data-i18n="wiki.commConductP1">Für ein respektvolles Miteinander gilt der Contributor Covenant v2.1; rechtliche Hinweise zur Marke „Samba“ stehen in TRADEMARK.md:</p>
+              <ul>
+                <li><a href="https://github.com/Nexus633/SambaControl/blob/main/CODE_OF_CONDUCT.md" target="_blank" rel="noreferrer" data-i18n="wiki.commConductLink">Verhaltenskodex (CODE_OF_CONDUCT.md)</a></li>
+                <li><a href="https://github.com/Nexus633/SambaControl/blob/main/TRADEMARK.md" target="_blank" rel="noreferrer" data-i18n="wiki.commTrademarkLink">Markenhinweis (TRADEMARK.md)</a></li>
+              </ul>
+            </section>
+          </div>
         </article>
 
         <nav id="wiki-pager" class="wiki-pager" aria-label="Chapter navigation">

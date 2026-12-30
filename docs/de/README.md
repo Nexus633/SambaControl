@@ -12,7 +12,7 @@
 [![GitHub Sterne](https://img.shields.io/github/stars/Nexus633/SambaControl?style=flat-square&label=Sterne&color=2410c3)](https://github.com/Nexus633/SambaControl/stargazers)
 [![Sponsor](https://img.shields.io/badge/Sponsor-GitHub%20Sponsors-ea4aaa?style=flat-square&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/Nexus633)
 
-**[English](../../README.md)** · **Deutsch** · **[Changelog](../../CHANGELOG.md)** · **[Roadmap](../../ROADMAP.md)** · **[Markenhinweis](../../TRADEMARK.md)**
+**[English](../../README.md)** · **Deutsch** · **[Changelog](../../CHANGELOG.md)** · **[Roadmap](../../ROADMAP.md)** · **[Mitwirken](CONTRIBUTING.md)** · **[Sicherheit](SECURITY.md)** · **[Markenhinweis](../../TRADEMARK.md)**
 
 </div>
 

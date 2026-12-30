@@ -129,6 +129,11 @@
       if (altKey && d[altKey] !== undefined) img.setAttribute("alt", d[altKey]);
     });
 
+    document.querySelectorAll("a[data-href-de][data-href-en]").forEach(function (link) {
+      var nextHref = currentLang === "en" ? link.dataset.hrefEn : link.dataset.hrefDe;
+      if (nextHref && link.getAttribute("href") !== nextHref) link.setAttribute("href", nextHref);
+    });
+
     document.querySelectorAll("[data-lang-btn]").forEach(function (btn) {
       btn.setAttribute("aria-pressed", btn.dataset.langBtn === currentLang ? "true" : "false");
     });

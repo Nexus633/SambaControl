@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Wiki & Troubleshooting
+    url: https://nexus633.github.io/SambaControl/wiki.html
+    about: Step-by-step setup, SSH Agent guide, POSIX ACLs, Windows Error 1219, and SmartScreen verification.
+  - name: Roadmap
+    url: https://github.com/Nexus633/SambaControl/blob/main/ROADMAP.md
+    about: Check planned features and upcoming milestones before opening a feature request.
+  - name: Security Vulnerability (Private Report)
+    url: https://github.com/Nexus633/SambaControl/security/advisories/new
+    about: Please report security issues privately instead of opening a public issue.
