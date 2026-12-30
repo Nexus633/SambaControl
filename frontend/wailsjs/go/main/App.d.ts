@@ -7,12 +7,14 @@ import {serverprofile} from '../models';
 import {sshclient} from '../models';
 import {applog} from '../models';
 import {appsettings} from '../models';
+import {appcore} from '../models';
 import {sambaconnections} from '../models';
 import {sambalogs} from '../models';
 import {serversettings} from '../models';
 import {networkdrive} from '../models';
 import {sambagroups} from '../models';
 import {sambausers} from '../models';
+import {options} from '../models';
 
 export function AddNetworkDrive(arg1:string,arg2:string,arg3:string,arg4:string,arg5:string,arg6:boolean):Promise<void>;
 
@@ -28,9 +30,15 @@ export function CheckDirectoryAccess(arg1:string,arg2:string,arg3:string):Promis
 
 export function CheckForUpdates():Promise<updater.Status>;
 
+export function CleanupHostNetworkSessions(arg1:string):Promise<number>;
+
 export function CleanupServerNetworkSessions(arg1:string):Promise<number>;
 
 export function ClearAppLogs():Promise<void>;
+
+export function CloseQuickMountWindow():Promise<void>;
+
+export function ConfirmMinimizeToTray():Promise<void>;
 
 export function ConfirmQuit():Promise<void>;
 
@@ -66,6 +74,8 @@ export function DownloadUpdate():Promise<updater.Status>;
 
 export function ExportBackup(arg1:string,arg2:string,arg3:string):Promise<string>;
 
+export function ForceQuit():Promise<void>;
+
 export function ForceRemoveNetworkDrive(arg1:string):Promise<void>;
 
 export function GetAppLogs(arg1:number):Promise<Array<applog.Entry>>;
@@ -73,6 +83,8 @@ export function GetAppLogs(arg1:number):Promise<Array<applog.Entry>>;
 export function GetAppSettings():Promise<appsettings.Settings>;
 
 export function GetAppVersion():Promise<string>;
+
+export function GetQuickMountData():Promise<appcore.QuickMountData>;
 
 export function GetSambaConfig(arg1:string):Promise<string>;
 
@@ -85,6 +97,8 @@ export function GetSambaLogsFromSource(arg1:string,arg2:number,arg3:string,arg4:
 export function GetServerPassword(arg1:string):Promise<string>;
 
 export function GetServerSettings(arg1:string):Promise<serversettings.Settings>;
+
+export function HideToTray():Promise<void>;
 
 export function ImportBackup(arg1:string,arg2:string):Promise<string>;
 
@@ -106,11 +120,19 @@ export function ListServerProfiles():Promise<Array<serverprofile.Profile>>;
 
 export function ListShares(arg1:string):Promise<Array<sambashares.Share>>;
 
+export function LoadQuickMountServerShares(arg1:appcore.QuickMountConnectRequest):Promise<appcore.QuickMountSharesResult>;
+
+export function OnSecondInstance(arg1:options.SecondInstanceData):Promise<void>;
+
+export function OpenQuickMountWindow(arg1:appcore.QuickMountRequest):Promise<void>;
+
 export function PrepareServer(arg1:string):Promise<hostprobe.Facts>;
 
 export function PreviewSambaBackup(arg1:string,arg2:string):Promise<sambashares.BackupPreview>;
 
 export function ProbeServer(arg1:string):Promise<hostprobe.Facts>;
+
+export function QuickConnectNetworkDrive(arg1:appcore.QuickConnectDriveRequest):Promise<void>;
 
 export function RecordAppEvent(arg1:string,arg2:string,arg3:string):Promise<void>;
 
@@ -118,11 +140,15 @@ export function RecordAppEventWithParams(arg1:string,arg2:string,arg3:string,arg
 
 export function RemoveNetworkDrive(arg1:string):Promise<void>;
 
+export function RemoveQuickMountEntry(arg1:string,arg2:string):Promise<void>;
+
 export function RemoveSambaFirewall(arg1:string):Promise<hostprobe.Facts>;
 
 export function RemoveSambaGroupMember(arg1:string,arg2:string,arg3:string):Promise<void>;
 
 export function ReplaceServerHostKey(arg1:serverprofile.Profile,arg2:string):Promise<void>;
+
+export function RequestQuitFromTray():Promise<void>;
 
 export function RestoreSambaBackup(arg1:string,arg2:string):Promise<sambashares.BackupEntry>;
 
@@ -141,6 +167,10 @@ export function SelectPrivateKeyFile(arg1:string,arg2:string,arg3:string):Promis
 export function SetHasUnsavedChanges(arg1:boolean):Promise<void>;
 
 export function SetServerSudoPassword(arg1:string,arg2:string):Promise<void>;
+
+export function ShouldStartHidden(arg1:Array<string>):Promise<boolean>;
+
+export function ShowMainWindow():Promise<void>;
 
 export function TrustServerHostKey(arg1:serverprofile.Profile,arg2:string):Promise<void>;
 

@@ -178,6 +178,27 @@ export function installBackend() {
     SelectPrivateKeyFile: vi.fn().mockResolvedValue(""),
     SetHasUnsavedChanges: vi.fn().mockResolvedValue(undefined),
     ConfirmQuit: vi.fn().mockResolvedValue(undefined),
+    ConfirmMinimizeToTray: vi.fn().mockResolvedValue(undefined),
+    CloseQuickMountWindow: vi.fn().mockResolvedValue(undefined),
+    ShowMainWindow: vi.fn().mockResolvedValue(undefined),
+    GetQuickMountData: vi.fn().mockResolvedValue({
+      profiles: profiles.map((profile) => ({ ...profile })),
+      sharesByProfile: {
+        "srv-1": [{ name: "media", comment: "Media", guestOK: false }],
+      },
+      recentMounts: [],
+      activeMappings: [],
+      freeDrives: ["Z:", "Y:"],
+    }),
+    LoadQuickMountServerShares: vi.fn().mockResolvedValue({
+      connected: true,
+      shares: [{ name: "media", comment: "Media", guestOK: false }],
+      users: [{ name: "alice", uid: "1001" }],
+      groups: [],
+    }),
+    QuickConnectNetworkDrive: vi.fn().mockResolvedValue(undefined),
+    CleanupHostNetworkSessions: vi.fn().mockResolvedValue(1),
+    RemoveQuickMountEntry: vi.fn().mockResolvedValue(undefined),
   };
   Object.defineProperty(window, "go", {
     configurable: true,

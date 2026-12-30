@@ -2,6 +2,7 @@ package appcore
 
 import (
 	"fmt"
+	"os"
 	"strings"
 
 	"SambaClient/internal/applog"
@@ -57,6 +58,9 @@ func (a *App) DeleteServerProfile(profileID string) error {
 			a.logs.Error("log.credentialDeleteFailed", profileID+": "+err.Error())
 		}
 	}
+	if a.quickMount != nil {
+		_ = a.quickMount.DeleteProfile(profileID)
+	}
 	if a.logs != nil {
 		a.logs.Info("log.profileDeleted", profileID)
 	}
@@ -107,13 +111,48 @@ func (a *App) GetAppSettings() (appsettings.Settings, error) {
 	if a.appSettings == nil {
 		return appsettings.Default(), fmt.Errorf("app settings store is unavailable")
 	}
-	return a.appSettings.Get()
+	settings, err := a.appSettings.Get()
+	if err != nil {
+		return settings, err
+	}
+	if a.autostart != nil {
+		if enabled, checkErr := a.autostart.IsEnabled(); checkErr == nil {
+			settings.StartWithWindows = enabled
+		}
+	}
+	return settings, nil
 }
 
 // SaveAppSettings persists global application preferences.
 func (a *App) SaveAppSettings(settings appsettings.Settings) (appsettings.Settings, error) {
 	if a.appSettings == nil {
 		return appsettings.Default(), fmt.Errorf("app settings store is unavailable")
+	}
+	prev, _ := a.appSettings.Get()
+	currentEnabled := prev.StartWithWindows
+	if a.autostart != nil {
+		if enabled, checkErr := a.autostart.IsEnabled(); checkErr == nil {
+			currentEnabled = enabled
+		}
+	}
+	if a.autostart != nil && (settings.StartWithWindows || currentEnabled != settings.StartWithWindows) {
+		exePath := ""
+		if settings.StartWithWindows {
+			resolved, exeErr := os.Executable()
+			if exeErr != nil {
+				if a.logs != nil {
+					a.logs.Error("log.autostartUpdateFailed", exeErr.Error())
+				}
+				return appsettings.Default(), fmt.Errorf("autostart-update-failed")
+			}
+			exePath = resolved
+		}
+		if err := a.autostart.SetEnabled(settings.StartWithWindows, exePath); err != nil {
+			if a.logs != nil {
+				a.logs.Error("log.autostartUpdateFailed", err.Error())
+			}
+			return appsettings.Default(), fmt.Errorf("autostart-update-failed")
+		}
 	}
 	saved, err := a.appSettings.Save(settings)
 	if err != nil {

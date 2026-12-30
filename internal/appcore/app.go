@@ -13,12 +13,15 @@ import (
 	"SambaClient/internal/apppaths"
 	"SambaClient/internal/appsettings"
 	"SambaClient/internal/appversion"
+	"SambaClient/internal/autostart"
 	"SambaClient/internal/credential"
 	"SambaClient/internal/hostprobe"
 	"SambaClient/internal/networkdrive"
+	"SambaClient/internal/quickmount"
 	"SambaClient/internal/serverprofile"
 	"SambaClient/internal/serversettings"
 	"SambaClient/internal/sshclient"
+	"SambaClient/internal/tray"
 	"SambaClient/internal/updater"
 	wailsruntime "github.com/wailsapp/wails/v2/pkg/runtime"
 	"golang.org/x/crypto/ssh"
@@ -41,10 +44,20 @@ type App struct {
 	credentials        *credential.Store
 	network            *networkdrive.Manager
 	updater            *updater.Manager
+	quickMount         *quickmount.Store
+	autostart          autostart.Manager
+	tray               *tray.Controller
+	trayIcon           []byte
 	quitFn             func()
 	emitEventFn        func(ctx context.Context, event string)
+	emitEventWithData  func(ctx context.Context, event string, data ...any)
+	hideWindowFn       func()
+	showWindowFn       func()
 	hasUnsavedChanges  bool
 	allowQuit          bool
+	startHidden        bool
+	windowHidden       bool
+	quickMountMode     bool
 	notificationsReady bool
 }
 
@@ -55,7 +68,9 @@ func NewApp() *App {
 		fmt.Fprintf(os.Stderr, "Samba Control: cannot determine data directory: %v\n", err)
 		dataDir = os.TempDir()
 	}
-	return NewAppWithDataDir(dataDir)
+	app := NewAppWithDataDir(dataDir)
+	app.autostart = autostart.NewManager()
+	return app
 }
 
 // NewAppWithDataDir is the constructor used by tests and custom installs.
@@ -81,7 +96,11 @@ func NewAppWithDataDir(dataDir string) *App {
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Samba Control: cannot initialize credential store: %v\n", err)
 	}
-	pruneOrphanedProfileData(profiles, settings, credentials, logger)
+	quickMount, err := quickmount.NewStore(filepath.Join(dataDir, "quick-mount.json"))
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Samba Control: cannot initialize quick-mount store: %v\n", err)
+	}
+	pruneOrphanedProfileData(profiles, settings, credentials, quickMount, logger)
 	return &App{
 		connector:     sshclient.NewConnector(knownHostsPath),
 		sessions:      make(map[string]*ssh.Client),
@@ -96,6 +115,7 @@ func NewAppWithDataDir(dataDir string) *App {
 		credentials: credentials,
 		network:     networkdrive.NewManager(),
 		updater:     updater.NewManager(appversion.Version, filepath.Join(dataDir, "updates")),
+		quickMount:  quickMount,
 	}
 }
 
@@ -103,6 +123,7 @@ func pruneOrphanedProfileData(
 	profiles *serverprofile.Store,
 	settings *serversettings.Store,
 	credentials *credential.Store,
+	quickMount *quickmount.Store,
 	logs *applog.Logger,
 ) {
 	if profiles == nil {
@@ -134,6 +155,9 @@ func pruneOrphanedProfileData(
 			}
 		}
 	}
+	if quickMount != nil {
+		_ = quickMount.Prune(validIDs)
+	}
 }
 
 // NewAppWithNetwork creates a minimal App with injected profile and network
@@ -162,17 +186,21 @@ func SetQuitFunc(a *App, fn func()) {
 	a.quitFn = fn
 }
 
-// Startup stores the Wails context used to cancel connection attempts and
-// initializes native desktop notifications.
+// Startup stores the Wails context used to cancel connection attempts,
+// initializes native desktop notifications, and starts the system tray icon.
 func Startup(a *App, ctx context.Context) {
+	a.mu.Lock()
 	a.ctx = ctx
+	a.windowHidden = a.startHidden
+	a.mu.Unlock()
 	if err := wailsruntime.InitializeNotifications(ctx); err != nil {
 		if a.logs != nil {
 			a.logs.Error("log.notificationsInitFailed", err.Error())
 		}
-		return
+	} else {
+		a.notificationsReady = true
 	}
-	a.notificationsReady = true
+	a.startTray()
 }
 
 func (a *App) profile(profileID string) (serverprofile.Profile, error) {
@@ -213,8 +241,9 @@ func (a *App) commandContext() (context.Context, context.CancelFunc) {
 	return context.WithTimeout(ctx, 25*time.Second)
 }
 
-// Shutdown closes all active SSH sessions when the desktop application exits.
+// Shutdown closes all active SSH sessions and stops the tray icon when the desktop application exits.
 func Shutdown(a *App, ctx context.Context) {
+	a.stopTray()
 	if a.notificationsReady && ctx != nil {
 		wailsruntime.CleanupNotifications(ctx)
 	}
@@ -267,25 +296,39 @@ func (a *App) ConfirmQuit() {
 	}
 }
 
-// BeforeClose prevents the Wails window from closing immediately when unsaved
-// changes are active and notifies the frontend to show the confirmation dialog.
+// BeforeClose intercepts window closing for quick-mount mode, unsaved changes,
+// and minimize-to-tray behavior.
 func BeforeClose(a *App, ctx context.Context) bool {
 	if a == nil {
 		return false
 	}
 	a.mu.Lock()
-	shouldBlock := a.hasUnsavedChanges && !a.allowQuit
-	emit := a.emitEventFn
+	inQuickMount := a.quickMountMode
+	allowQuit := a.allowQuit
+	dirty := a.hasUnsavedChanges
 	a.mu.Unlock()
-	if !shouldBlock {
+
+	if inQuickMount {
+		a.CloseQuickMountWindow()
+		return true
+	}
+	if allowQuit {
 		return false
 	}
-	if emit != nil {
-		emit(ctx, "app:before-close")
-	} else if ctx != nil {
-		wailsruntime.EventsEmit(ctx, "app:before-close")
+	minimizeToTray := a.shouldMinimizeToTrayOnClose()
+	if dirty {
+		if minimizeToTray {
+			a.emitEvent(ctx, "app:before-minimize-to-tray")
+		} else {
+			a.emitEvent(ctx, "app:before-close")
+		}
+		return true
 	}
-	return true
+	if minimizeToTray {
+		a.HideToTray()
+		return true
+	}
+	return false
 }
 
 // SetBeforeCloseTestHooks overrides quit and event emission callbacks for tests.

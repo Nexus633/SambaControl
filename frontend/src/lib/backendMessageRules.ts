@@ -6,6 +6,7 @@ export type BackendMessageRule = {
 
 export const EXACT_BACKEND_KEYS: Record<string, string> = {
   'desktop-app-required': 'backend.desktopAppRequired',
+  'autostart-update-failed': 'backend.autostartUpdateFailed',
   'desktop file picker is not ready': 'backend.desktopFilePickerNotReady',
   'desktop file dialog is not ready': 'backend.desktopFileDialogNotReady',
   'server profile ID is invalid': 'backend.serverProfileIdInvalid',

@@ -4,6 +4,10 @@ import {
   onAppBeforeClose,
   setHasUnsavedChanges,
 } from '../unsavedGuardApi';
+import {
+  confirmMinimizeToTray,
+  onAppBeforeMinimizeToTray,
+} from '../trayApi';
 
 export type UnsavedGuardHandle = {
   dirty: boolean;
@@ -31,13 +35,19 @@ export function useUnsavedChangesGuard() {
   }, []);
 
   useEffect(() => {
-    const unsubscribe = onAppBeforeClose(() => {
+    const unsubscribeQuit = onAppBeforeClose(() => {
       guardAction(() => {
         void confirmAppQuit();
       });
     });
+    const unsubscribeTray = onAppBeforeMinimizeToTray(() => {
+      guardAction(() => {
+        void confirmMinimizeToTray();
+      });
+    });
     return () => {
-      unsubscribe();
+      unsubscribeQuit();
+      unsubscribeTray();
       setHasUnsavedChanges(false);
     };
   }, [guardAction]);

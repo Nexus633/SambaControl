@@ -5,6 +5,12 @@ import type {
   ServerSettings,
   SambaLogResult,
 } from "./serverProfile";
+import type {
+  QuickConnectDriveRequest,
+  QuickMountConnectRequest,
+  QuickMountData,
+  QuickMountSharesResult,
+} from "./tray";
 
 export type SSHProfile = {
   name: string;
@@ -347,4 +353,12 @@ export type WailsApp = {
   ): Promise<string>;
   SetHasUnsavedChanges?(dirty: boolean): Promise<void>;
   ConfirmQuit?(): Promise<void>;
+  ConfirmMinimizeToTray?(): Promise<void>;
+  CloseQuickMountWindow?(): Promise<void>;
+  ShowMainWindow?(): Promise<void>;
+  GetQuickMountData?(): Promise<QuickMountData>;
+  LoadQuickMountServerShares?(req: QuickMountConnectRequest): Promise<QuickMountSharesResult>;
+  QuickConnectNetworkDrive?(req: QuickConnectDriveRequest): Promise<void>;
+  CleanupHostNetworkSessions?(host: string): Promise<number>;
+  RemoveQuickMountEntry?(host: string, shareName: string): Promise<void>;
 };

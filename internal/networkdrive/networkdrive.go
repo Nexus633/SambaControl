@@ -68,6 +68,31 @@ func (m *Manager) ListMappings() ([]Mapping, error) {
 	return mappings, nil
 }
 
+// ListActiveMappingsFast enumerates mapped drives directly via Win32
+// WNetOpenEnumW for fast tray menu rendering, falling back to ListMappings on error.
+func (m *Manager) ListActiveMappingsFast() ([]Mapping, error) {
+	if m == nil || m.driver == nil {
+		return nil, fmt.Errorf("Netzwerklaufwerke werden nicht unterstützt")
+	}
+	resources, err := m.driver.ListConnectedResources()
+	if err == nil {
+		return MappingsFromConnectedResources(resources), nil
+	}
+	return m.ListMappings()
+}
+
+// OpenDriveInExplorer opens a mapped drive root (e.g. Z:\) in Windows Explorer.
+func (m *Manager) OpenDriveInExplorer(drive string) error {
+	if m == nil || m.driver == nil {
+		return fmt.Errorf("Netzwerklaufwerke werden nicht unterstützt")
+	}
+	rootPath, err := ValidateDriveForExplorer(drive)
+	if err != nil {
+		return err
+	}
+	return openDriveInExplorer(rootPath)
+}
+
 // RemoveDrive disconnects a mapped drive. When force is true, the command is
 // allowed to answer Windows' "force the disconnection" prompt; otherwise it
 // answers "no" so the app never forces a disconnect without confirmation.

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useLanguage } from '../i18n';
 import { useOptionalToast } from '../components/Toast';
+import { formatBackendError } from '../lib/backendMessages';
 import type { AppPreferences } from '../hooks/useAppPreferences';
 import type { UnsavedGuardHandle } from '../hooks/useUnsavedChangesGuard';
 import type { Language } from '../lang';
@@ -9,7 +10,13 @@ import type { StorageUnitScale, StorageUnitSystem } from '../models/serverProfil
 export function useAppSettingsDraft(
   preferences: Pick<
     AppPreferences,
-    'showSpecialShares' | 'autoCheckUpdates' | 'storageUnitSystem' | 'storageUnitScale' | 'saveAllPreferences'
+    | 'showSpecialShares'
+    | 'autoCheckUpdates'
+    | 'storageUnitSystem'
+    | 'storageUnitScale'
+    | 'startWithWindows'
+    | 'minimizeToTrayOnClose'
+    | 'saveAllPreferences'
   >,
   onRegisterUnsavedGuard?: (guard: UnsavedGuardHandle | null) => void,
 ) {
@@ -20,6 +27,8 @@ export function useAppSettingsDraft(
   const [draftAutoCheckUpdates, setDraftAutoCheckUpdates] = useState(preferences.autoCheckUpdates);
   const [draftStorageUnitSystem, setDraftStorageUnitSystem] = useState<StorageUnitSystem>(preferences.storageUnitSystem);
   const [draftStorageUnitScale, setDraftStorageUnitScale] = useState<StorageUnitScale>(preferences.storageUnitScale);
+  const [draftStartWithWindows, setDraftStartWithWindows] = useState(preferences.startWithWindows);
+  const [draftMinimizeToTrayOnClose, setDraftMinimizeToTrayOnClose] = useState(preferences.minimizeToTrayOnClose);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -31,11 +40,15 @@ export function useAppSettingsDraft(
     setDraftAutoCheckUpdates(preferences.autoCheckUpdates);
     setDraftStorageUnitSystem(preferences.storageUnitSystem);
     setDraftStorageUnitScale(preferences.storageUnitScale);
+    setDraftStartWithWindows(preferences.startWithWindows);
+    setDraftMinimizeToTrayOnClose(preferences.minimizeToTrayOnClose);
   }, [
     preferences.showSpecialShares,
     preferences.autoCheckUpdates,
     preferences.storageUnitSystem,
     preferences.storageUnitScale,
+    preferences.startWithWindows,
+    preferences.minimizeToTrayOnClose,
   ]);
 
   const hasUnsavedChanges =
@@ -43,7 +56,9 @@ export function useAppSettingsDraft(
     draftShowSpecialShares !== preferences.showSpecialShares ||
     draftAutoCheckUpdates !== preferences.autoCheckUpdates ||
     draftStorageUnitSystem !== preferences.storageUnitSystem ||
-    draftStorageUnitScale !== preferences.storageUnitScale;
+    draftStorageUnitScale !== preferences.storageUnitScale ||
+    draftStartWithWindows !== preferences.startWithWindows ||
+    draftMinimizeToTrayOnClose !== preferences.minimizeToTrayOnClose;
 
   const saveAll = useCallback(async (): Promise<boolean> => {
     if (saving) return false;
@@ -55,9 +70,11 @@ export function useAppSettingsDraft(
         autoCheckUpdates: draftAutoCheckUpdates,
         storageUnitSystem: draftStorageUnitSystem,
         storageUnitScale: draftStorageUnitScale,
+        startWithWindows: draftStartWithWindows,
+        minimizeToTrayOnClose: draftMinimizeToTrayOnClose,
       });
       if (!ok) {
-        notify(t('app.appSettingsSaveError'), 'error');
+        notify(formatBackendError(null, t, t('app.appSettingsSaveError')), 'error');
         return false;
       }
       if (draftLanguage !== language) {
@@ -76,6 +93,8 @@ export function useAppSettingsDraft(
     draftAutoCheckUpdates,
     draftStorageUnitSystem,
     draftStorageUnitScale,
+    draftStartWithWindows,
+    draftMinimizeToTrayOnClose,
     language,
     setLanguage,
     notify,
@@ -88,12 +107,16 @@ export function useAppSettingsDraft(
     setDraftAutoCheckUpdates(preferences.autoCheckUpdates);
     setDraftStorageUnitSystem(preferences.storageUnitSystem);
     setDraftStorageUnitScale(preferences.storageUnitScale);
+    setDraftStartWithWindows(preferences.startWithWindows);
+    setDraftMinimizeToTrayOnClose(preferences.minimizeToTrayOnClose);
   }, [
     language,
     preferences.showSpecialShares,
     preferences.autoCheckUpdates,
     preferences.storageUnitSystem,
     preferences.storageUnitScale,
+    preferences.startWithWindows,
+    preferences.minimizeToTrayOnClose,
   ]);
 
   useEffect(() => {
@@ -118,6 +141,10 @@ export function useAppSettingsDraft(
     setDraftStorageUnitSystem,
     draftStorageUnitScale,
     setDraftStorageUnitScale,
+    draftStartWithWindows,
+    setDraftStartWithWindows,
+    draftMinimizeToTrayOnClose,
+    setDraftMinimizeToTrayOnClose,
     saving,
     hasUnsavedChanges,
     saveAll,

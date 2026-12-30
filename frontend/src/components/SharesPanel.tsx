@@ -1,5 +1,6 @@
 import type { Share, NetworkDriveMapping } from "../sshApi";
 import { listNetworkDriveLetters, listNetworkDriveMappings } from "../sshApi";
+import { onTrayNetworkDrivesChanged } from "../trayApi";
 import { useCallback, useEffect, useState } from "react";
 import { useLanguage } from "../i18n";
 import { formatBackendError } from "../lib/backendMessages";
@@ -75,6 +76,9 @@ export default function SharesPanel({
 
   useEffect(() => {
     void loadMappings();
+    return onTrayNetworkDrivesChanged(() => {
+      void loadMappings();
+    });
     // Reload after mapping/detach actions; no dependency on t so the initial
     // load is not repeated on every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps

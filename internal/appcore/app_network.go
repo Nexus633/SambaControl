@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"SambaClient/internal/networkdrive"
+	"SambaClient/internal/quickmount"
 )
 
 // ListNetworkDriveLetters returns free local Windows drive letters.
@@ -158,6 +159,17 @@ func (a *App) AddNetworkDrive(profileID, shareName, driveLetter, username, passw
 	}
 	if a.logs != nil {
 		a.logs.InfoWithParams("log.networkDriveConnected", map[string]string{"drive": normalizeDriveLabel(driveLetter)}, unc)
+	}
+	if a.quickMount != nil {
+		_ = a.quickMount.RecordMount(quickmount.RecentMount{
+			ProfileID:   profileID,
+			ProfileName: profile.Name,
+			Host:        profile.Host,
+			ShareName:   shareName,
+			DriveLetter: normalizeDriveLabel(driveLetter),
+			Username:    strings.TrimSpace(username),
+			Guest:       strings.TrimSpace(username) == "" && password == "",
+		})
 	}
 	return nil
 }

@@ -1,10 +1,10 @@
 #root {
-  min-width: 720px;
   min-height: 100vh;
   height: 100vh;
 }
 
 .app-shell {
+  min-width: 720px;
   display: flex;
   flex-direction: column;
   min-height: 100vh;
@@ -702,6 +702,92 @@ details.share-options > .share-options-body { margin-top: 10px; padding-top: 10p
   font-size: 11px;
 }
 .changelog-github-link { margin-right: auto; align-self: center; }
+
+.compact-tray-shell {
+  min-height: 100vh;
+  display: flex;
+  align-items: stretch;
+  justify-content: stretch;
+  background: var(--surface);
+}
+.compact-tray-shell .dialog-backdrop {
+  position: static;
+  padding: 0;
+  background: transparent;
+  width: 100%;
+}
+.compact-tray-dialog {
+  width: 100%;
+  max-width: none;
+  min-height: 100vh;
+  border: 0;
+  box-shadow: none;
+  padding: 14px 18px 14px;
+  display: flex;
+  flex-direction: column;
+}
+.compact-tray-dialog .dialog-description {
+  margin: 6px 0 10px;
+}
+.compact-tray-dialog form {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.compact-tray-dialog .form-field {
+  gap: 4px;
+}
+.compact-tray-dialog .form-field input,
+.compact-tray-dialog .form-field select {
+  height: 32px;
+}
+.compact-tray-dialog .checkbox-field span {
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+.compact-tray-dialog .dialog-actions {
+  margin-top: auto;
+}
+.compact-tray-shell .confirm-dialog {
+  width: 100%;
+  max-width: none;
+  min-height: 100vh;
+  border: 0;
+  box-shadow: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.quick-mount-inline-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.quick-mount-inline-row select,
+.quick-mount-inline-row input {
+  flex: 1;
+}
+.quick-mount-auth-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-muted);
+}
+.quick-mount-auth-box p {
+  margin: 0;
+  font-size: 11px;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+.quick-mount-auth-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
 
 @media (max-width: 900px) {
   .settings-grid { grid-template-columns: 1fr; }

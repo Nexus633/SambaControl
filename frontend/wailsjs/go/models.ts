@@ -1,3 +1,160 @@
+export namespace appcore {
+	
+	export class QuickConnectDriveRequest {
+	    profileId?: string;
+	    host?: string;
+	    shareName: string;
+	    driveLetter: string;
+	    username?: string;
+	    password?: string;
+	    savePassword: boolean;
+	    guest: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new QuickConnectDriveRequest(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.profileId = source["profileId"];
+	        this.host = source["host"];
+	        this.shareName = source["shareName"];
+	        this.driveLetter = source["driveLetter"];
+	        this.username = source["username"];
+	        this.password = source["password"];
+	        this.savePassword = source["savePassword"];
+	        this.guest = source["guest"];
+	    }
+	}
+	export class QuickMountConnectRequest {
+	    profileId: string;
+	    password?: string;
+	    passphrase?: string;
+	    sudoPassword?: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new QuickMountConnectRequest(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.profileId = source["profileId"];
+	        this.password = source["password"];
+	        this.passphrase = source["passphrase"];
+	        this.sudoPassword = source["sudoPassword"];
+	    }
+	}
+	export class QuickMountData {
+	    profiles: serverprofile.Profile[];
+	    sharesByProfile: Record<string, Array<quickmount.CachedShare>>;
+	    recentMounts: quickmount.RecentMount[];
+	    activeMappings: networkdrive.Mapping[];
+	    freeDrives: string[];
+	
+	    static createFrom(source: any = {}) {
+	        return new QuickMountData(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.profiles = this.convertValues(source["profiles"], serverprofile.Profile);
+	        this.sharesByProfile = this.convertValues(source["sharesByProfile"], Array<quickmount.CachedShare>, true);
+	        this.recentMounts = this.convertValues(source["recentMounts"], quickmount.RecentMount);
+	        this.activeMappings = this.convertValues(source["activeMappings"], networkdrive.Mapping);
+	        this.freeDrives = source["freeDrives"];
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	export class QuickMountRequest {
+	    profileId?: string;
+	    host?: string;
+	    shareName?: string;
+	    driveLetter?: string;
+	    username?: string;
+	    guest?: boolean;
+	    compact?: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new QuickMountRequest(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.profileId = source["profileId"];
+	        this.host = source["host"];
+	        this.shareName = source["shareName"];
+	        this.driveLetter = source["driveLetter"];
+	        this.username = source["username"];
+	        this.guest = source["guest"];
+	        this.compact = source["compact"];
+	    }
+	}
+	export class QuickMountSharesResult {
+	    connected: boolean;
+	    shares: quickmount.CachedShare[];
+	    users: sambausers.User[];
+	    groups: sambagroups.Group[];
+	    requiresPassword?: boolean;
+	    requiresPassphrase?: boolean;
+	    requiresTrust?: boolean;
+	    hostKeyChanged?: boolean;
+	    requiresSudo?: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new QuickMountSharesResult(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.connected = source["connected"];
+	        this.shares = this.convertValues(source["shares"], quickmount.CachedShare);
+	        this.users = this.convertValues(source["users"], sambausers.User);
+	        this.groups = this.convertValues(source["groups"], sambagroups.Group);
+	        this.requiresPassword = source["requiresPassword"];
+	        this.requiresPassphrase = source["requiresPassphrase"];
+	        this.requiresTrust = source["requiresTrust"];
+	        this.hostKeyChanged = source["hostKeyChanged"];
+	        this.requiresSudo = source["requiresSudo"];
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+
+}
+
 export namespace applog {
 	
 	export class Entry {
@@ -50,6 +207,8 @@ export namespace appsettings {
 	    autoCheckUpdates: boolean;
 	    storageUnitSystem?: string;
 	    storageUnitScale?: string;
+	    startWithWindows: boolean;
+	    minimizeToTrayOnClose: boolean;
 	    // Go type: time
 	    updatedAt: any;
 	
@@ -64,6 +223,8 @@ export namespace appsettings {
 	        this.autoCheckUpdates = source["autoCheckUpdates"];
 	        this.storageUnitSystem = source["storageUnitSystem"];
 	        this.storageUnitScale = source["storageUnitScale"];
+	        this.startWithWindows = source["startWithWindows"];
+	        this.minimizeToTrayOnClose = source["minimizeToTrayOnClose"];
 	        this.updatedAt = this.convertValues(source["updatedAt"], null);
 	    }
 	
@@ -208,6 +369,95 @@ export namespace networkdrive {
 	        this.remotePath = source["remotePath"];
 	        this.status = source["status"];
 	    }
+	}
+
+}
+
+export namespace options {
+	
+	export class SecondInstanceData {
+	    Args: string[];
+	    WorkingDirectory: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new SecondInstanceData(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.Args = source["Args"];
+	        this.WorkingDirectory = source["WorkingDirectory"];
+	    }
+	}
+
+}
+
+export namespace quickmount {
+	
+	export class CachedShare {
+	    name: string;
+	    comment?: string;
+	    guestOK?: boolean;
+	    validUsers?: string;
+	    special?: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new CachedShare(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.name = source["name"];
+	        this.comment = source["comment"];
+	        this.guestOK = source["guestOK"];
+	        this.validUsers = source["validUsers"];
+	        this.special = source["special"];
+	    }
+	}
+	export class RecentMount {
+	    profileId?: string;
+	    profileName?: string;
+	    host: string;
+	    shareName: string;
+	    driveLetter?: string;
+	    username?: string;
+	    guest?: boolean;
+	    // Go type: time
+	    lastUsedAt: any;
+	
+	    static createFrom(source: any = {}) {
+	        return new RecentMount(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.profileId = source["profileId"];
+	        this.profileName = source["profileName"];
+	        this.host = source["host"];
+	        this.shareName = source["shareName"];
+	        this.driveLetter = source["driveLetter"];
+	        this.username = source["username"];
+	        this.guest = source["guest"];
+	        this.lastUsedAt = this.convertValues(source["lastUsedAt"], null);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
 	}
 
 }

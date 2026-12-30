@@ -18,16 +18,24 @@ func TestAppSettingsStoreDefaultsAndPersistence(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Get() error = %v", err)
 	}
-	if got.Language != "" || got.ShowSpecialShares || got.AutoCheckUpdates {
-		t.Fatalf("default = %+v, want empty language, false ShowSpecialShares, false AutoCheckUpdates", got)
+	if got.Language != "" || got.ShowSpecialShares || got.AutoCheckUpdates ||
+		got.StartWithWindows || got.MinimizeToTrayOnClose {
+		t.Fatalf("default = %+v, want empty language and false boolean defaults", got)
 	}
 
-	saved, err := store.Save(appsettings.Settings{Language: "en", ShowSpecialShares: true, AutoCheckUpdates: true})
+	saved, err := store.Save(appsettings.Settings{
+		Language:              "en",
+		ShowSpecialShares:     true,
+		AutoCheckUpdates:      true,
+		StartWithWindows:      true,
+		MinimizeToTrayOnClose: true,
+	})
 	if err != nil {
 		t.Fatalf("Save() error = %v", err)
 	}
-	if saved.Language != "en" || !saved.ShowSpecialShares || !saved.AutoCheckUpdates {
-		t.Fatalf("saved = %+v, want en, true, true", saved)
+	if saved.Language != "en" || !saved.ShowSpecialShares || !saved.AutoCheckUpdates ||
+		!saved.StartWithWindows || !saved.MinimizeToTrayOnClose {
+		t.Fatalf("saved = %+v, want en and true flags", saved)
 	}
 
 	reloaded, err := appsettings.NewStore(path)
@@ -38,8 +46,9 @@ func TestAppSettingsStoreDefaultsAndPersistence(t *testing.T) {
 	if err != nil {
 		t.Fatalf("reloaded Get() error = %v", err)
 	}
-	if got.Language != "en" || !got.ShowSpecialShares || !got.AutoCheckUpdates {
-		t.Fatalf("reloaded = %+v, want en, true, true", got)
+	if got.Language != "en" || !got.ShowSpecialShares || !got.AutoCheckUpdates ||
+		!got.StartWithWindows || !got.MinimizeToTrayOnClose {
+		t.Fatalf("reloaded = %+v, want en and true flags", got)
 	}
 }
 

@@ -22,12 +22,14 @@ const (
 // Settings stores global application preferences in app-settings.json.
 // An empty Language means automatic detection from the system locale.
 type Settings struct {
-	Language          string    `json:"language"`
-	ShowSpecialShares bool      `json:"showSpecialShares"`
-	AutoCheckUpdates  bool      `json:"autoCheckUpdates"`
-	StorageUnitSystem string    `json:"storageUnitSystem,omitempty"`
-	StorageUnitScale  string    `json:"storageUnitScale,omitempty"`
-	UpdatedAt         time.Time `json:"updatedAt"`
+	Language              string    `json:"language"`
+	ShowSpecialShares     bool      `json:"showSpecialShares"`
+	AutoCheckUpdates      bool      `json:"autoCheckUpdates"`
+	StorageUnitSystem     string    `json:"storageUnitSystem,omitempty"`
+	StorageUnitScale      string    `json:"storageUnitScale,omitempty"`
+	StartWithWindows      bool      `json:"startWithWindows"`
+	MinimizeToTrayOnClose bool      `json:"minimizeToTrayOnClose"`
+	UpdatedAt             time.Time `json:"updatedAt"`
 }
 
 // Store persists application settings atomically on disk.

@@ -41,3 +41,16 @@ func BuildAppOptions(
 		},
 	}
 }
+
+// ApplyDesktopOptions configures startup visibility and single-instance locking
+// for the desktop application without altering BuildAppOptions defaults.
+func ApplyDesktopOptions(opts *options.App, app *App, args []string) {
+	if opts == nil || app == nil {
+		return
+	}
+	opts.StartHidden = app.ShouldStartHidden(args)
+	opts.SingleInstanceLock = &options.SingleInstanceLock{
+		UniqueId:               "8D3B7C2A-6F4E-4A1B-9C5D-2E7A9F0B4C61",
+		OnSecondInstanceLaunch: app.OnSecondInstance,
+	}
+}

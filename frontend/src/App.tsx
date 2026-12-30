@@ -24,6 +24,7 @@ import AppSettingsPanel from './components/AppSettingsPanel';
 import ServerSidebar from './components/ServerSidebar';
 import ServerWorkspaceView from './components/ServerWorkspaceView';
 import { ToastProvider, useToast } from './components/Toast';
+import TrayOverlayHost from './components/TrayOverlayHost';
 import UpdateBanner from './components/UpdateBanner';
 import appIcon from './assets/images/app-icon.png';
 import type { ServerProfile } from './models/serverProfile';
@@ -383,7 +384,7 @@ function LocalizedApp() {
             void recordAppEventWithParams(entry.level === 'error' ? 'error' : 'info', entry.message, entry.detail ?? '', entry.params).catch(() => undefined);
           }}
         >
-          <AppWorkspace />
+          <TrayOverlayHost><AppWorkspace /></TrayOverlayHost>
         </AuditLogProvider>
       </ToastProvider>
     </ErrorBoundary>
@@ -391,9 +392,5 @@ function LocalizedApp() {
 }
 
 export default function App() {
-  return (
-    <LanguageProvider>
-      <LocalizedApp />
-    </LanguageProvider>
-  );
+  return <LanguageProvider><LocalizedApp /></LanguageProvider>;
 }

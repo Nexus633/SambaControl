@@ -36,6 +36,8 @@ export type AppSettings = {
   autoCheckUpdates?: boolean;
   storageUnitSystem?: StorageUnitSystem;
   storageUnitScale?: StorageUnitScale;
+  startWithWindows?: boolean;
+  minimizeToTrayOnClose?: boolean;
   updatedAt?: string;
 };
 

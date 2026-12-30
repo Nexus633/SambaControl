@@ -15,6 +15,8 @@ export function useAppPreferences(
   const [autoCheckUpdates, setAutoCheckUpdates] = useState(false);
   const [storageUnitSystem, setStorageUnitSystem] = useState<StorageUnitSystem>('binary');
   const [storageUnitScale, setStorageUnitScale] = useState<StorageUnitScale>('auto');
+  const [startWithWindows, setStartWithWindows] = useState(false);
+  const [minimizeToTrayOnClose, setMinimizeToTrayOnClose] = useState(false);
   const pendingPatchRef = useRef<Record<string, unknown>>({});
   const saveQueueRef = useRef<Promise<void>>(Promise.resolve());
 
@@ -27,6 +29,8 @@ export function useAppPreferences(
         setAutoCheckUpdates(Boolean(saved.autoCheckUpdates));
         setStorageUnitSystem(normalizeStorageUnitSystem(saved.storageUnitSystem));
         setStorageUnitScale(normalizeStorageUnitScale(saved.storageUnitScale));
+        setStartWithWindows(Boolean(saved.startWithWindows));
+        setMinimizeToTrayOnClose(Boolean(saved.minimizeToTrayOnClose));
       })
       .catch((error: unknown) => {
         if (!active) return;
@@ -104,6 +108,8 @@ export function useAppPreferences(
       autoCheckUpdates: boolean;
       storageUnitSystem: StorageUnitSystem;
       storageUnitScale: StorageUnitScale;
+      startWithWindows?: boolean;
+      minimizeToTrayOnClose?: boolean;
     }): Promise<boolean> => {
       try {
         const current = await getAppSettings();
@@ -112,6 +118,8 @@ export function useAppPreferences(
         setAutoCheckUpdates(Boolean(saved.autoCheckUpdates));
         setStorageUnitSystem(normalizeStorageUnitSystem(saved.storageUnitSystem));
         setStorageUnitScale(normalizeStorageUnitScale(saved.storageUnitScale));
+        setStartWithWindows(Boolean(saved.startWithWindows));
+        setMinimizeToTrayOnClose(Boolean(saved.minimizeToTrayOnClose));
         return true;
       } catch (error: unknown) {
         const message = error instanceof Error ? error.message : String(error);
@@ -128,6 +136,8 @@ export function useAppPreferences(
     autoCheckUpdates,
     storageUnitSystem,
     storageUnitScale,
+    startWithWindows,
+    minimizeToTrayOnClose,
     updateShowSpecialShares,
     updateAutoCheckUpdates,
     updateStorageUnitSystem,

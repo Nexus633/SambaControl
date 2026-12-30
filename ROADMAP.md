@@ -26,8 +26,8 @@ Plans may evolve based on user feedback — suggestions and pull requests are we
 
 - [ ] **Built-in MCP Server (`feat/mcp-server`)**
   Embedded directly in `SambaControl.exe` as a headless CLI subcommand (`SambaControl.exe mcp`, no separate binary needed; communicates via redirected stdio pipes without launching WebView2/GUI, with optional console attachment for interactive flags). Reuses `internal/appcore`, saved server profiles, strict `known_hosts` verification, the DPAPI credential store, and audit logging (`applog`), with opt-in access control (Read-Only default vs. explicit write opt-in, never exposing plaintext secrets). Exposes structured MCP tools for AI agents to manage server profiles, SSH/probe/onboarding, shares, Samba users & groups, global `smb.conf`, active SMB connections, logs, and Windows network drives.
-- [ ] **Windows System Tray & Quick-Mount**
-  Minimize to the system tray with quick actions to mount/unmount network drives or open mapped shares in Windows Explorer.
+- [x] **Windows System Tray & Quick-Mount**
+  Native Win32 system tray icon with upward-opening menu, live active-drive actions (*Open in Explorer*, *Disconnect*, force-detach prompt), non-secret share/mount history with a fixed-size compact Quick-Mount dialog (automatic & inline SSH share/user loading), Windows autostart (`HKCU\...\Run` synced with App Settings), automatic **Samba Control Updater** mode with graceful tray shutdown, single-instance focus, and *Minimize to tray on close* with unsaved-changes confirmation.
 - [ ] **SSH Agent Integration**
   Support Windows OpenSSH Agent / Pageant for passwordless private-key authentication.
 - [ ] **Dark Mode (`Light / Dark / System`)**

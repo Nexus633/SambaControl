@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"embed"
+	"os"
 
 	"SambaClient/internal/appcore"
 	"github.com/wailsapp/wails/v2"
@@ -10,6 +11,9 @@ import (
 
 //go:embed all:frontend/dist
 var assets embed.FS
+
+//go:embed build/windows/icon.ico
+var trayIcon []byte
 
 // App embeds the core application service for Wails bindings.
 type App struct {
@@ -31,10 +35,12 @@ func (a *App) beforeClose(ctx context.Context) bool {
 func main() {
 	// Create an instance of the app structure
 	app := &App{App: appcore.NewApp()}
+	appcore.SetTrayIcon(app.App, trayIcon)
 
 	// Create application with options
 	opts := appcore.BuildAppOptions(assets, app.startup, app.shutdown, app)
 	opts.OnBeforeClose = app.beforeClose
+	appcore.ApplyDesktopOptions(opts, app.App, os.Args[1:])
 	err := wails.Run(opts)
 
 	if err != nil {

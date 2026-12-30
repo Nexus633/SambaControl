@@ -8,6 +8,7 @@ import (
 	"SambaClient/internal/sambashares"
 	"SambaClient/internal/sambausers"
 	"SambaClient/internal/serversettings"
+	"SambaClient/internal/quickmount"
 )
 
 // GetSambaConnections returns active SMB sessions from smbstatus -j.
@@ -82,6 +83,19 @@ func (a *App) ListShares(profileID string) ([]sambashares.Share, error) {
 		return []sambashares.Share{}, err
 	}
 	sambashares.AttachDiskUsage(ctx, runner, shares)
+	if a.quickMount != nil {
+		cached := make([]quickmount.CachedShare, 0, len(shares))
+		for _, share := range shares {
+			cached = append(cached, quickmount.CachedShare{
+				Name:       share.Name,
+				Comment:    share.Comment,
+				GuestOK:    share.GuestOK,
+				ValidUsers: share.ValidUsers,
+				Special:    share.Special,
+			})
+		}
+		_ = a.quickMount.UpdateProfileShares(profileID, cached)
+	}
 	return shares, nil
 }
 

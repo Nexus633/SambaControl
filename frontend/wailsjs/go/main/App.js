@@ -30,12 +30,24 @@ export function CheckForUpdates() {
   return window['go']['main']['App']['CheckForUpdates']();
 }
 
+export function CleanupHostNetworkSessions(arg1) {
+  return window['go']['main']['App']['CleanupHostNetworkSessions'](arg1);
+}
+
 export function CleanupServerNetworkSessions(arg1) {
   return window['go']['main']['App']['CleanupServerNetworkSessions'](arg1);
 }
 
 export function ClearAppLogs() {
   return window['go']['main']['App']['ClearAppLogs']();
+}
+
+export function CloseQuickMountWindow() {
+  return window['go']['main']['App']['CloseQuickMountWindow']();
+}
+
+export function ConfirmMinimizeToTray() {
+  return window['go']['main']['App']['ConfirmMinimizeToTray']();
 }
 
 export function ConfirmQuit() {
@@ -106,6 +118,10 @@ export function ExportBackup(arg1, arg2, arg3) {
   return window['go']['main']['App']['ExportBackup'](arg1, arg2, arg3);
 }
 
+export function ForceQuit() {
+  return window['go']['main']['App']['ForceQuit']();
+}
+
 export function ForceRemoveNetworkDrive(arg1) {
   return window['go']['main']['App']['ForceRemoveNetworkDrive'](arg1);
 }
@@ -120,6 +136,10 @@ export function GetAppSettings() {
 
 export function GetAppVersion() {
   return window['go']['main']['App']['GetAppVersion']();
+}
+
+export function GetQuickMountData() {
+  return window['go']['main']['App']['GetQuickMountData']();
 }
 
 export function GetSambaConfig(arg1) {
@@ -144,6 +164,10 @@ export function GetServerPassword(arg1) {
 
 export function GetServerSettings(arg1) {
   return window['go']['main']['App']['GetServerSettings'](arg1);
+}
+
+export function HideToTray() {
+  return window['go']['main']['App']['HideToTray']();
 }
 
 export function ImportBackup(arg1, arg2) {
@@ -186,6 +210,18 @@ export function ListShares(arg1) {
   return window['go']['main']['App']['ListShares'](arg1);
 }
 
+export function LoadQuickMountServerShares(arg1) {
+  return window['go']['main']['App']['LoadQuickMountServerShares'](arg1);
+}
+
+export function OnSecondInstance(arg1) {
+  return window['go']['main']['App']['OnSecondInstance'](arg1);
+}
+
+export function OpenQuickMountWindow(arg1) {
+  return window['go']['main']['App']['OpenQuickMountWindow'](arg1);
+}
+
 export function PrepareServer(arg1) {
   return window['go']['main']['App']['PrepareServer'](arg1);
 }
@@ -196,6 +232,10 @@ export function PreviewSambaBackup(arg1, arg2) {
 
 export function ProbeServer(arg1) {
   return window['go']['main']['App']['ProbeServer'](arg1);
+}
+
+export function QuickConnectNetworkDrive(arg1) {
+  return window['go']['main']['App']['QuickConnectNetworkDrive'](arg1);
 }
 
 export function RecordAppEvent(arg1, arg2, arg3) {
@@ -210,6 +250,10 @@ export function RemoveNetworkDrive(arg1) {
   return window['go']['main']['App']['RemoveNetworkDrive'](arg1);
 }
 
+export function RemoveQuickMountEntry(arg1, arg2) {
+  return window['go']['main']['App']['RemoveQuickMountEntry'](arg1, arg2);
+}
+
 export function RemoveSambaFirewall(arg1) {
   return window['go']['main']['App']['RemoveSambaFirewall'](arg1);
 }
@@ -220,6 +264,10 @@ export function RemoveSambaGroupMember(arg1, arg2, arg3) {
 
 export function ReplaceServerHostKey(arg1, arg2) {
   return window['go']['main']['App']['ReplaceServerHostKey'](arg1, arg2);
+}
+
+export function RequestQuitFromTray() {
+  return window['go']['main']['App']['RequestQuitFromTray']();
 }
 
 export function RestoreSambaBackup(arg1, arg2) {
@@ -256,6 +304,14 @@ export function SetHasUnsavedChanges(arg1) {
 
 export function SetServerSudoPassword(arg1, arg2) {
   return window['go']['main']['App']['SetServerSudoPassword'](arg1, arg2);
+}
+
+export function ShouldStartHidden(arg1) {
+  return window['go']['main']['App']['ShouldStartHidden'](arg1);
+}
+
+export function ShowMainWindow() {
+  return window['go']['main']['App']['ShowMainWindow']();
 }
 
 export function TrustServerHostKey(arg1, arg2) {

@@ -3,6 +3,7 @@ import AppLogsCard from './AppLogsCard';
 import ChangelogDialog from './ChangelogDialog';
 import ConfirmDialog from './ConfirmDialog';
 import StorageUnitSettingsCard from './StorageUnitSettingsCard';
+import TraySettingsCard from './TraySettingsCard';
 import { REPOSITORY_URL, SPONSORS_URL } from '../constants';
 import { languageNames, type Language } from '../lang';
 import { useLanguage } from '../i18n';
@@ -23,7 +24,13 @@ type SettingsTab = 'general' | 'logs';
 
 type PreferencesSlice = Pick<
   AppPreferences,
-  'showSpecialShares' | 'autoCheckUpdates' | 'storageUnitSystem' | 'storageUnitScale' | 'saveAllPreferences'
+  | 'showSpecialShares'
+  | 'autoCheckUpdates'
+  | 'storageUnitSystem'
+  | 'storageUnitScale'
+  | 'startWithWindows'
+  | 'minimizeToTrayOnClose'
+  | 'saveAllPreferences'
 >;
 
 const DEFAULT_PREFERENCES: PreferencesSlice = {
@@ -31,6 +38,8 @@ const DEFAULT_PREFERENCES: PreferencesSlice = {
   autoCheckUpdates: false,
   storageUnitSystem: 'binary',
   storageUnitScale: 'auto',
+  startWithWindows: false,
+  minimizeToTrayOnClose: false,
   saveAllPreferences: async () => true,
 };
 
@@ -239,6 +248,13 @@ export default function AppSettingsPanel({
               </label>
               <p className="settings-hint">{t('app.showSpecialSharesHint')}</p>
             </div>
+
+            <TraySettingsCard
+              startWithWindows={draft.draftStartWithWindows}
+              minimizeToTrayOnClose={draft.draftMinimizeToTrayOnClose}
+              onStartWithWindowsChange={draft.setDraftStartWithWindows}
+              onMinimizeToTrayOnCloseChange={draft.setDraftMinimizeToTrayOnClose}
+            />
 
             <div className="settings-card">
               <div className="settings-card-heading">
