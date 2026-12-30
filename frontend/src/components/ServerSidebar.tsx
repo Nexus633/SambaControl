@@ -40,7 +40,7 @@ type Props = {
   profilesLoading: boolean;
   profilesError: string;
   connectedIDs: string[];
-  credentialsById: Record<string, { hasPassword: boolean; hasKey: boolean }>;
+  credentialsById: Record<string, { hasPassword: boolean; hasKey: boolean; hasAgent?: boolean }>;
   onAddServer: () => void;
   onRetryProfiles: () => void;
   onSelectProfile: (profileID: string) => void;
@@ -114,7 +114,7 @@ export default function ServerSidebar({
                   >
                     <StopIcon />
                   </button>
-                ) : credentialsById[profile.id]?.hasPassword || credentialsById[profile.id]?.hasKey ? (
+                ) : credentialsById[profile.id]?.hasPassword || credentialsById[profile.id]?.hasKey || credentialsById[profile.id]?.hasAgent ? (
                   <button
                     className="server-action"
                     type="button"

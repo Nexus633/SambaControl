@@ -9,12 +9,13 @@ import (
 // Passwords and private keys are never stored; only a private key path may be
 // kept so quick connect can use a key that already exists on the client.
 type Profile struct {
-	ID        string `json:"id"`
-	Name      string `json:"name"`
-	Host      string `json:"host"`
-	Port      int    `json:"port"`
-	Username  string `json:"username"`
-	KeyPath   string `json:"keyPath,omitempty"`
+	ID          string `json:"id"`
+	Name        string `json:"name"`
+	Host        string `json:"host"`
+	Port        int    `json:"port"`
+	Username    string `json:"username"`
+	UseSSHAgent bool   `json:"useSshAgent,omitempty"`
+	KeyPath     string `json:"keyPath,omitempty"`
 }
 
 // Validate checks the fields required to establish an SSH connection.

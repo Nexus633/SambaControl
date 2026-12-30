@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"io"
 	"net"
 	"os"
 	"path/filepath"
@@ -24,6 +25,7 @@ type AuthMethod string
 const (
 	PasswordAuth   AuthMethod = "password"
 	PrivateKeyAuth AuthMethod = "private-key"
+	AgentAuth      AuthMethod = "ssh-agent"
 )
 
 // Auth is passed only for a connection attempt and is never persisted.
@@ -56,6 +58,15 @@ type Connector struct {
 	knownHostsPath string
 	dialTimeout    time.Duration
 	trustMu        sync.Mutex
+
+	agentCandidates []agentCandidate
+	agentDialer     func() (io.ReadWriteCloser, string, error)
+}
+
+// SetAgentDialerForTest injects an agent source so tests can use an in-memory
+// agent without touching the SSH agent of the host machine.
+func (c *Connector) SetAgentDialerForTest(dialer func() (io.ReadWriteCloser, string, error)) {
+	c.agentDialer = dialer
 }
 
 // NewConnector creates a connector using the supplied OpenSSH known_hosts file.
@@ -81,9 +92,12 @@ func (c *Connector) Connect(ctx context.Context, profile serverprofile.Profile, 
 	if err := profile.Validate(); err != nil {
 		return ConnectResult{}, nil, err
 	}
-	authMethods, err := auth.methods()
+	authMethods, cleanupAuth, err := c.authMethods(auth)
 	if err != nil {
 		return ConnectResult{}, nil, err
+	}
+	if cleanupAuth != nil {
+		defer cleanupAuth()
 	}
 	if c.knownHostsPath == "" {
 		return ConnectResult{}, nil, fmt.Errorf("known_hosts path is not configured")
@@ -185,36 +199,47 @@ func uniqueFingerprints(want []knownhosts.KnownKey) []string {
 	return fingerprints
 }
 
-func (a Auth) methods() ([]ssh.AuthMethod, error) {
-	switch a.Method {
-	case PasswordAuth:
-		if a.Password == "" {
-			return nil, fmt.Errorf("SSH password is required")
-		}
-		return []ssh.AuthMethod{ssh.Password(a.Password)}, nil
-	case PrivateKeyAuth:
-		if strings.TrimSpace(a.PrivateKeyPath) == "" {
-			return nil, fmt.Errorf("private key file path is required")
-		}
-		keyBytes, err := os.ReadFile(a.PrivateKeyPath)
+// authMethods builds the authentication methods for one attempt and a cleanup that
+// releases agent-backed resources once the handshake has finished.
+func (c *Connector) authMethods(auth Auth) ([]ssh.AuthMethod, func(), error) {
+	switch auth.Method {
+	case AgentAuth:
+		ag, conn, err := c.openAgentForAuth()
 		if err != nil {
-			return nil, fmt.Errorf("read private key file: %w", err)
+			return nil, nil, err
+		}
+		cleanup := func() {
+			_ = conn.Close()
+		}
+		return []ssh.AuthMethod{ssh.PublicKeysCallback(ag.Signers)}, cleanup, nil
+	case PasswordAuth:
+		if auth.Password == "" {
+			return nil, nil, fmt.Errorf("SSH password is required")
+		}
+		return []ssh.AuthMethod{ssh.Password(auth.Password)}, nil, nil
+	case PrivateKeyAuth:
+		if strings.TrimSpace(auth.PrivateKeyPath) == "" {
+			return nil, nil, fmt.Errorf("private key file path is required")
+		}
+		keyBytes, err := os.ReadFile(auth.PrivateKeyPath)
+		if err != nil {
+			return nil, nil, fmt.Errorf("read private key file: %w", err)
 		}
 		var signer ssh.Signer
-		if a.PrivateKeyPassphrase == "" {
+		if auth.PrivateKeyPassphrase == "" {
 			signer, err = ssh.ParsePrivateKey(keyBytes)
 		} else {
-			signer, err = ssh.ParsePrivateKeyWithPassphrase(keyBytes, []byte(a.PrivateKeyPassphrase))
+			signer, err = ssh.ParsePrivateKeyWithPassphrase(keyBytes, []byte(auth.PrivateKeyPassphrase))
 		}
 		if err != nil {
 			var missing *ssh.PassphraseMissingError
 			if errors.As(err, &missing) {
-				return nil, ErrPassphraseRequired
+				return nil, nil, ErrPassphraseRequired
 			}
-			return nil, fmt.Errorf("private key could not be loaded; check the file and passphrase")
+			return nil, nil, fmt.Errorf("private key could not be loaded; check the file and passphrase")
 		}
-		return []ssh.AuthMethod{ssh.PublicKeys(signer)}, nil
+		return []ssh.AuthMethod{ssh.PublicKeys(signer)}, nil, nil
 	default:
-		return nil, fmt.Errorf("unsupported SSH authentication method")
+		return nil, nil, fmt.Errorf("unsupported SSH authentication method")
 	}
 }

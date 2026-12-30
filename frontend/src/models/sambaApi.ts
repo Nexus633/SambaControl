@@ -12,6 +12,8 @@ import type {
   QuickMountSharesResult,
 } from "./tray";
 
+import type { SSHAgentStatus } from "../sshAgentApi";
+
 export type SSHProfile = {
   name: string;
   host: string;
@@ -20,7 +22,7 @@ export type SSHProfile = {
 };
 
 export type SSHAuth = {
-  method: "password" | "private-key";
+  method: "password" | "private-key" | "ssh-agent";
   password?: string;
   privateKeyPath?: string;
   privateKeyPassphrase?: string;
@@ -192,8 +194,9 @@ export type WailsApp = {
   CreateServerProfile(profile: ServerProfile): Promise<ServerProfile>;
   DeleteServerProfile(profileID: string): Promise<void>;
   GetServerSettings(profileID: string): Promise<ServerSettings>;
-  SaveServerSettings(
-    profileID: string,
+    GetSSHAgentStatus?: () => Promise<SSHAgentStatus>;
+    SaveServerSettings(
+      profileID: string,
     settings: ServerSettings,
   ): Promise<ServerSettings>;
   GetAppSettings(): Promise<AppSettings>;

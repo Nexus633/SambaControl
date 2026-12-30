@@ -36,7 +36,7 @@ function AppWorkspace() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [profilesLoading, setProfilesLoading] = useState(true);
   const [profilesError, setProfilesError] = useState('');
-  const [credentialsById, setCredentialsById] = useState<Record<string, { hasPassword: boolean; hasKey: boolean }>>({});
+  const [credentialsById, setCredentialsById] = useState<Record<string, { hasPassword: boolean; hasKey: boolean; hasAgent?: boolean }>>({});
   const [profileDialog, setProfileDialog] = useState<{ mode: 'create' } | { mode: 'edit'; profile: ServerProfile } | null>(null);
   const [connectDialogOpen, setConnectDialogOpen] = useState(false);
   const [connectedIDs, setConnectedIDs] = useState<string[]>([]);
@@ -75,7 +75,7 @@ function AppWorkspace() {
   const refreshCredentials = useCallback(async () => {
     const entries = await Promise.all(profiles.map(async (profile) => {
       const password = await getServerPassword(profile.id).catch(() => '');
-      return [profile.id, { hasPassword: Boolean(password), hasKey: Boolean(profile.keyPath) }] as const;
+      return [profile.id, { hasPassword: Boolean(password), hasKey: Boolean(profile.keyPath), hasAgent: Boolean(profile.useSshAgent) }] as const;
     }));
     setCredentialsById(Object.fromEntries(entries));
   }, [profiles]);

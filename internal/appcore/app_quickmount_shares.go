@@ -140,6 +140,10 @@ func (a *App) connectForQuickMount(profile serverprofile.Profile, req QuickMount
 		err error
 	)
 	switch {
+	case profile.UseSSHAgent:
+		res, err = a.ConnectServer(profile.ID, profile, sshclient.Auth{
+			Method: sshclient.AgentAuth,
+		})
 	case strings.TrimSpace(profile.KeyPath) != "":
 		res, err = a.ConnectServer(profile.ID, profile, sshclient.Auth{
 			Method:               sshclient.PrivateKeyAuth,

@@ -1055,5 +1055,18 @@
   "log.autostartUpdateFailed": "Windows-Autostart konnte nicht aktualisiert werden",
   "log.trayStartFailed": "System-Tray-Symbol konnte nicht gestartet werden",
   "log.trayActionFailed": "Tray-Aktion fehlgeschlagen",
-  "backend.autostartUpdateFailed": "Windows-Autostart konnte nicht aktualisiert werden."
+  "backend.autostartUpdateFailed": "Windows-Autostart konnte nicht aktualisiert werden.",
+  "app.agentAuth": "SSH-Agent (OpenSSH / Pageant)",
+  "app.profileAuthAgent": "SSH-Agent (OpenSSH / Pageant)",
+  "app.profileAuthAgentHint": "Verwendet automatisch geladene Schlüssel aus dem Windows-OpenSSH-Agent oder PuTTY Pageant für die Schnellverbindung.",
+  "app.sshAgentChecking": "SSH-Agent wird geprüft …",
+  "app.sshAgentAvailable": "{source} aktiv ({count} Schlüssel geladen).",
+  "app.sshAgentNoKeys": "{source} aktiv, aber keine Schlüssel geladen (z. B. per ssh-add oder Pageant hinzufügen).",
+  "app.sshAgentUnavailable": "Kein laufender OpenSSH-Agent oder Pageant erkannt.",
+  "app.sshAgentRefresh": "Aktualisieren",
+  "app.sshAgentSourceOpenSSH": "OpenSSH-Agent",
+  "app.sshAgentSourcePageant": "Pageant",
+  "app.sshAgentSourceGeneric": "SSH-Agent",
+  "backend.sshAgentUnavailable": "Es konnte kein laufender SSH-Agent (OpenSSH-Agent oder Pageant) erreicht werden.",
+  "backend.sshAgentNoKeys": "Der SSH-Agent ist erreichbar, enthält aber keine geladenen Schlüssel."
 }

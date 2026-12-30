@@ -88,6 +88,8 @@ export function GetAppVersion():Promise<string>;
 
 export function GetQuickMountData():Promise<appcore.QuickMountData>;
 
+export function GetSSHAgentStatus():Promise<sshclient.AgentStatus>;
+
 export function GetSambaConfig(arg1:string):Promise<string>;
 
 export function GetSambaConnections(arg1:string):Promise<Array<sambaconnections.Connection>>;

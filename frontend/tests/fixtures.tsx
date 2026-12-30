@@ -176,6 +176,11 @@ export function installBackend() {
     UpdateSambaShare: vi.fn().mockResolvedValue(undefined),
     DeleteSambaShare: vi.fn().mockResolvedValue(undefined),
     SelectPrivateKeyFile: vi.fn().mockResolvedValue(""),
+    GetSSHAgentStatus: vi.fn().mockResolvedValue({
+      available: false,
+      keyCount: 0,
+      keys: [],
+    }),
     SetHasUnsavedChanges: vi.fn().mockResolvedValue(undefined),
     ConfirmQuit: vi.fn().mockResolvedValue(undefined),
     ConfirmMinimizeToTray: vi.fn().mockResolvedValue(undefined),

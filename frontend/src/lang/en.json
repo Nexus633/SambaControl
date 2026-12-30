@@ -1055,5 +1055,18 @@
   "log.autostartUpdateFailed": "Could not update Windows startup setting",
   "log.trayStartFailed": "Could not start system tray icon",
   "log.trayActionFailed": "Tray action failed",
-  "backend.autostartUpdateFailed": "Could not update Windows startup setting."
+  "backend.autostartUpdateFailed": "Could not update Windows startup setting.",
+  "app.agentAuth": "SSH Agent (OpenSSH / Pageant)",
+  "app.profileAuthAgent": "SSH Agent (OpenSSH / Pageant)",
+  "app.profileAuthAgentHint": "Uses keys loaded in Windows OpenSSH Agent or PuTTY Pageant for passwordless quick connect.",
+  "app.sshAgentChecking": "Checking SSH agent…",
+  "app.sshAgentAvailable": "{source} active ({count} key(s) loaded).",
+  "app.sshAgentNoKeys": "{source} is active, but no keys are loaded (add keys via ssh-add or Pageant).",
+  "app.sshAgentUnavailable": "No running OpenSSH Agent or Pageant detected.",
+  "app.sshAgentRefresh": "Refresh",
+  "app.sshAgentSourceOpenSSH": "OpenSSH Agent",
+  "app.sshAgentSourcePageant": "Pageant",
+  "app.sshAgentSourceGeneric": "SSH Agent",
+  "backend.sshAgentUnavailable": "Could not reach a running SSH agent (OpenSSH Agent or Pageant).",
+  "backend.sshAgentNoKeys": "The SSH agent is reachable, but it holds no loaded keys."
 }

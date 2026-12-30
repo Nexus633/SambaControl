@@ -4,8 +4,9 @@ export type ServerProfile = {
   host: string;
   port: number;
   username: string;
-  keyPath?: string;
-};
+    keyPath?: string;
+    useSshAgent?: boolean;
+  };
 
 export type ShareDefaults = {
   hidden: boolean;

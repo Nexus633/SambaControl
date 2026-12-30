@@ -29,7 +29,7 @@ type HostKeyTarget = {
 
 type Deps = {
   profiles: ServerProfile[];
-  credentialsById: Record<string, { hasPassword: boolean; hasKey: boolean }>;
+  credentialsById: Record<string, { hasPassword: boolean; hasKey: boolean; hasAgent?: boolean }>;
   setSelectedId: Dispatch<SetStateAction<string | null>>;
   setConnectedIDs: Dispatch<SetStateAction<string[]>>;
   setConnectionError: Dispatch<SetStateAction<string>>;
@@ -192,10 +192,13 @@ export function useServerWorkspace({
     setSelectedId(profile.id);
     setConnectionError('');
     const credentials = credentialsById[profile.id];
-    const usePassword = Boolean(credentials?.hasPassword);
-    const auth: SSHAuth = usePassword
-      ? { method: 'password', password: '' }
-      : { method: 'private-key', privateKeyPath: profile.keyPath ?? '' };
+    const useAgent = Boolean(credentials?.hasAgent || profile.useSshAgent);
+    const usePassword = !useAgent && Boolean(credentials?.hasPassword);
+    const auth: SSHAuth = useAgent
+      ? { method: 'ssh-agent' }
+      : usePassword
+        ? { method: 'password', password: '' }
+        : { method: 'private-key', privateKeyPath: profile.keyPath ?? '' };
     try {
       const result = usePassword
         ? await connectServerWithSavedPassword(profile.id, toSSHProfile(profile), auth)

@@ -89,6 +89,14 @@ func (a *App) ConnectServer(profileID string, profile serverprofile.Profile, aut
 	return result, nil
 }
 
+// GetSSHAgentStatus reports the SSH agent keys the desktop can use for quick connects.
+func (a *App) GetSSHAgentStatus() sshclient.AgentStatus {
+	if a.connector == nil {
+		return sshclient.AgentStatus{Available: false, Keys: []sshclient.AgentKey{}}
+	}
+	return a.connector.AgentStatus()
+}
+
 // TrustServerHostKey stores the fingerprint selected by the user for this host and port.
 func (a *App) TrustServerHostKey(profile serverprofile.Profile, publicKey string) error {
 	if a.connector == nil {

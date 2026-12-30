@@ -777,6 +777,7 @@ export namespace serverprofile {
 	    host: string;
 	    port: number;
 	    username: string;
+	    useSshAgent?: boolean;
 	    keyPath?: string;
 	
 	    static createFrom(source: any = {}) {
@@ -790,6 +791,7 @@ export namespace serverprofile {
 	        this.host = source["host"];
 	        this.port = source["port"];
 	        this.username = source["username"];
+	        this.useSshAgent = source["useSshAgent"];
 	        this.keyPath = source["keyPath"];
 	    }
 	}
@@ -872,6 +874,58 @@ export namespace serversettings {
 
 export namespace sshclient {
 	
+	export class AgentKey {
+	    type: string;
+	    fingerprint: string;
+	    comment?: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new AgentKey(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.type = source["type"];
+	        this.fingerprint = source["fingerprint"];
+	        this.comment = source["comment"];
+	    }
+	}
+	export class AgentStatus {
+	    available: boolean;
+	    source?: string;
+	    keyCount: number;
+	    keys: AgentKey[];
+	
+	    static createFrom(source: any = {}) {
+	        return new AgentStatus(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.available = source["available"];
+	        this.source = source["source"];
+	        this.keyCount = source["keyCount"];
+	        this.keys = this.convertValues(source["keys"], AgentKey);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
 	export class Auth {
 	    method: string;
 	    password?: string;

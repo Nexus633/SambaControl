@@ -2,13 +2,14 @@ import { useState, type FormEvent, type MouseEvent } from 'react';
 import type { ServerProfile } from '../models/serverProfile';
 import { selectPrivateKeyFile } from '../sshApi';
 import { useLanguage } from '../i18n';
+import SSHAgentStatusBanner from './SSHAgentStatusBanner';
 
 export type ProfilePasswordAction =
   | { kind: 'keep' }
   | { kind: 'set'; password: string }
   | { kind: 'delete' };
 
-type ProfileAuthMode = 'ask' | 'password' | 'private-key';
+type ProfileAuthMode = 'ask' | 'password' | 'private-key' | 'ssh-agent';
 
 type Props = {
   initial?: ServerProfile;
@@ -44,6 +45,8 @@ export default function ServerProfileDialog({ initial, hasSavedPassword = false,
   const [password, setPassword] = useState('');
   const [removeSavedPassword, setRemoveSavedPassword] = useState(false);
   const [authMode, setAuthMode] = useState<ProfileAuthMode>(() => {
+    if (initial?.useSshAgent) return 'ssh-agent';
+    if (initial?.useSshAgent) return 'ssh-agent';
     if (initial?.keyPath?.trim()) return 'private-key';
     if (initial && hasSavedPassword) return 'password';
     return 'ask';
@@ -95,6 +98,7 @@ export default function ServerProfileDialog({ initial, hasSavedPassword = false,
       host,
       port,
       username,
+      useSshAgent: authMode === 'ssh-agent',
       keyPath: authMode === 'private-key' ? draft.keyPath.trim() : '',
     };
     const passwordAction: ProfilePasswordAction = authMode === 'password'
@@ -160,9 +164,12 @@ export default function ServerProfileDialog({ initial, hasSavedPassword = false,
               <option value="ask">{t('app.profileAuthAsk')}</option>
               <option value="password">{t('app.profileAuthPassword')}</option>
               <option value="private-key">{t('app.profileAuthKey')}</option>
+              <option value="ssh-agent">{t('app.profileAuthAgent')}</option>
             </select>
             {authMode === 'ask' && <small className="settings-hint">{t('app.profileAuthAskHint')}</small>}
+            {authMode === 'ssh-agent' && <small className="settings-hint">{t('app.profileAuthAgentHint')}</small>}
           </label>
+          {authMode === 'ssh-agent' && <SSHAgentStatusBanner />}
           {authMode === 'private-key' && (
             <label className="form-field">
               <span>{t('app.profileSSHKey')}</span>

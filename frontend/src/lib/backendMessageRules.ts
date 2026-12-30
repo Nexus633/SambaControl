@@ -17,6 +17,8 @@ export const EXACT_BACKEND_KEYS: Record<string, string> = {
   'server host must not contain whitespace, path separators, or shell metacharacters': 'backend.serverHostInvalid',
   'SSH port must be between 1 and 65535': 'backend.sshPortInvalid',
   'SSH username is required': 'backend.sshUsernameRequired',
+  'ssh-agent-no-keys': 'backend.sshAgentNoKeys',
+  'ssh-agent-unavailable': 'backend.sshAgentUnavailable',
   'SSH username must not contain whitespace': 'backend.sshUsernameInvalid',
   'no active SSH connection for this server profile': 'backend.noActiveSshConnection',
   'SSH connector is unavailable': 'backend.sshConnectorUnavailable',

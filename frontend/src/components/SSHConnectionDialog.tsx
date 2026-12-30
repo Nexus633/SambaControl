@@ -12,6 +12,7 @@ import {
 import { toSSHProfile, type ServerProfile } from '../models/serverProfile';
 import { useLanguage } from '../i18n';
 import { formatBackendError } from '../lib/backendMessages';
+import SSHAgentStatusBanner from './SSHAgentStatusBanner';
 import HostKeyConfirmation, { type PendingHostKey } from './HostKeyConfirmation';
 
 type Props = {
@@ -23,7 +24,11 @@ type Props = {
 
 export default function SSHConnectionDialog({ profile, onClose, onConnected, onPasswordSaved }: Props) {
   const { t } = useLanguage();
-  const [authMethod, setAuthMethod] = useState<SSHAuth['method']>('password');
+  const [authMethod, setAuthMethod] = useState<SSHAuth['method']>(() => {
+    if (profile.useSshAgent) return 'ssh-agent';
+    if (profile.keyPath?.trim()) return 'private-key';
+    return 'password';
+  });
   const [password, setPassword] = useState('');
   const [privateKeyPath, setPrivateKeyPath] = useState(profile.keyPath ?? '');
   const [privateKeyPassphrase, setPrivateKeyPassphrase] = useState('');
@@ -37,9 +42,11 @@ export default function SSHConnectionDialog({ profile, onClose, onConnected, onP
   const passphraseRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    passwordRef.current?.focus();
+    if (authMethod === 'password') {
+      passwordRef.current?.focus();
+    }
     void getServerPassword(profile.id).then((saved) => setHasSavedPassword(Boolean(saved))).catch(() => undefined);
-  }, [profile.id]);
+  }, [authMethod, profile.id]);
 
   function handleBackdropMouseDown(event: MouseEvent<HTMLDivElement>) {
     if (event.target === event.currentTarget) onClose();
@@ -68,7 +75,10 @@ export default function SSHConnectionDialog({ profile, onClose, onConnected, onP
       setPrivateKeyPath(profile.keyPath);
     }
   }
-    function currentAuth(): SSHAuth {
+  function currentAuth(): SSHAuth {
+    if (authMethod === 'ssh-agent') {
+      return { method: 'ssh-agent' };
+    }
     return authMethod === 'password'
       ? { method: 'password', password }
       : { method: 'private-key', privateKeyPath, privateKeyPassphrase };
@@ -191,9 +201,12 @@ export default function SSHConnectionDialog({ profile, onClose, onConnected, onP
               <select aria-label={t('app.authMethod')} value={authMethod} onChange={(event) => handleAuthMethodChange(event.target.value as SSHAuth['method'])}>
                 <option value="password">{t('app.passwordAuth')}</option>
                 <option value="private-key">{t('app.keyAuth')}</option>
+                <option value="ssh-agent">{t('app.agentAuth')}</option>
               </select>
             </label>
-            {authMethod === 'password' ? (
+            {authMethod === 'ssh-agent' ? (
+              <SSHAgentStatusBanner />
+            ) : authMethod === 'password' ? (
               <>
                 <label className="form-field">
                   <span>{t('app.sshPassword')}</span>

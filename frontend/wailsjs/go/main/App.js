@@ -146,6 +146,10 @@ export function GetQuickMountData() {
   return window['go']['main']['App']['GetQuickMountData']();
 }
 
+export function GetSSHAgentStatus() {
+  return window['go']['main']['App']['GetSSHAgentStatus']();
+}
+
 export function GetSambaConfig(arg1) {
   return window['go']['main']['App']['GetSambaConfig'](arg1);
 }
