@@ -1,6 +1,9 @@
 window.SAMBA_I18N = {
   de: {
     "brand.caption": "Windows SSH Administration",
+    "theme.toggleAria": "Farbschema umschalten",
+    "theme.switchToDark": "Zu Dunkelmodus wechseln",
+    "theme.switchToLight": "Zu Hellmodus wechseln",
     "nav.menu": "Menü",
     "nav.home": "Startseite",
     "nav.why": "Nutzen",
@@ -219,6 +222,9 @@ window.SAMBA_I18N = {
   },
   en: {
     "brand.caption": "Windows SSH Administration",
+    "theme.toggleAria": "Toggle color theme",
+    "theme.switchToDark": "Switch to dark mode",
+    "theme.switchToLight": "Switch to light mode",
     "nav.menu": "Menu",
     "nav.home": "Home",
     "nav.why": "Benefits",

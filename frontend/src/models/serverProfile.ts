@@ -29,9 +29,11 @@ export type ServerSettings = {
 
 export type StorageUnitSystem = 'binary' | 'decimal' | 'windows';
 export type StorageUnitScale = 'auto' | 'k' | 'm' | 'g' | 't';
+export type ThemePreference = 'system' | 'light' | 'dark';
 
 export type AppSettings = {
   language: '' | 'de' | 'en';
+  theme?: ThemePreference;
   showSpecialShares: boolean;
   autoCheckUpdates?: boolean;
   storageUnitSystem?: StorageUnitSystem;

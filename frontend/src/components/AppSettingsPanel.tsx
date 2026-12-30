@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import AppLogsCard from './AppLogsCard';
+import AppearanceSettingsCard from './AppearanceSettingsCard';
 import ChangelogDialog from './ChangelogDialog';
 import ConfirmDialog from './ConfirmDialog';
 import StorageUnitSettingsCard from './StorageUnitSettingsCard';
 import TraySettingsCard from './TraySettingsCard';
 import { REPOSITORY_URL, SPONSORS_URL } from '../constants';
-import { languageNames, type Language } from '../lang';
 import { useLanguage } from '../i18n';
 import type { AppPreferences } from '../hooks/useAppPreferences';
 import { useAppSettingsDraft } from '../hooks/useAppSettingsDraft';
@@ -24,6 +24,7 @@ type SettingsTab = 'general' | 'logs';
 
 type PreferencesSlice = Pick<
   AppPreferences,
+  | 'theme'
   | 'showSpecialShares'
   | 'autoCheckUpdates'
   | 'storageUnitSystem'
@@ -34,6 +35,7 @@ type PreferencesSlice = Pick<
 >;
 
 const DEFAULT_PREFERENCES: PreferencesSlice = {
+  theme: 'system',
   showSpecialShares: false,
   autoCheckUpdates: false,
   storageUnitSystem: 'binary',
@@ -189,25 +191,12 @@ export default function AppSettingsPanel({
       {settingsTab === 'general' ? (
         <div className="settings-grid">
           <div className="settings-column">
-            <div className="settings-card">
-              <div className="settings-card-heading">
-                <div>
-                  <h2>{t('app.language')}</h2>
-                  <p>{t('app.languageHint')}</p>
-                </div>
-              </div>
-              <label className="settings-field">
-                <span>{t('app.language')}</span>
-                <select
-                  value={draft.draftLanguage}
-                  onChange={(event) => draft.setDraftLanguage(event.target.value as Language)}
-                >
-                  {(Object.entries(languageNames) as [Language, string][]).map(([code, name]) => (
-                    <option key={code} value={code}>{name}</option>
-                  ))}
-                </select>
-              </label>
-            </div>
+            <AppearanceSettingsCard
+              language={draft.draftLanguage}
+              theme={draft.draftTheme}
+              onLanguageChange={draft.setDraftLanguage}
+              onThemeChange={draft.setDraftTheme}
+            />
 
             <StorageUnitSettingsCard
               storageUnitSystem={draft.draftStorageUnitSystem}

@@ -2,8 +2,65 @@
   "use strict";
 
   var STORAGE_KEY = "sambacontrol-site-lang";
+  var THEME_STORAGE_KEY = "sambacontrol-site-theme";
   var VERSION_STORAGE_KEY = "sambacontrol-docs-version";
   var RELEASE_CACHE_KEY = "sambacontrol-latest-release";
+
+  function systemSiteTheme() {
+    return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  }
+
+  function applySiteTheme(stored) {
+    var meta = document.querySelector('meta[name="color-scheme"]');
+    if (stored === "light" || stored === "dark") {
+      if (meta) meta.content = stored;
+      document.documentElement.dataset.theme = stored;
+    } else {
+      if (meta) meta.content = "light dark";
+      delete document.documentElement.dataset.theme;
+    }
+    var effective = (stored === "light" || stored === "dark") ? stored : systemSiteTheme();
+    var d = dict(currentLang);
+    var label = effective === "dark"
+      ? (d["theme.switchToLight"] || "Switch to light mode")
+      : (d["theme.switchToDark"] || "Switch to dark mode");
+    document.querySelectorAll("[data-theme-toggle]").forEach(function (btn) {
+      btn.setAttribute("aria-label", label);
+      btn.setAttribute("title", label);
+    });
+  }
+
+  function initThemeToggle() {
+    var readStored = function () {
+      try {
+        var v = localStorage.getItem(THEME_STORAGE_KEY);
+        return (v === "light" || v === "dark") ? v : null;
+      } catch (_) {
+        return null;
+      }
+    };
+    applySiteTheme(readStored());
+
+    document.querySelectorAll("[data-theme-toggle]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var currentStored = readStored();
+        var rendered = currentStored || systemSiteTheme();
+        var target = rendered === "dark" ? "light" : "dark";
+        var nextStored = target === systemSiteTheme() ? null : target;
+        try {
+          if (nextStored) localStorage.setItem(THEME_STORAGE_KEY, nextStored);
+          else localStorage.removeItem(THEME_STORAGE_KEY);
+        } catch (_) { /* ignore storage restrictions */ }
+        applySiteTheme(nextStored);
+      });
+    });
+
+    window.addEventListener("storage", function (event) {
+      if (event.key === THEME_STORAGE_KEY) {
+        applySiteTheme(readStored());
+      }
+    });
+  }
 
   function detectInitialLang() {
     var params = new URLSearchParams(window.location.search);
@@ -606,6 +663,7 @@
 
   document.addEventListener("DOMContentLoaded", function () {
     initLanguageSwitch();
+    initThemeToggle();
     initNavbar();
     initTabs();
     initLightbox();

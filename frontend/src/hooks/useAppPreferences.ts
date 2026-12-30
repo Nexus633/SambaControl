@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AuditLevel } from '../components/AuditLogProvider';
-import type { StorageUnitScale, StorageUnitSystem } from '../models/serverProfile';
+import type { StorageUnitScale, StorageUnitSystem, ThemePreference } from '../models/serverProfile';
+import { applyTheme, normalizeTheme } from '../lib/theme';
 import {
   normalizeStorageUnitScale,
   normalizeStorageUnitSystem,
@@ -11,6 +12,7 @@ export function useAppPreferences(
   addLog: (level: AuditLevel, message: string, detail?: string, params?: Record<string, string>) => void,
 ) {
   const [loaded, setLoaded] = useState(false);
+  const [theme, setTheme] = useState<ThemePreference>('system');
   const [showSpecialShares, setShowSpecialShares] = useState(false);
   const [autoCheckUpdates, setAutoCheckUpdates] = useState(false);
   const [storageUnitSystem, setStorageUnitSystem] = useState<StorageUnitSystem>('binary');
@@ -25,6 +27,9 @@ export function useAppPreferences(
     void getAppSettings()
       .then((saved) => {
         if (!active) return;
+        const resolvedTheme = normalizeTheme(saved.theme);
+        setTheme(resolvedTheme);
+        applyTheme(resolvedTheme);
         setShowSpecialShares(Boolean(saved.showSpecialShares));
         setAutoCheckUpdates(Boolean(saved.autoCheckUpdates));
         setStorageUnitSystem(normalizeStorageUnitSystem(saved.storageUnitSystem));
@@ -104,6 +109,7 @@ export function useAppPreferences(
   const saveAllPreferences = useCallback(
     async (next: {
       language?: '' | 'de' | 'en';
+      theme?: ThemePreference;
       showSpecialShares: boolean;
       autoCheckUpdates: boolean;
       storageUnitSystem: StorageUnitSystem;
@@ -114,6 +120,9 @@ export function useAppPreferences(
       try {
         const current = await getAppSettings();
         const saved = await saveAppSettings({ ...current, ...next });
+        const resolvedTheme = normalizeTheme(saved.theme);
+        setTheme(resolvedTheme);
+        applyTheme(resolvedTheme);
         setShowSpecialShares(Boolean(saved.showSpecialShares));
         setAutoCheckUpdates(Boolean(saved.autoCheckUpdates));
         setStorageUnitSystem(normalizeStorageUnitSystem(saved.storageUnitSystem));
@@ -132,6 +141,7 @@ export function useAppPreferences(
 
   return {
     loaded,
+    theme,
     showSpecialShares,
     autoCheckUpdates,
     storageUnitSystem,

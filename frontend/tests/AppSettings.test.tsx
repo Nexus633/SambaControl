@@ -43,6 +43,7 @@ describe('app and server settings', () => {
         expect.objectContaining({ showSpecialShares: true }),
       ),
     );
+    await screen.findByText('App-Einstellungen gespeichert.');
     fireEvent.click(screen.getByRole('button', { name: 'Zurück' }));
     fireEvent.click(await screen.findByRole('tab', { name: 'Freigaben' }));
 

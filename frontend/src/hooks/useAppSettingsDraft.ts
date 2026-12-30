@@ -5,11 +5,13 @@ import { formatBackendError } from '../lib/backendMessages';
 import type { AppPreferences } from '../hooks/useAppPreferences';
 import type { UnsavedGuardHandle } from '../hooks/useUnsavedChangesGuard';
 import type { Language } from '../lang';
-import type { StorageUnitScale, StorageUnitSystem } from '../models/serverProfile';
+import { applyTheme } from '../lib/theme';
+import type { StorageUnitScale, StorageUnitSystem, ThemePreference } from '../models/serverProfile';
 
 export function useAppSettingsDraft(
   preferences: Pick<
     AppPreferences,
+    | 'theme'
     | 'showSpecialShares'
     | 'autoCheckUpdates'
     | 'storageUnitSystem'
@@ -23,6 +25,7 @@ export function useAppSettingsDraft(
   const { language, setLanguage, t } = useLanguage();
   const { notify } = useOptionalToast();
   const [draftLanguage, setDraftLanguage] = useState<Language>(language);
+  const [draftTheme, setDraftTheme] = useState<ThemePreference>(preferences.theme);
   const [draftShowSpecialShares, setDraftShowSpecialShares] = useState(preferences.showSpecialShares);
   const [draftAutoCheckUpdates, setDraftAutoCheckUpdates] = useState(preferences.autoCheckUpdates);
   const [draftStorageUnitSystem, setDraftStorageUnitSystem] = useState<StorageUnitSystem>(preferences.storageUnitSystem);
@@ -36,6 +39,7 @@ export function useAppSettingsDraft(
   }, [language]);
 
   useEffect(() => {
+    setDraftTheme(preferences.theme);
     setDraftShowSpecialShares(preferences.showSpecialShares);
     setDraftAutoCheckUpdates(preferences.autoCheckUpdates);
     setDraftStorageUnitSystem(preferences.storageUnitSystem);
@@ -43,6 +47,7 @@ export function useAppSettingsDraft(
     setDraftStartWithWindows(preferences.startWithWindows);
     setDraftMinimizeToTrayOnClose(preferences.minimizeToTrayOnClose);
   }, [
+    preferences.theme,
     preferences.showSpecialShares,
     preferences.autoCheckUpdates,
     preferences.storageUnitSystem,
@@ -53,6 +58,7 @@ export function useAppSettingsDraft(
 
   const hasUnsavedChanges =
     draftLanguage !== language ||
+    draftTheme !== preferences.theme ||
     draftShowSpecialShares !== preferences.showSpecialShares ||
     draftAutoCheckUpdates !== preferences.autoCheckUpdates ||
     draftStorageUnitSystem !== preferences.storageUnitSystem ||
@@ -66,6 +72,7 @@ export function useAppSettingsDraft(
     try {
       const ok = await preferences.saveAllPreferences({
         language: draftLanguage,
+        theme: draftTheme,
         showSpecialShares: draftShowSpecialShares,
         autoCheckUpdates: draftAutoCheckUpdates,
         storageUnitSystem: draftStorageUnitSystem,
@@ -89,6 +96,7 @@ export function useAppSettingsDraft(
     saving,
     preferences,
     draftLanguage,
+    draftTheme,
     draftShowSpecialShares,
     draftAutoCheckUpdates,
     draftStorageUnitSystem,
@@ -103,6 +111,8 @@ export function useAppSettingsDraft(
 
   const discardDraft = useCallback(() => {
     setDraftLanguage(language);
+    setDraftTheme(preferences.theme);
+    applyTheme(preferences.theme);
     setDraftShowSpecialShares(preferences.showSpecialShares);
     setDraftAutoCheckUpdates(preferences.autoCheckUpdates);
     setDraftStorageUnitSystem(preferences.storageUnitSystem);
@@ -111,6 +121,7 @@ export function useAppSettingsDraft(
     setDraftMinimizeToTrayOnClose(preferences.minimizeToTrayOnClose);
   }, [
     language,
+    preferences.theme,
     preferences.showSpecialShares,
     preferences.autoCheckUpdates,
     preferences.storageUnitSystem,
@@ -118,6 +129,11 @@ export function useAppSettingsDraft(
     preferences.startWithWindows,
     preferences.minimizeToTrayOnClose,
   ]);
+
+  const updateDraftTheme = useCallback((next: ThemePreference) => {
+    setDraftTheme(next);
+    applyTheme(next);
+  }, []);
 
   useEffect(() => {
     if (!onRegisterUnsavedGuard) return;
@@ -133,6 +149,8 @@ export function useAppSettingsDraft(
   return {
     draftLanguage,
     setDraftLanguage,
+    draftTheme,
+    setDraftTheme: updateDraftTheme,
     draftShowSpecialShares,
     setDraftShowSpecialShares,
     draftAutoCheckUpdates,

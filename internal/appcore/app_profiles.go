@@ -164,6 +164,7 @@ func (a *App) SaveAppSettings(settings appsettings.Settings) (appsettings.Settin
 	if a.logs != nil {
 		a.logs.Info("log.appSettingsSaved", "")
 	}
+	a.applyWindowTheme(saved.Theme)
 	return saved, nil
 }
 

@@ -1,10 +1,10 @@
 *, *::before, *::after { box-sizing: border-box; }
 
 :root {
-  color-scheme: light;
+  color-scheme: light dark;
   font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
-  color: #111827;
-  background: #f4f5f7;
+  color: var(--text);
+  background: var(--surface-page);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -13,15 +13,21 @@
   --surface-sidebar: #f8f9fb;
   --surface: #ffffff;
   --surface-subtle: #fafbfc;
+  --surface-hover: #f0f3f7;
   --surface-tint: #edf2f8;
+  --surface-info: #f4f8fd;
   --border: #e2e6eb;
   --border-strong: #cbd2da;
+  --border-hover: #aebdce;
   --border-accent: #d5dfeb;
+  --border-info: #b8cde6;
   --text: #111827;
   --text-muted: #4b5563;
   --text-faint: #788492;
+  --text-info: #1e3a5f;
   --accent: #2563a6;
   --accent-hover: #1d4f86;
+  --accent-contrast: #ffffff;
   --green: #17663a;
   --green-dot: #25804c;
   --green-bg: #f4fbf7;
@@ -33,6 +39,96 @@
   --danger-bg: #fdf3f2;
   --danger-border: #f1c0bc;
   --font-mono: "Cascadia Mono", Consolas, "Courier New", monospace;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) { color-scheme: dark; }
+:root:has(> head > meta[name="color-scheme"][content="light"]) { color-scheme: light; }
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --surface-page: #0f141b;
+    --surface-sidebar: #141a23;
+    --surface: #18202b;
+    --surface-subtle: #1c2532;
+    --surface-hover: #212b3a;
+    --surface-tint: #1e2d42;
+    --surface-info: #152338;
+    --border: #2a3444;
+    --border-strong: #39465b;
+    --border-hover: #526582;
+    --border-accent: #385882;
+    --border-info: #2a4770;
+    --text: #e6edf5;
+    --text-muted: #a6b3c5;
+    --text-faint: #7d8da1;
+    --text-info: #93c5fd;
+    --accent: #2d6ec0;
+    --accent-hover: #3b82d6;
+    --accent-contrast: #ffffff;
+    --green: #4ade80;
+    --green-dot: #34d399;
+    --green-bg: #12281d;
+    --green-border: #25593c;
+    --amber: #fbbf24;
+    --amber-bg: #261f10;
+    --amber-border: #5c4618;
+    --danger: #f87171;
+    --danger-bg: #2b1517;
+    --danger-border: #6b2929;
+  }
+}
+
+:root[data-theme="dark"] {
+  --surface-page: #0f141b;
+  --surface-sidebar: #141a23;
+  --surface: #18202b;
+  --surface-subtle: #1c2532;
+  --surface-hover: #212b3a;
+  --surface-tint: #1e2d42;
+  --surface-info: #152338;
+  --border: #2a3444;
+  --border-strong: #39465b;
+  --border-hover: #526582;
+  --border-accent: #385882;
+  --border-info: #2a4770;
+  --text: #e6edf5;
+  --text-muted: #a6b3c5;
+  --text-faint: #7d8da1;
+  --text-info: #93c5fd;
+  --accent: #2d6ec0;
+  --accent-hover: #3b82d6;
+  --accent-contrast: #ffffff;
+  --green: #4ade80;
+  --green-dot: #34d399;
+  --green-bg: #12281d;
+  --green-border: #25593c;
+  --amber: #fbbf24;
+  --amber-bg: #261f10;
+  --amber-border: #5c4618;
+  --danger: #f87171;
+  --danger-bg: #2b1517;
+  --danger-border: #6b2929;
+}
+
+.theme-toggle {
+  display: inline-grid;
+  place-items: center;
+  width: 31px;
+  height: 31px;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.theme-toggle:hover { border-color: var(--border-hover); color: var(--text); background: var(--surface-subtle); }
+.theme-toggle .theme-icon-light { display: none; }
+.theme-toggle .theme-icon-dark { display: block; }
+:root[data-theme="dark"] .theme-toggle .theme-icon-light { display: block; }
+:root[data-theme="dark"] .theme-toggle .theme-icon-dark { display: none; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .theme-toggle .theme-icon-light { display: block; }
+  :root:not([data-theme="light"]) .theme-toggle .theme-icon-dark { display: none; }
 }
 
 html { scroll-behavior: smooth; }
@@ -153,7 +249,7 @@ a:hover { color: var(--accent-hover); text-decoration: underline; }
   font-weight: 600;
   cursor: pointer;
 }
-.menu-button:hover { border-color: #aebdce; background: var(--surface-subtle); }
+.menu-button:hover { border-color: var(--border-hover); background: var(--surface-subtle); }
 
 .site-menu {
   position: fixed;
@@ -188,7 +284,7 @@ a:hover { color: var(--accent-hover); text-decoration: underline; }
   font-weight: 500;
   text-decoration: none;
 }
-.site-menu a:hover { background: #f0f3f7; color: var(--text); text-decoration: none; }
+.site-menu a:hover { background: var(--surface-hover); color: var(--text); text-decoration: none; }
 .site-menu a[aria-current="page"] {
   background: var(--surface-tint);
   color: var(--text);
@@ -275,17 +371,17 @@ a:hover { color: var(--accent-hover); text-decoration: underline; }
 .primary-button {
   border-color: var(--accent);
   background: var(--accent);
-  color: #ffffff;
+  color: var(--accent-contrast);
 }
-.primary-button:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: #ffffff; }
-.secondary-button:hover { border-color: #aebdce; background: #f8fafc; color: var(--text); }
+.primary-button:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--accent-contrast); }
+.secondary-button:hover { border-color: var(--border-hover); background: var(--surface-subtle); color: var(--text); }
 .header-cta { min-height: 32px; padding: 0 12px; font-size: 11px; }
 
 /* Hero */
 .hero {
   padding: 44px 0 32px;
   border-bottom: 1px solid var(--border);
-  background: linear-gradient(180deg, #ffffff 0%, #f4f5f7 100%);
+  background: linear-gradient(180deg, var(--surface) 0%, var(--surface-page) 100%);
 }
 
 .hero-grid {
@@ -700,10 +796,10 @@ h2 {
   font-size: 12.5px;
 }
 .version-banner.is-upcoming {
-  border-color: #b8cde6;
+  border-color: var(--border-info);
   border-left-color: var(--accent);
-  background: #f4f8fd;
-  color: #1e3a5f;
+  background: var(--surface-info);
+  color: var(--text-info);
 }
 .version-banner-text strong {
   display: block;
@@ -715,9 +811,9 @@ h2 {
   display: inline-block;
   margin-left: 6px;
   padding: 1px 6px;
-  border: 1px solid #b8cde6;
+  border: 1px solid var(--border-info);
   border-radius: 3px;
-  background: #f4f8fd;
+  background: var(--surface-info);
   color: var(--accent);
   font-size: 10px;
   font-weight: 700;
@@ -764,7 +860,7 @@ h2 {
   font-weight: 550;
   text-decoration: none;
 }
-.wiki-nav-link:hover { background: #f0f3f7; color: var(--text); text-decoration: none; }
+.wiki-nav-link:hover { background: var(--surface-hover); color: var(--text); text-decoration: none; }
 .wiki-nav-link.is-active {
   border-color: var(--border-accent);
   background: var(--surface-tint);

@@ -17,12 +17,17 @@ const (
 	StorageUnitSystemWindows = "windows"
 
 	StorageUnitScaleAuto = "auto"
+
+	ThemeSystem = "system"
+	ThemeLight  = "light"
+	ThemeDark   = "dark"
 )
 
 // Settings stores global application preferences in app-settings.json.
 // An empty Language means automatic detection from the system locale.
 type Settings struct {
 	Language              string    `json:"language"`
+	Theme                 string    `json:"theme,omitempty"`
 	ShowSpecialShares     bool      `json:"showSpecialShares"`
 	AutoCheckUpdates      bool      `json:"autoCheckUpdates"`
 	StorageUnitSystem     string    `json:"storageUnitSystem,omitempty"`
@@ -43,6 +48,7 @@ type Store struct {
 func Default() Settings {
 	return Settings{
 		Language:          "",
+		Theme:             ThemeSystem,
 		ShowSpecialShares: false,
 		AutoCheckUpdates:  false,
 		StorageUnitSystem: StorageUnitSystemBinary,
@@ -67,6 +73,7 @@ func NewStore(path string) (*Store, error) {
 			return nil, fmt.Errorf("parse app settings: %w", err)
 		}
 		loaded.Language = sanitizeLanguage(loaded.Language)
+		loaded.Theme = sanitizeTheme(loaded.Theme)
 		loaded.StorageUnitSystem = sanitizeStorageUnitSystem(loaded.StorageUnitSystem)
 		loaded.StorageUnitScale = sanitizeStorageUnitScale(loaded.StorageUnitScale)
 		store.data = loaded
@@ -90,6 +97,11 @@ func (s *Store) Save(next Settings) (Settings, error) {
 		return Settings{}, fmt.Errorf("unsupported language: %s", next.Language)
 	}
 	next.Language = lang
+	theme, err := validateTheme(next.Theme)
+	if err != nil {
+		return Settings{}, err
+	}
+	next.Theme = theme
 	unitSystem, err := validateStorageUnitSystem(next.StorageUnitSystem)
 	if err != nil {
 		return Settings{}, err
@@ -156,6 +168,25 @@ func sanitizeStorageUnitScale(value string) string {
 		return valid
 	}
 	return StorageUnitScaleAuto
+}
+
+func validateTheme(value string) (string, error) {
+	cleaned := strings.ToLower(strings.TrimSpace(value))
+	switch cleaned {
+	case "", ThemeSystem:
+		return ThemeSystem, nil
+	case ThemeLight, ThemeDark:
+		return cleaned, nil
+	default:
+		return "", fmt.Errorf("unsupported theme: %s", value)
+	}
+}
+
+func sanitizeTheme(value string) string {
+	if valid, err := validateTheme(value); err == nil {
+		return valid
+	}
+	return ThemeSystem
 }
 
 func (s *Store) write() error {

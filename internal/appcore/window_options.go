@@ -42,11 +42,16 @@ func BuildAppOptions(
 	}
 }
 
-// ApplyDesktopOptions configures startup visibility and single-instance locking
+// ApplyDesktopOptions configures startup visibility, theme, and single-instance locking
 // for the desktop application without altering BuildAppOptions defaults.
 func ApplyDesktopOptions(opts *options.App, app *App, args []string) {
 	if opts == nil || app == nil {
 		return
+	}
+	theme := app.CurrentTheme()
+	opts.BackgroundColour = ResolveBackgroundColour(theme)
+	if opts.Windows != nil {
+		opts.Windows.Theme = ResolveWindowsTheme(theme)
 	}
 	opts.StartHidden = app.ShouldStartHidden(args)
 	opts.SingleInstanceLock = &options.SingleInstanceLock{

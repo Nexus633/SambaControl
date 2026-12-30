@@ -82,6 +82,10 @@ export function CreateServerProfile(arg1) {
   return window['go']['main']['App']['CreateServerProfile'](arg1);
 }
 
+export function CurrentTheme() {
+  return window['go']['main']['App']['CurrentTheme']();
+}
+
 export function DeleteSambaBackups(arg1, arg2) {
   return window['go']['main']['App']['DeleteSambaBackups'](arg1, arg2);
 }

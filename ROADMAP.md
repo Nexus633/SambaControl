@@ -30,7 +30,7 @@ Plans may evolve based on user feedback — suggestions and pull requests are we
   Native Win32 system tray icon with upward-opening menu, live active-drive actions (*Open in Explorer*, *Disconnect*, force-detach prompt), non-secret share/mount history with a fixed-size compact Quick-Mount dialog (automatic & inline SSH share/user loading), Windows autostart (`HKCU\...\Run` synced with App Settings), automatic **Samba Control Updater** mode with graceful tray shutdown, single-instance focus, and *Minimize to tray on close* with unsaved-changes confirmation.
 - [ ] **SSH Agent Integration**
   Support Windows OpenSSH Agent / Pageant for passwordless private-key authentication.
-- [ ] **Dark Mode (`Light / Dark / System`)**
+- [x] **Dark Mode (`Light / Dark / System`)**
   Clean CSS-token-based dark theme across the React UI and Wails Windows titlebar (`app-settings.json` preference), plus matching theme support for the GitHub Pages site.
 
 ## v1.3.0+ — Enterprise, Quotas & Domain Integration

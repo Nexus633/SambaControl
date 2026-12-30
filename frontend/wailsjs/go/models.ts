@@ -203,6 +203,7 @@ export namespace appsettings {
 	
 	export class Settings {
 	    language: string;
+	    theme?: string;
 	    showSpecialShares: boolean;
 	    autoCheckUpdates: boolean;
 	    storageUnitSystem?: string;
@@ -219,6 +220,7 @@ export namespace appsettings {
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.language = source["language"];
+	        this.theme = source["theme"];
 	        this.showSpecialShares = source["showSpecialShares"];
 	        this.autoCheckUpdates = source["autoCheckUpdates"];
 	        this.storageUnitSystem = source["storageUnitSystem"];

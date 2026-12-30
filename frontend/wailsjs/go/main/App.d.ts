@@ -56,6 +56,8 @@ export function CreateSambaUser(arg1:string,arg2:string,arg3:string,arg4:string)
 
 export function CreateServerProfile(arg1:serverprofile.Profile):Promise<serverprofile.Profile>;
 
+export function CurrentTheme():Promise<string>;
+
 export function DeleteSambaBackups(arg1:string,arg2:Array<string>):Promise<void>;
 
 export function DeleteSambaGroup(arg1:string,arg2:string):Promise<void>;

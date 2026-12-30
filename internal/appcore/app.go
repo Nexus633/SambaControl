@@ -53,6 +53,7 @@ type App struct {
 	emitEventWithData  func(ctx context.Context, event string, data ...any)
 	hideWindowFn       func()
 	showWindowFn       func()
+	themeApplyFn       func(string)
 	hasUnsavedChanges  bool
 	allowQuit          bool
 	startHidden        bool
@@ -201,6 +202,7 @@ func Startup(a *App, ctx context.Context) {
 		a.notificationsReady = true
 	}
 	a.startTray()
+	a.applyWindowTheme(a.CurrentTheme())
 }
 
 func (a *App) profile(profileID string) (serverprofile.Profile, error) {
