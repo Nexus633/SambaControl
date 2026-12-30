@@ -135,6 +135,7 @@
             <div class="notice-box">
               <span data-i18n="wiki.s1Note">Falls Windows SmartScreen beim ersten Start warnt, klicke auf „Weitere Informationen → Trotzdem ausführen“ oder prüfe vorab den SHA-256-Hash gegen checksums.txt (siehe Kapitel „SmartScreen, SHA-256 &amp; Backups“).</span>
             </div>
+            <p data-min-version="1.2" data-i18n="wiki.v12InstallerP">Ab v1.2.0 bietet der Installer optional den Benutzer-Autostart mit Windows (startet minimiert im System-Tray). Bei einer bestehenden Installation erkennt der Installer das Upgrade automatisch als „Samba Control Updater“, schließt eine im Tray laufende Instanz sauber und überspringt die Ersteinrichtungs-Aufgaben.</p>
           </section>
 
           <section class="wiki-step" data-max-version="1.0">
@@ -237,6 +238,19 @@ type $env:USERPROFILE\.ssh\id_ed25519.pub | ssh USER@SERVER_IP "mkdir -p ~/.ssh 
               >
             </button>
           </section>
+
+          <section class="wiki-step" data-min-version="1.2">
+            <h3>
+              <span data-i18n="wiki.v12Step6Title">Erscheinungsbild (Dark Mode) &amp; System-Tray einrichten</span>
+              <span class="version-pill">v1.2.x</span>
+            </h3>
+            <p data-i18n="wiki.v12Step6P1">Unter App-Einstellungen passt du ab v1.2.0 das Farbschema und das Windows-Tray-Verhalten an deinen Alltag an:</p>
+            <ul>
+              <li data-i18n="wiki.v12Step6Li1">Sprache &amp; Erscheinungsbild: Wähle zwischen „System“, „Hell“ und „Dunkel“ — inklusive nativer Windows-Titelleiste und flackerfreiem Start.</li>
+              <li data-i18n="wiki.v12Step6Li2">Mit Windows starten: Richtet den Benutzer-Autostart (HKCU\...\Run, ohne Admin-Rechte) ein und startet Samba Control direkt minimiert im System-Tray.</li>
+              <li data-i18n="wiki.v12Step6Li3">Beim Schließen in den System-Tray minimieren: Ein Klick auf „X“ minimiert das Fenster in den Tray; bei ungespeicherten Änderungen erscheint zuvor die gewohnte Abfrage (Speichern / Verwerfen / Abbrechen).</li>
+            </ul>
+          </section>
           </div>
         </article>
 
@@ -311,6 +325,18 @@ restorecon -Rv /srv/samba/share</code></pre>
             <pre role="region" aria-label="Windows Error 1219 cleanup" tabindex="0"><code id="cmd-1219">net use
 net use \\SERVERNAME\IPC$ /delete</code></pre>
           </div>
+          <section data-min-version="1.2">
+            <h3>
+              <span data-i18n="wiki.v12TrayTitle">Windows-System-Tray &amp; Quick-Mount</span>
+              <span class="version-pill">v1.2.x</span>
+            </h3>
+            <p data-i18n="wiki.v12TrayP1">Ab v1.2.0 kannst du Netzlaufwerke direkt über das Windows-System-Tray-Menü verwalten, ohne das Hauptfenster zu öffnen:</p>
+            <ul>
+              <li data-i18n="wiki.v12TrayLi1">Live-Status verbundener Laufwerke mit „Im Explorer öffnen“ und „Trennen“ (inklusive bestätigter Zwangstrennung bei offenen Dateien).</li>
+              <li data-i18n="wiki.v12TrayLi2">Kompakter Quick-Mount-Dialog (580×760) mit automatischer bzw. Inline-SSH-/Sudo-Abfrage für Freigaben und Benutzer, Gastmodus sowie automatischer Fehler-1219-Bereinigung.</li>
+              <li data-i18n="wiki.v12TrayLi3">Speichert nur nicht-geheime Verbindungs-Metadaten (Server, Freigabe, Laufwerk) in quick-mount.json — niemals Passwörter.</li>
+            </ul>
+          </section>
         </article>
 
         <article id="updates-backups" class="wiki-article">
@@ -324,6 +350,13 @@ net use \\SERVERNAME\IPC$ /delete</code></pre>
             <pre role="region" aria-label="SHA-256 verification" tabindex="0"><code id="cmd-sha" data-sha-cmd="true">Get-FileHash .\SambaControl-1.0.0-setup.exe -Algorithm SHA256</code></pre>
           </div>
           <p data-i18n="wiki.a6P2">Über Einstellungen → Export / Import kannst du Serverprofile und Einstellungen als JSON-Datei sichern (ohne gespeicherte Passwörter).</p>
+          <section data-min-version="1.2">
+            <h3>
+              <span data-i18n="wiki.v12UpdaterTitle">Automatischer Updater-Modus &amp; Tray-Shutdown</span>
+              <span class="version-pill">v1.2.x</span>
+            </h3>
+            <p data-i18n="wiki.v12UpdaterP1">Erkennt der Installer ab v1.2.0 eine bestehende Installation, startet er automatisch als „Samba Control Updater“, überspringt die Ersteinrichtungs-Optionen (wie Autostart) und beendet eine im System-Tray laufende Instanz über ein sauberes Shutdown-Signal, bevor Dateien ersetzt werden.</p>
+          </section>
         </article>
 
         <article id="faq" class="wiki-article">
@@ -351,6 +384,24 @@ net use \\SERVERNAME\IPC$ /delete</code></pre>
               <summary data-i18n="wiki.q4">Kann ich bestehende Server mit vorhandener smb.conf einbinden?</summary>
               <div class="faq-body">
                 <p data-i18n="wiki.a4">Ja. Bestehende Konfigurationen werden erkannt, gesichert und schrittweise um die Include-Struktur erweitert, ohne bestehende globale Optionen still zu überschreiben.</p>
+              </div>
+            </details>
+            <details data-min-version="1.2">
+              <summary>
+                <span data-i18n="wiki.v12Q5">Wie beende ich Samba Control vollständig, wenn „Beim Schließen in den System-Tray minimieren“ aktiv ist?</span>
+                <span class="version-pill">v1.2.x</span>
+              </summary>
+              <div class="faq-body">
+                <p data-i18n="wiki.v12A5">Per Rechtsklick auf das Samba-Control-Symbol im Windows-System-Tray und Klick auf „Beenden“. Beim Windows-Herunterfahren sowie bei App-Updates beendet sich die Anwendung ebenfalls sauber automatisch.</p>
+              </div>
+            </details>
+            <details data-min-version="1.2">
+              <summary>
+                <span data-i18n="wiki.v12Q6">Speichert Quick-Mount meine SMB- oder SSH-Passwörter im Klartext?</span>
+                <span class="version-pill">v1.2.x</span>
+              </summary>
+              <div class="faq-body">
+                <p data-i18n="wiki.v12A6">Nein. quick-mount.json speichert ausschließlich nicht-geheime Verlaufsdaten (Server-ID, Freigabename, Laufwerksbuchstabe). Gespeicherte SSH-Passwörter liegen weiterhin separat DPAPI-verschlüsselt vor; SMB-Zugangsdaten werden nur bei explizitem Opt-in direkt an Windows übergeben.</p>
               </div>
             </details>
           </section>
