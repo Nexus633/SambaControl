@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { languages, type Language } from './lang';
+import { onMCPDataChanged } from './mcpApi';
 import { getAppSettings, recordAppEvent, saveAppSettings } from './sshApi';
 
 export type { Language } from './lang';
@@ -53,6 +54,23 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     return () => {
       active = false;
     };
+  }, []);
+
+  useEffect(() => {
+    return onMCPDataChanged((event) => {
+      if (event.scope !== 'appSettings' && event.scope !== 'all') return;
+      void getAppSettings()
+        .then((saved) => {
+          setLanguageState(
+            saved.language === 'de' || saved.language === 'en'
+              ? saved.language
+              : detectSystemLanguage(),
+          );
+        })
+        .catch(() => {
+          // Ignore refresh errors outside Wails.
+        });
+    });
   }, []);
 
   const setLanguage = useCallback((next: Language, options?: { persist?: boolean }) => {

@@ -144,7 +144,8 @@ func (a *App) UpdateSambaUserDescription(profileID, username, description string
 	return sambausers.UpdateDescription(ctx, runner, username, description)
 }
 
-// DeleteSambaUser removes the Samba account, leaving the Linux account untouched.
+// DeleteSambaUser removes the Samba account and cleans up any orphaned
+// Samba-managed nologin Linux account, private group, and local group note.
 func (a *App) DeleteSambaUser(profileID, username string) error {
 	runner, err := a.remoteRunner(profileID)
 	if err != nil {
@@ -152,7 +153,13 @@ func (a *App) DeleteSambaUser(profileID, username string) error {
 	}
 	ctx, cancel := a.commandContext()
 	defer cancel()
-	return sambausers.Delete(ctx, runner, username)
+	if err := sambausers.Delete(ctx, runner, username); err != nil {
+		return err
+	}
+	if a.settings != nil {
+		_ = a.settings.DeleteGroupDescription(profileID, strings.TrimSpace(username))
+	}
+	return nil
 }
 
 // ListSambaGroups returns regular local groups with their members and optional descriptions.
@@ -324,7 +331,13 @@ func (a *App) DeleteSambaShare(profileID, name string) error {
 	}
 	ctx, cancel := a.commandContext()
 	defer cancel()
-	return sambashares.DeleteWithRetention(ctx, runner, name, settings.BackupRetentionDays)
+	if err := sambashares.DeleteWithRetention(ctx, runner, name, settings.BackupRetentionDays); err != nil {
+		return err
+	}
+	if a.quickMount != nil {
+		_ = a.quickMount.RemoveShare(profileID, name)
+	}
+	return nil
 }
 
 // CheckDirectoryAccess reports Unix write-access and SELinux context problems

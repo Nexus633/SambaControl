@@ -14,11 +14,12 @@
     } catch (_) {}
   </script>
   <title>Wiki &amp; Dokumentation — Samba Control</title>
-  <meta name="description" content="Samba Control Wiki: Quick start, /etc/samba/smb.d architecture, SSH known_hosts security, POSIX ACLs, Windows Error 1219, and FAQ.">
+  <meta name="description" content="Samba Control Wiki: Quick start, /etc/samba/smb.d architecture, SSH Agent, known_hosts, POSIX ACLs, SELinux, Users & Groups, MCP Server, Windows Error 1219, and 20 FAQs.">
   <link rel="icon" type="image/png" href="./assets/app-icon.png">
   <link rel="stylesheet" href="./assets/css/site.css">
   <script src="./assets/js/versions.js" defer></script>
   <script src="./assets/lang/i18n.js" defer></script>
+  <script src="./assets/lang/i18n-wiki-ext.js" defer></script>
   <script src="./assets/js/site.js" defer></script>
 </head>
 <body class="wiki-page" data-title-key="page.wikiTitle">
@@ -84,20 +85,30 @@
           class="wiki-search-input"
           type="search"
           data-i18n-placeholder="wiki.searchPlaceholder"
-          placeholder="Stichwort filtern (z. B. SSH-Agent, sudo, 1219, ACL)..."
+          placeholder="Stichwort filtern (z. B. MCP, SSH-Agent, sudo, 1219, ACL)..."
         >
       </search>
 
       <ul class="wiki-nav-list">
         <li class="wiki-nav-group-label" data-i18n="wiki.groupStart">Einstieg</li>
         <li><a class="wiki-nav-link is-active" href="#erste-schritte" data-i18n="wiki.nav1">Erste Schritte &amp; Setup</a></li>
+        <li><a class="wiki-nav-link" href="#server-onboarding" data-i18n="wiki.navOnboarding">Geführtes Server-Onboarding</a></li>
         <li><a class="wiki-nav-link" href="#config-layout" data-i18n="wiki.nav2">Config-Layout (smb.d)</a></li>
+
         <li class="wiki-nav-group-label" data-i18n="wiki.groupSecurity">Sicherheit</li>
         <li><a class="wiki-nav-link" href="#ssh-auth" data-i18n="wiki.navAuth">Authentifizierung &amp; SSH-Keys</a></li>
         <li><a class="wiki-nav-link" href="#ssh-security" data-i18n="wiki.nav3">SSH-Sicherheit &amp; known_hosts</a></li>
-        <li class="wiki-nav-group-label" data-i18n="wiki.groupOps">Betrieb</li>
+
+        <li class="wiki-nav-group-label" data-i18n="wiki.groupServer">Server-Betrieb</li>
         <li><a class="wiki-nav-link" href="#shares-acls" data-i18n="wiki.nav4">Freigaben, Rechte &amp; ACLs</a></li>
+        <li><a class="wiki-nav-link" href="#users-groups" data-i18n="wiki.navUsers">Benutzer &amp; Gruppen</a></li>
+        <li><a class="wiki-nav-link" href="#logs-diagnostics" data-i18n="wiki.navLogs">Logs, Status &amp; Diagnose</a></li>
+
+        <li class="wiki-nav-group-label" data-i18n="wiki.groupDesktop">Desktop &amp; KI-Agenten</li>
         <li><a class="wiki-nav-link" href="#network-drives" data-i18n="wiki.nav5">Netzlaufwerke &amp; Fehler 1219</a></li>
+        <li><a class="wiki-nav-link" href="#mcp-server" data-i18n="wiki.navMcp">KI-Agenten (MCP-Server)</a></li>
+        <li><a class="wiki-nav-link" href="#app-settings" data-i18n="wiki.navAppSettings">App-Einstellungen &amp; Daten</a></li>
+
         <li class="wiki-nav-group-label" data-i18n="wiki.groupHelp">Wartung &amp; Hilfe</li>
         <li><a class="wiki-nav-link" href="#updates-backups" data-i18n="wiki.nav6">SmartScreen, SHA-256 &amp; Backups</a></li>
         <li><a class="wiki-nav-link" href="#faq" data-i18n="wiki.nav7">Häufige Fragen (FAQ)</a></li>
@@ -129,6 +140,7 @@
 
         <p id="wiki-empty" class="wiki-empty" hidden data-i18n="wiki.empty">Kein Wiki-Artikel passt zu deiner Suche.</p>
 
+        <!-- 1. Erste Schritte -->
         <article id="erste-schritte" class="wiki-article">
           <h2 data-i18n="wiki.a1Title">Erste Schritte: Installation &amp; Server-Zugang</h2>
           <p data-i18n="wiki.a1P1">Diese Schritt-für-Schritt-Anleitung führt dich von der Windows-Installation über die Server-Vorbereitung bis zur ersten sicheren SSH-Verbindung in Samba Control.</p>
@@ -146,7 +158,7 @@
           <section class="wiki-step" data-max-version="1.0">
             <h3 data-i18n="wiki.v10Step2Title">SSH-Zugang für v1.0.x vorbereiten</h3>
             <p data-i18n="wiki.v10Step2P1">In Version v1.0.x benötigt der verbundene SSH-Benutzer direkte Schreibrechte auf die Samba-Konfiguration sowie Ausführungsrechte für pdbedit, smbpasswd, smbcontrol und Gruppenbefehle (in der Regel root).</p>
-            <p data-i18n="wiki.v10Step2Note">Tipp: Volle Nicht-Root-sudo-Unterstützung (inkl. Session-Passwort im Arbeitsspeicher) kommt mit v1.1.0. Oben links kannst du bereits auf v1.1.x (Vorschau) umschalten.</p>
+            <p data-i18n="wiki.v10Step2Note">Tipp: Volle Nicht-Root-sudo-Unterstützung (inkl. Session-Passwort im Arbeitsspeicher) kommt mit v1.1.0.</p>
           </section>
 
           <section class="wiki-step" data-min-version="1.1">
@@ -192,6 +204,9 @@ usermod -aG wheel sambaadmin
 su - sambaadmin -c "sudo -v"</code></pre>
             </div>
             <p data-i18n="wiki.s3Note">Hinweis zu sudo: Aus Sicherheitsgründen ist passwortgeschütztes sudo (Standard nach usermod -aG sudo) einem pauschalen NOPASSWD vorzuziehen.</p>
+            <div class="notice-box" data-min-version="1.2">
+              <span data-i18n="wiki.v12SudoOnboardingNote">Onboarding-Verhalten: Bist du als root angemeldet und sudo fehlt auf dem Server (z. B. Debian Minimal), erkennt die Host-Prüfung das fehlende sudo und installiert es beim geführten Onboarding automatisch mit. Als Nicht-Root-Benutzer muss sudo hingegen bereits installiert und freigeschaltet sein — andernfalls meldet Samba Control dies sofort vor der Einrichtung.</span>
+            </div>
           </section>
 
           <section class="wiki-step">
@@ -260,6 +275,103 @@ type $env:USERPROFILE\.ssh\id_ed25519.pub | ssh USER@SERVER_IP "mkdir -p ~/.ssh 
           </div>
         </article>
 
+        <!-- 2. Geführtes Server-Onboarding -->
+        <article id="server-onboarding" class="wiki-article">
+          <h2 data-i18n="wiki.onbTitle">Geführtes Server-Onboarding</h2>
+          <p data-i18n="wiki.onbLead">Ist auf einem Linux-Server noch kein Samba eingerichtet oder fehlen Werkzeuge, führt Samba Control dich Schritt für Schritt durch die Einrichtung — rein lesend bei der Prüfung und erst nach deiner Bestätigung bei Änderungen.</p>
+
+          <div class="wiki-steps">
+            <section class="wiki-step">
+              <h3 data-i18n="wiki.onbS1Title">1. Rein lesende Host-Prüfung</h3>
+              <p data-i18n="wiki.onbS1P1">Direkt nach dem Verbinden prüft Samba Control OS-Familie, Paketmanager, systemd-Dienste, Samba-Befehle, POSIX-ACLs, SELinux-Modus, Firewall und die /etc/samba/smb.d-Struktur.</p>
+            </section>
+            <section class="wiki-step">
+              <h3 data-i18n="wiki.onbS2Title">2. Prüfbarer Installations- &amp; Befehlsplan</h3>
+              <p data-i18n="wiki.onbS2P1">Fehlen Pakete oder Dienste, zeigt das Onboarding vorab alle exakten Paketmanager- und systemctl-Befehle zur Einsicht — ohne versteckte Automatismen.</p>
+            </section>
+            <section class="wiki-step">
+              <h3 data-i18n="wiki.onbS3Title">3. Pakete installieren &amp; Dienste starten</h3>
+              <p data-i18n="wiki.onbS3P1">Nach deiner Bestätigung werden fehlende Pakete installiert, smbd/nmbd bzw. smb/nmb aktiviert und gestartet, jeweils mit Live-Fortschritt pro Schritt.</p>
+            </section>
+            <section class="wiki-step">
+              <h3 data-i18n="wiki.onbS4Title">4. Drop-in-Struktur &amp; Backups initialisieren</h3>
+              <p data-i18n="wiki.onbS4P1">Samba Control legt /etc/samba/smb.d/00-global.conf, managed-includes.conf und /etc/samba/backups/ an (ohne bestehende globale Direktiven zu überschreiben) und prüft anschließend mit testparm -s.</p>
+            </section>
+          </div>
+
+          <h3 data-i18n="wiki.onbPkgTitle">Pakete nach Distribution</h3>
+          <div class="wiki-table-wrap">
+            <table class="wiki-table">
+              <thead>
+                <tr>
+                  <th data-i18n="wiki.onbColDistro">Distribution</th>
+                  <th data-i18n="wiki.onbColMgr">Paketmanager &amp; Dienste</th>
+                  <th data-i18n="wiki.onbColPkgs">Geprüfte / installierte Pakete</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Debian / Ubuntu</td>
+                  <td><code>apt-get</code> · <code>smbd</code> / <code>nmbd</code></td>
+                  <td><code>samba</code>, <code>acl</code>, <code>passwd</code>, <code>coreutils</code>, <code>findutils</code> <span data-min-version="1.2">(+ <code>sudo</code> <span data-i18n="wiki.onbRootOnly">bei root-Login</span>)</span></td>
+                </tr>
+                <tr>
+                  <td>RHEL / Rocky / Alma / Fedora</td>
+                  <td><code>dnf</code> / <code>yum</code> · <code>smb</code> / <code>nmb</code></td>
+                  <td><code>samba</code>, <code>acl</code>, <code>shadow-utils</code>, <code>coreutils</code>, <code>findutils</code>, <code>policycoreutils-python-utils</code> <span data-min-version="1.2">(+ <code>sudo</code> <span data-i18n="wiki.onbRootOnly">bei root-Login</span>)</span></td>
+                </tr>
+                <tr>
+                  <td>openSUSE / SLES</td>
+                  <td><code>zypper</code> · <code>smb</code> / <code>nmb</code></td>
+                  <td><code>samba</code>, <code>acl</code>, <code>shadow</code>, <code>coreutils</code>, <code>findutils</code> <span data-min-version="1.2">(+ <code>sudo</code> <span data-i18n="wiki.onbRootOnly">bei root-Login</span>)</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="notice-box" data-min-version="1.2" style="margin-top: 12px;">
+            <span data-i18n="wiki.v12SudoOnboardingNote">Onboarding-Verhalten: Bist du als root angemeldet und sudo fehlt auf dem Server (z. B. Debian Minimal), erkennt die Host-Prüfung das fehlende sudo und installiert es beim geführten Onboarding automatisch mit. Als Nicht-Root-Benutzer muss sudo hingegen bereits installiert und freigeschaltet sein — andernfalls meldet Samba Control dies sofort vor der Einrichtung.</span>
+          </div>
+
+          <button type="button" class="shot-button" style="margin-top: 14px;" data-lightbox data-title-i18n="wiki.onbShot1Title">
+            <img
+              src="./assets/empty_shares_dashboard_de.png"
+              data-img-de="./assets/empty_shares_dashboard_de.png"
+              data-img-en="./assets/empty_shares_dashboard_en.png"
+              data-alt-i18n="wiki.onbShot1Alt"
+              alt="Serverprüfung vor der Einrichtung"
+              width="1416"
+              height="918"
+              loading="lazy"
+            >
+          </button>
+          <button type="button" class="shot-button" style="margin-top: 14px;" data-lightbox data-title-i18n="wiki.onbShot2Title">
+            <img
+              src="./assets/onboarding_clean_server_de.png"
+              data-img-de="./assets/onboarding_clean_server_de.png"
+              data-img-en="./assets/onboarding_clean_server_en.png"
+              data-alt-i18n="wiki.onbShot2Alt"
+              alt="Geführter Einrichtungs- und Installationsplan"
+              width="1416"
+              height="918"
+              loading="lazy"
+            >
+          </button>
+          <button type="button" class="shot-button" style="margin-top: 14px;" data-lightbox data-title-i18n="wiki.onbShot3Title">
+            <img
+              src="./assets/finish_onboarding_clean_server_de.png"
+              data-img-de="./assets/finish_onboarding_clean_server_de.png"
+              data-img-en="./assets/finish_onboarding_clean_server_en.png"
+              data-alt-i18n="wiki.onbShot3Alt"
+              alt="Abgeschlossenes Server-Onboarding"
+              width="1416"
+              height="918"
+              loading="lazy"
+            >
+          </button>
+        </article>
+
+        <!-- 3. Config-Layout -->
         <article id="config-layout" class="wiki-article">
           <h2 data-i18n="wiki.a2Title">Samba-Konfiguration &amp; /etc/samba/smb.d</h2>
           <p data-i18n="wiki.a2P1">Damit Änderungen sicher und nachvollziehbar bleiben, trennt Samba Control globale Einstellungen und einzelne Freigaben in verwaltete Drop-in-Dateien:</p>
@@ -269,20 +381,41 @@ type $env:USERPROFILE\.ssh\id_ed25519.pub | ssh USER@SERVER_IP "mkdir -p ~/.ssh 
             <li data-i18n="wiki.a2Li3">Vor jeder Änderung wird ein Backup in /etc/samba/backups/ angelegt.</li>
             <li data-i18n="wiki.a2Li4">Jede Änderung durchläuft testparm -s und einen Samba-Reload; schlägt ein Schritt fehl, erfolgt automatisch ein Rollback.</li>
           </ul>
-          <button type="button" class="shot-button" style="margin-top: 14px;" data-min-version="1.1" data-lightbox data-title-i18n="wiki.v11BackupShotTitle">
-            <img
-              src="./assets/v1.1.0/server_settings_backup_compare_de.png"
-              data-img-de="./assets/v1.1.0/server_settings_backup_compare_de.png"
-              data-img-en="./assets/v1.1.0/server_settings_backup_compare_en.png"
-              data-alt-i18n="wiki.v11BackupShotAlt"
-              alt="Backup-Historie und Diff-Vergleich in Samba Control"
-              width="1416"
-              height="918"
-              loading="lazy"
-            >
-          </button>
+
+          <h3 data-i18n="wiki.cfgEditorTitle">Strukturierter Editor vs. Rohansicht</h3>
+          <p data-i18n="wiki.cfgEditorP1">Samba Control bearbeitet globale Parameter entweder über getypte Formularfelder (Workgroup, Sicherheitsmodus, Log-Level 0–3, Protokolle) oder direkt im Roh-Editor für 00-global.conf.</p>
+          <ul>
+            <li data-i18n="wiki.cfgEditorLi1">Ungespeicherte Änderungen werden im Tab-Balken markiert und durch einen Abfrage-Dialog (Speichern / Verwerfen / Abbrechen) vor versehentlichem Verlust geschützt.</li>
+            <li data-i18n="wiki.cfgEditorLi2">Verwaltete Freigaben liegen als eigene Dateien unter /etc/samba/smb.d/ — bestehende fremde smb.conf-Direktiven bleiben unangetastet.</li>
+          </ul>
+
+          <div data-min-version="1.1">
+            <h3>
+              <span data-i18n="wiki.cfgBackupTitle">Backup-Historie, SHA-256-Deduplizierung &amp; 1-Klick-Rollback</span>
+              <span class="version-pill">v1.1.x</span>
+            </h3>
+            <p data-i18n="wiki.cfgBackupP1">Jede transaktionale Änderung erzeugt ein zeitgestempeltes Backup in /etc/samba/backups/:</p>
+            <ul>
+              <li data-i18n="wiki.cfgBackupLi1">Gruppierte Snapshots: Zusammengehörige Dateien einer Transaktion (SnapshotID) werden gemeinsam gelistet.</li>
+              <li data-i18n="wiki.cfgBackupLi2">Diff-Vorschau &amp; Rollback: Mehrseitiger Grün/Rot-Vergleich gegen den Live-Stand inklusive Warnung vor Freigabe-Änderungen und atomarer Wiederherstellung.</li>
+              <li data-i18n="wiki.cfgBackupLi3">Deduplizierung &amp; Aufbewahrung: Identische Folge-Snapshots werden per SHA-256 automatisch verworfen; die Aufbewahrungsdauer (Tage) ist pro Server konfigurierbar.</li>
+            </ul>
+            <button type="button" class="shot-button" style="margin-top: 14px;" data-lightbox data-title-i18n="wiki.v11BackupShotTitle">
+              <img
+                src="./assets/v1.1.0/server_settings_backup_compare_de.png"
+                data-img-de="./assets/v1.1.0/server_settings_backup_compare_de.png"
+                data-img-en="./assets/v1.1.0/server_settings_backup_compare_en.png"
+                data-alt-i18n="wiki.v11BackupShotAlt"
+                alt="Backup-Historie und Diff-Vergleich in Samba Control"
+                width="1416"
+                height="918"
+                loading="lazy"
+              >
+            </button>
+          </div>
         </article>
 
+        <!-- 3. Authentifizierung & SSH-Agent -->
         <article id="ssh-auth" class="wiki-article">
           <h2 data-max-version="1.1" data-i18n="wiki.authTitleV11">Authentifizierung &amp; SSH-Schlüssel</h2>
           <h2 data-min-version="1.2" data-i18n="wiki.authTitle">Authentifizierung, SSH-Schlüssel &amp; SSH-Agent</h2>
@@ -333,7 +466,7 @@ type $env:USERPROFILE\.ssh\id_ed25519.pub | ssh USER@SERVER_IP "mkdir -p ~/.ssh 
           </div>
 
           <div class="notice-box" data-max-version="1.1">
-            <span data-i18n="wiki.authV12PreviewNote">Hinweis: Die SSH-Agent-Integration (Windows OpenSSH-Agent / Pageant) ist ab v1.2.0 enthalten. Schalte oben links unter „Dokumentations-Version“ auf „v1.2.x (Vorschau)“, um die komplette SSH-Agent-Erklärung und Einrichtung anzuzeigen.</span>
+            <span data-i18n="wiki.authV12PreviewNote">Hinweis: Die SSH-Agent-Integration (Windows OpenSSH-Agent / Pageant) ist ab v1.2.0 enthalten. Schalte oben links unter „Dokumentations-Version“ auf „v1.2.x“, um die komplette SSH-Agent-Erklärung und Einrichtung anzuzeigen.</span>
           </div>
 
           <section data-min-version="1.2">
@@ -351,6 +484,18 @@ type $env:USERPROFILE\.ssh\id_ed25519.pub | ssh USER@SERVER_IP "mkdir -p ~/.ssh 
             <div class="notice-box" style="margin-top: 12px;">
               <span data-i18n="wiki.agentNoPuttyNote">Kein PuTTY nötig: Windows 10 und 11 bringen den nativen OpenSSH-Agent (\\.\pipe\openssh-ssh-agent) bereits eingebaut mit. PuTTY Pageant wird zusätzlich als optionaler Fallback unterstützt, muss aber nicht installiert werden.</span>
             </div>
+            <button type="button" class="shot-button" style="margin-top: 14px;" data-lightbox data-title-i18n="wiki.agentShotTitle">
+              <img
+                src="./assets/v1.2.0/ssh_agent_de.png"
+                data-img-de="./assets/v1.2.0/ssh_agent_de.png"
+                data-img-en="./assets/v1.2.0/ssh_agent_en.png"
+                data-alt-i18n="wiki.agentShotAlt"
+                alt="Server-Dialog mit SSH-Agent-Auswahl und erkanntem OpenSSH-Agent-Schlüssel"
+                width="1416"
+                height="918"
+                loading="lazy"
+              >
+            </button>
           </section>
 
           <h3 data-max-version="1.1" data-i18n="wiki.keyGuideTitleV11">Anleitung: SSH-Schlüssel erstellen &amp; auf den Server kopieren</h3>
@@ -494,14 +639,51 @@ nano ~/.ssh/authorized_keys</code></pre>
           </div>
         </article>
 
+        <!-- 4. SSH-Sicherheit -->
         <article id="ssh-security" class="wiki-article">
           <h2 data-i18n="wiki.a3Title">SSH-Sicherheit, known_hosts &amp; Rechte</h2>
           <p data-i18n="wiki.a3P1">Die App prüft bei jedem Verbindungsaufbau die lokale OpenSSH-known_hosts-Datei. Ändert sich ein Host-Key unerwartet, bricht die Verbindung ab und warnt mit altem und neuem Fingerabdruck.</p>
           <p data-i18n="wiki.a3P2">Private SSH-Schlüssel und Passphrases bleiben ausschließlich im Arbeitsspeicher. Optional gespeicherte Passwörter werden mit Windows DPAPI verschlüsselt und beim Löschen des Profils automatisch bereinigt.</p>
           <p data-max-version="1.0" data-i18n="wiki.a3P3">Hinweis zu Nicht-Root-Konten: Die aktuelle v1.0.0 erwartet direkte root- oder Schreibrechte auf Samba-Dateien. Volle sudo-Unterstützung mit Session-Passwort ist bereits für v1.1.0 vorgesehen.</p>
           <p data-min-version="1.1" data-i18n="wiki.v11SudoSecP">Ab v1.1.0 unterstützt Samba Control Nicht-Root-SSH-Konten mit passwortlosem oder passwortgeschütztem sudo über eine persistente erhöhte Session. Das sudo-Passwort bleibt ausschließlich im Arbeitsspeicher.</p>
+
+          <h3 data-i18n="wiki.secHostsTitle">known_hosts-Prüfung im Detail</h3>
+          <ul>
+            <li data-i18n="wiki.secHostsLi1">Unterstützt reguläre sowie gehashte |1|-known_hosts-Einträge und bewahrt bestehende @cert-authority-Einträge.</li>
+            <li data-i18n="wiki.secHostsLi2">Gesperrte @revoked-Schlüssel werden sofort abgelehnt.</li>
+            <li data-i18n="wiki.secHostsLi3">Bei geändertem Host-Key zeigt die App alten und neuen SHA-256-Fingerabdruck nebeneinander und verlangt eine explizite Bestätigung.</li>
+          </ul>
+
+          <div data-min-version="1.1">
+            <h3>
+              <span data-i18n="wiki.secRootTitle">Nicht-Root sudo vs. direkter Root-Login</span>
+              <span class="version-pill">v1.1.x</span>
+            </h3>
+            <p data-i18n="wiki.secRootP1">Bei Nicht-Root-Konten hält Samba Control eine persistente erhöhte sudo-Shell in der Sitzung; das sudo-Passwort verbleibt ausschließlich im RAM. Bei direktem SSH-Login als root warnt ein permanentes rotes Sicherheitsbanner (sowohl in der Desktop-App als auch in MCP-Antworten).</p>
+            <p data-min-version="1.2" data-i18n="wiki.v12SudoOnboardingNote">Onboarding-Verhalten: Bist du als root angemeldet und sudo fehlt auf dem Server (z. B. Debian Minimal), erkennt die Host-Prüfung das fehlende sudo und installiert es beim geführten Onboarding automatisch mit. Als Nicht-Root-Benutzer muss sudo hingegen bereits installiert und freigeschaltet sein — andernfalls meldet Samba Control dies sofort vor der Einrichtung.</p>
+            <button type="button" class="shot-button" style="margin-top: 12px;" data-lightbox data-title-i18n="wiki.secRootShotTitle">
+              <img
+                src="./assets/v1.1.0/server_root_warning_de.png"
+                data-img-de="./assets/v1.1.0/server_root_warning_de.png"
+                data-img-en="./assets/v1.1.0/server_root_warning_en.png"
+                data-alt-i18n="wiki.secRootShotAlt"
+                alt="Permanentes rotes Sicherheitsbanner bei direktem root-Login"
+                width="1416"
+                height="918"
+                loading="lazy"
+              >
+            </button>
+          </div>
+
+          <h3 data-i18n="wiki.secVaultTitle">Geheimnis-Schutz &amp; Telemetrie</h3>
+          <ul>
+            <li data-i18n="wiki.secVaultLi1">Passwörter für Samba-Konten werden ausschließlich über stdin an pdbedit/smbpasswd übergeben — niemals als sichtbare CLI-Argumente.</li>
+            <li data-i18n="wiki.secVaultLi2">Native Befehlsausgaben werden vor dem Schreiben ins App-Log mit redact(...) um Geheimnisse bereinigt.</li>
+            <li data-i18n="wiki.secVaultLi3">Keine Telemetrie: Netzwerkverbindungen gehen nur an deine konfigurierten SSH-Server sowie optional an GitHub Releases für Update-Prüfungen.</li>
+          </ul>
         </article>
 
+        <!-- 5. Freigaben, Rechte, Komfortfunktionen & ACLs -->
         <article id="shares-acls" class="wiki-article">
           <h2 data-i18n="wiki.a4Title">Freigaben, Ordnerrechte &amp; POSIX-ACLs</h2>
           <p data-i18n="wiki.a4P1">Dass eine Freigabe in smb.conf erlaubt ist, reicht unter Linux allein nicht — das zugrunde liegende Verzeichnis muss für die konfigurierten Benutzer oder Gruppen ebenfalls les-/schreibbar sein.</p>
@@ -515,13 +697,123 @@ nano ~/.ssh/authorized_keys</code></pre>
             <pre role="region" aria-label="SELinux example" tabindex="0"><code id="cmd-selinux">semanage fcontext -a -t samba_share_t "/srv/samba/share(/.*)?"
 restorecon -Rv /srv/samba/share</code></pre>
           </div>
-          <button type="button" class="shot-button" style="margin-top: 14px;" data-min-version="1.1" data-lightbox data-title-i18n="wiki.v11SystemShotTitle">
+
+          <div data-min-version="1.1">
+            <h3>
+              <span data-i18n="wiki.sharesOptsTitle">Komfortfunktionen für Freigaben</span>
+              <span class="version-pill">v1.1.x</span>
+            </h3>
+            <p data-i18n="wiki.sharesOptsP1">Jede Freigabe bietet sechs direkt verständliche Komfortschalter (inklusive serverweiter Vorauswahl im Tab Server-Einstellungen → Komfortfunktionen):</p>
+            <div class="wiki-table-wrap">
+              <table class="wiki-table">
+                <thead>
+                  <tr>
+                    <th data-i18n="wiki.sharesColOpt">Option in der App</th>
+                    <th data-i18n="wiki.sharesColTech">Samba-Umsetzung</th>
+                    <th data-i18n="wiki.sharesColDesc">Wirkung</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td data-i18n="wiki.sharesOpt1Name">Papierkorb</td>
+                    <td data-i18n="wiki.sharesOpt1Tech">vfs_recycle (.recycle)</td>
+                    <td data-i18n="wiki.sharesOpt1Desc">Verschiebt gelöschte Dateien in einen konfigurierbaren Papierkorb-Ordner.</td>
+                  </tr>
+                  <tr>
+                    <td data-i18n="wiki.sharesOpt2Name">macOS / Time Machine</td>
+                    <td data-i18n="wiki.sharesOpt2Tech">vfs_fruit</td>
+                    <td data-i18n="wiki.sharesOpt2Desc">Optimiert Metadaten, Finder-Performance und optional Time-Machine-Backups.</td>
+                  </tr>
+                  <tr>
+                    <td data-i18n="wiki.sharesOpt3Name">Versteckte Freigabe</td>
+                    <td data-i18n="wiki.sharesOpt3Tech">browseable = no</td>
+                    <td data-i18n="wiki.sharesOpt3Desc">Blendet die Freigabe in der Netzwerksuche aus.</td>
+                  </tr>
+                  <tr>
+                    <td data-i18n="wiki.sharesOpt4Name">Punktdateien anzeigen</td>
+                    <td data-i18n="wiki.sharesOpt4Tech">hide dot files = no</td>
+                    <td data-i18n="wiki.sharesOpt4Desc">Macht Dateien mit führendem Punkt für Clients sichtbar.</td>
+                  </tr>
+                  <tr>
+                    <td data-i18n="wiki.sharesOpt5Name">System-Mülldateien blockieren</td>
+                    <td data-i18n="wiki.sharesOpt5Tech">veto files + delete veto files</td>
+                    <td data-i18n="wiki.sharesOpt5Desc">Blockiert Thumbs.db, desktop.ini und .DS_Store.</td>
+                  </tr>
+                  <tr>
+                    <td data-i18n="wiki.sharesOpt6Name">Gastzugriff (Lesen)</td>
+                    <td data-i18n="wiki.sharesOpt6Tech">guest ok = yes</td>
+                    <td data-i18n="wiki.sharesOpt6Desc">Erlaubt schreibgeschützten Zugriff ohne Benutzerkonto.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <button type="button" class="shot-button" style="margin-top: 14px;" data-min-version="1.2" data-lightbox data-title-i18n="wiki.sharesV12ShotTitle">
+              <img
+                src="./assets/v1.2.0/shares_de.png"
+                data-img-de="./assets/v1.2.0/shares_de.png"
+                data-img-en="./assets/v1.2.0/shares_en.png"
+                data-alt-i18n="wiki.sharesV12ShotAlt"
+                alt="Freigaben-Übersicht im Dark Mode mit Speicherbalken und Netzlaufwerk"
+                width="1416"
+                height="918"
+                loading="lazy"
+              >
+            </button>
+            <button type="button" class="shot-button" style="margin-top: 14px;" data-lightbox data-title-i18n="wiki.v11SystemShotTitle">
+              <img
+                src="./assets/v1.1.0/system_selinux_and_firewall_de.png"
+                data-img-de="./assets/v1.1.0/system_selinux_and_firewall_de.png"
+                data-img-en="./assets/v1.1.0/system_selinux_and_firewall_en.png"
+                data-alt-i18n="wiki.v11SystemShotAlt"
+                alt="System &amp; Status mit SELinux und Opt-In-Firewall"
+                width="1416"
+                height="918"
+                loading="lazy"
+              >
+            </button>
+          </div>
+        </article>
+
+        <!-- 6. Benutzer & Gruppen -->
+        <article id="users-groups" class="wiki-article">
+          <h2 data-i18n="wiki.ugTitle">Benutzer- &amp; Gruppenverwaltung</h2>
+          <p data-i18n="wiki.ugLead">Samba Control trennt Samba-Zugriffskonten sauber von interaktiven SSH-Systembenutzern und hält Linux-Gruppen aufgeräumt.</p>
+
+          <h3 data-i18n="wiki.ugUsersTitle">Samba-Benutzer anlegen, bearbeiten &amp; sauber löschen</h3>
+          <ul>
+            <li data-i18n="wiki.ugUsersLi1">Beim Anlegen eines Samba-Benutzers prüft die App, ob bereits ein Linux-Systemkonto existiert. Fehlt es, wird automatisch ein Konto ohne interaktive Login-Shell (nologin/false) erzeugt.</li>
+            <li data-i18n="wiki.ugUsersLi2">Passwörter werden beim Anlegen oder Zurücksetzen ausschließlich per stdin übergeben; optionale Benutzerbeschreibungen lassen sich direkt pflegen.</li>
+            <li data-i18n="wiki.ugUsersLi3">Vor Passwortänderungen oder dem Löschen trennt Samba Control aktive SMB-Sitzungen dieses Benutzers sauber.</li>
+            <li data-min-version="1.2" data-i18n="wiki.ugUsersLi4">Aufräumen beim Löschen (ab v1.2.0): Handelt es sich um ein von Samba Control verwaltetes nologin/false-Konto (UID ≥ 1000), werden sowohl das Linux-Konto (ohne Home-Ordner zu löschen) als auch eine dadurch leere Privatgruppe sauber entfernt. Interaktive SSH-Konten (z. B. /bin/bash) und geteilte Gruppen bleiben erhalten.</li>
+          </ul>
+
+          <h3 data-i18n="wiki.ugGroupsTitle">Gruppenverwaltung &amp; Berechtigungen</h3>
+          <ul>
+            <li data-i18n="wiki.ugGroupsLi1">System-Pseudo-Gruppen wie nobody, nfsnobody, nogroup (GID 65534) werden ausgeblendet, damit nur echte Arbeitsgruppen erscheinen.</li>
+            <li data-i18n="wiki.ugGroupsLi2">Mitglieder lassen sich per Klick hinzufügen oder entfernen; für Freigaben können Gruppen direkt als @gruppenname berechtigt werden.</li>
+            <li data-i18n="wiki.ugGroupsLi3">Leere Gruppen lassen sich sicher löschen (sofern sie nicht primäre Gruppe eines aktiven Benutzers sind).</li>
+          </ul>
+
+          <button type="button" class="shot-button" style="margin-top: 14px;" data-lightbox data-title-i18n="wiki.ugShot1Title">
             <img
-              src="./assets/v1.1.0/system_selinux_and_firewall_de.png"
-              data-img-de="./assets/v1.1.0/system_selinux_and_firewall_de.png"
-              data-img-en="./assets/v1.1.0/system_selinux_and_firewall_en.png"
-              data-alt-i18n="wiki.v11SystemShotAlt"
-              alt="System &amp; Status mit SELinux und Opt-In-Firewall"
+              src="./assets/userlist_de.png"
+              data-img-de="./assets/userlist_de.png"
+              data-img-en="./assets/userlist_en.png"
+              data-alt-i18n="wiki.ugShot1Alt"
+              alt="Übersicht der Samba-Benutzerkonten"
+              width="1416"
+              height="918"
+              loading="lazy"
+            >
+          </button>
+          <button type="button" class="shot-button" style="margin-top: 14px;" data-lightbox data-title-i18n="wiki.ugShot2Title">
+            <img
+              src="./assets/grouplist_de.png"
+              data-img-de="./assets/grouplist_de.png"
+              data-img-en="./assets/grouplist_en.png"
+              data-alt-i18n="wiki.ugShot2Alt"
+              alt="Übersicht der Linux-Gruppen und Mitglieder"
               width="1416"
               height="918"
               loading="lazy"
@@ -529,6 +821,87 @@ restorecon -Rv /srv/samba/share</code></pre>
           </button>
         </article>
 
+        <!-- 7. Logs, Status & Diagnose -->
+        <article id="logs-diagnostics" class="wiki-article">
+          <h2 data-i18n="wiki.diagTitle">System &amp; Status, Logs &amp; aktive Verbindungen</h2>
+          <p data-i18n="wiki.diagLead">Der erste Tab System &amp; Status liefert sofort nach dem Verbinden eine vollständige Diagnose des Hosts; darunter stehen Server-Logs, Client-Logs und aktive SMB-Sitzungen bereit.</p>
+
+          <h3 data-i18n="wiki.diagSysTitle">System &amp; Status (3×3-Host-Prüfung &amp; Firewall)</h3>
+          <p data-i18n="wiki.diagSysP1">Die Host-Prüfung zeigt Betriebssystem, Init-System, Samba-Version, Konfigurationspfad, testparm-Status, Systemdienste, Zugriffsmodus (root/sudo), POSIX-ACLs und SELinux-Status auf einen Blick — inklusive Opt-In-Steuerung für firewalld oder ufw.</p>
+          <button type="button" class="shot-button" style="margin-top: 12px;" data-min-version="1.2" data-lightbox data-title-i18n="wiki.diagSysShotTitle">
+            <img
+              src="./assets/v1.2.0/system_darkmode_with_mcp_de.png"
+              data-img-de="./assets/v1.2.0/system_darkmode_with_mcp_de.png"
+              data-img-en="./assets/v1.2.0/system_darkmode_with_mcp_en.png"
+              data-alt-i18n="wiki.diagSysShotAlt"
+              alt="System &amp; Status im Dark Mode mit Host-Prüfung und Firewall-Karte"
+              width="1416"
+              height="918"
+              loading="lazy"
+            >
+          </button>
+
+          <div data-min-version="1.1">
+            <h3>
+              <span data-i18n="wiki.diagLogsTitle">Auswählbare Samba-Log-Quellen</span>
+              <span class="version-pill">v1.1.x</span>
+            </h3>
+            <div class="wiki-table-wrap">
+              <table class="wiki-table">
+                <thead>
+                  <tr>
+                    <th data-i18n="wiki.diagColSource">Log-Quelle</th>
+                    <th data-i18n="wiki.diagColBackend">Technisches Ziel</th>
+                    <th data-i18n="wiki.diagColWhen">Wann nutzen?</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td data-i18n="wiki.diagS1Name">Automatisch</td>
+                    <td data-i18n="wiki.diagS1Backend">journald → log.smbd / log.smb / log.</td>
+                    <td data-i18n="wiki.diagS1When">Standardmodus: wählt automatisch die aktive Quelle.</td>
+                  </tr>
+                  <tr>
+                    <td data-i18n="wiki.diagS2Name">systemd-journald</td>
+                    <td data-i18n="wiki.diagS2Backend">smbd / nmbd / smb / nmb</td>
+                    <td data-i18n="wiki.diagS2When">Ideal auf Debian, Ubuntu, RHEL und Rocky.</td>
+                  </tr>
+                  <tr>
+                    <td data-i18n="wiki.diagS3Name">Primäres Samba-Log</td>
+                    <td data-i18n="wiki.diagS3Backend">Ermittelt via testparm (log file)</td>
+                    <td data-i18n="wiki.diagS3When">Direkter Zugriff auf die konfigurierte Datei.</td>
+                  </tr>
+                  <tr>
+                    <td data-i18n="wiki.diagS4Name">Client-Logs (%m)</td>
+                    <td data-i18n="wiki.diagS4Backend">Einzeldateien pro Client-Hostname</td>
+                    <td data-i18n="wiki.diagS4When">Fehlersuche für einen bestimmten Windows-Client.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <h3 data-i18n="wiki.diagExtraTitle">Live-Filter, aktive Verbindungen &amp; App-Logs</h3>
+          <ul>
+            <li data-i18n="wiki.diagExtraLi1">Server-Logs lassen sich nach Freitext und Schweregrad filtern sowie als .log-Datei herunterladen; das log level (0–3) ist direkt in der Server-Konfiguration einstellbar.</li>
+            <li data-i18n="wiki.diagExtraLi2">Aktive SMB-Verbindungen (smbstatus -j) zeigen verbundene Benutzer, Client-IPs und Hostnamen live an.</li>
+            <li data-i18n="wiki.diagExtraLi3">Lokale App- &amp; MCP-Audit-Logs protokollieren alle lokalen Aktionen und MCP-Aufrufe zweisprachig ohne Geheimnisse.</li>
+          </ul>
+          <button type="button" class="shot-button" style="margin-top: 12px;" data-min-version="1.2" data-lightbox data-title-i18n="wiki.diagAuditShotTitle">
+            <img
+              src="./assets/v1.2.0/app_settings_logs_de.png"
+              data-img-de="./assets/v1.2.0/app_settings_logs_de.png"
+              data-img-en="./assets/v1.2.0/app_settings_logs_en.png"
+              data-alt-i18n="wiki.diagAuditShotAlt"
+              alt="Ansicht der lokalen App- und MCP-Audit-Logs im Dark Mode"
+              width="1416"
+              height="918"
+              loading="lazy"
+            >
+          </button>
+        </article>
+
+        <!-- 8. Netzlaufwerke & Tray -->
         <article id="network-drives" class="wiki-article">
           <h2 data-i18n="wiki.a5Title">Windows-Netzlaufwerke &amp; Fehler 1219</h2>
           <p data-i18n="wiki.a5P1">Unter Windows erlaubt SMB pro Servernamen normalerweise nur einen Satz Zugangsdaten gleichzeitig. Besteht bereits eine alte SMB- oder IPC$-Verbindung zum selben Host, meldet Windows beim Verbinden unter anderem Benutzernamen Fehler 1219.</p>
@@ -553,9 +926,316 @@ net use \\SERVERNAME\IPC$ /delete</code></pre>
               <li data-i18n="wiki.v12TrayLi2">Kompakter Quick-Mount-Dialog (580×760) mit automatischer bzw. Inline-SSH-/Sudo-Abfrage für Freigaben und Benutzer, Gastmodus sowie automatischer Fehler-1219-Bereinigung.</li>
               <li data-i18n="wiki.v12TrayLi3">Speichert nur nicht-geheime Verbindungs-Metadaten (Server, Freigabe, Laufwerk) in quick-mount.json — niemals Passwörter.</li>
             </ul>
+            <button type="button" class="shot-button" style="margin-top: 12px;" data-lightbox data-title-i18n="wiki.v12TrayMenuShotTitle">
+              <img
+                src="./assets/v1.2.0/tray_menu_de.png"
+                data-img-de="./assets/v1.2.0/tray_menu_de.png"
+                data-img-en="./assets/v1.2.0/tray_menu_en.png"
+                data-alt-i18n="wiki.v12TrayMenuShotAlt"
+                alt="Natives Windows-System-Tray-Menü mit Schnell-verbinden-Untermenü"
+                width="484"
+                height="136"
+                loading="lazy"
+              >
+            </button>
+            <button type="button" class="shot-button" style="margin-top: 12px;" data-lightbox data-title-i18n="wiki.v12TrayDialogShotTitle">
+              <img
+                src="./assets/v1.2.0/tray_quick_connect_de.png"
+                data-img-de="./assets/v1.2.0/tray_quick_connect_de.png"
+                data-img-en="./assets/v1.2.0/tray_quick_connect_en.png"
+                data-alt-i18n="wiki.v12TrayDialogShotAlt"
+                alt="Kompakter Quick-Mount-Dialog zum schnellen Einbinden von Netzlaufwerken"
+                width="580"
+                height="760"
+                loading="lazy"
+              >
+            </button>
           </section>
         </article>
 
+        <!-- 9. KI-Agenten (MCP-Server) -->
+        <article id="mcp-server" class="wiki-article">
+          <h2>
+            <span data-i18n="wiki.mcpTitle">KI-Agenten &amp; Eingebetteter MCP-Server</span>
+            <span class="version-pill">v1.2.x</span>
+          </h2>
+          <p data-i18n="wiki.mcpLead">Ab v1.2.0 bringt SambaControl.exe einen vollständigen, lokal laufenden Model Context Protocol (MCP) Server mit — direkt eingebettet, ohne separates Binary und ohne WebView2-Overhead.</p>
+
+          <div class="notice-box" data-max-version="1.1">
+            <span data-i18n="wiki.mcpPreviewNote">Hinweis: Der eingebettete MCP-Server ist ab v1.2.0 verfügbar. Schalte oben links auf v1.2.x, um die aktuelle Dokumentation anzuzeigen.</span>
+          </div>
+
+          <div data-min-version="1.2">
+            <h3 data-i18n="wiki.mcpSecTitle">Opt-In-Schutz, Hard-Kill &amp; 30-Minuten-Timeout</h3>
+            <ul>
+              <li data-i18n="wiki.mcpSecLi1">Strikter Opt-In-Schalter: Standardmäßig deaktiviert. Solange „MCP-Server aktivieren“ unter App-Einstellungen → KI-Agenten (MCP) aus ist, lehnt der MCP-Server alle Tool- und Resource-Aufrufe ab.</li>
+              <li data-i18n="wiki.mcpSecLi2">Sofortiger Hard-Kill: Deaktivierst du MCP in den App-Einstellungen, trennt der Hintergrund-Watcher alle aktiven MCP-SSH-Verbindungen innerhalb von ≤ 3 Sekunden (oder sofort beim nächsten Aufruf), schließt sudo-Shells und löscht im RAM gecachte sudo-Passwörter.</li>
+              <li data-i18n="wiki.mcpSecLi3">30-Minuten-Inaktivitäts-Timeout: Bleiben offene MCP-SSH-Verbindungen 30 Minuten ungenutzt (konfigurierbar über --idle-timeout), werden sie automatisch getrennt.</li>
+            </ul>
+
+            <h3 data-i18n="wiki.mcpTiersTitle">3-Stufen-Sicherheitsmodell (51 Tools, 3 Resources, 3 Prompts)</h3>
+            <div class="wiki-table-wrap">
+              <table class="wiki-table">
+                <thead>
+                  <tr>
+                    <th data-i18n="wiki.mcpColTier">Stufe</th>
+                    <th data-i18n="wiki.mcpColScope">Freigabe</th>
+                    <th data-i18n="wiki.mcpColExamples">Beispiele &amp; Regeln</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td data-i18n="wiki.mcpT0Name">Stufe 0 (Read-Only)</td>
+                    <td data-i18n="wiki.mcpT0Scope">Immer aktiv (Standard)</td>
+                    <td data-i18n="wiki.mcpT0Examples">Profile, Server-Check, Freigaben, Ordner, Zugriffs-Check, Benutzer, Gruppen, smb.conf, SMB-Verbindungen, Logs, Backups + Diff, Netzlaufwerke, App-Einstellungen.</td>
+                  </tr>
+                  <tr>
+                    <td data-i18n="wiki.mcpT1Name">Stufe 1 (Steuerung)</td>
+                    <td data-i18n="wiki.mcpT1Scope">Flag --allow-write</td>
+                    <td data-i18n="wiki.mcpT1Examples">SSH verbinden/trennen, Profile anlegen/bearbeiten, Ordner anlegen, Gruppenmitgliedschaften, Netzlaufwerke verbinden/trennen, App-/Server-Einstellungen speichern.</td>
+                  </tr>
+                  <tr>
+                    <td data-i18n="wiki.mcpT2Name">Stufe 2 (Sicherheitskritisch)</td>
+                    <td data-i18n="wiki.mcpT2Scope">--allow-write + explizite Bestätigung</td>
+                    <td data-i18n="wiki.mcpT2Examples">Server-Onboarding, Firewall, SELinux, smb.conf speichern, Freigaben/Benutzer/Gruppen/Profile anlegen/ändern/löschen, Passwort-Reset, Backup-Restore, Zwangstrennung.</td>
+                  </tr>
+                  <tr>
+                    <td data-i18n="wiki.mcpBlockedName">Immer gesperrt</td>
+                    <td data-i18n="wiki.mcpBlockedScope">Für Agenten tabu</td>
+                    <td data-i18n="wiki.mcpBlockedEx">Automatisches Akzeptieren unbekannter/geänderter SSH-Host-Keys, Klartext-Passwörter als Tool-Argument sowie Aktivieren/Deaktivieren von mcpEnabled.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <h3 data-i18n="wiki.mcpConfirmTitle">Bestätigungsmodi: --confirm=dialog (Empfohlen) vs. --confirm=chat</h3>
+            <div class="wiki-callout-warn">
+              <strong data-i18n="wiki.mcpConfirmWarnTitle">Empfehlung: Immer --confirm=dialog verwenden</strong>
+              <span data-i18n="wiki.mcpConfirmWarnBody">Unter --confirm=dialog öffnet Samba Control für jede Stufe-2-Aktion einen nativen Windows-Bestätigungsdialog (in deiner App-Sprache DE/EN mit echtem Server-, Freigabe- oder Benutzernamen statt UUID, „Nein“ vorausgewählt). So bist du selbst dann geschützt, wenn im KI-Client „Immer zulassen“ aktiviert ist oder ein Prompt manipuliert wurde.</span>
+            </div>
+            <p data-i18n="wiki.mcpConfirmChatP">Alternativ schaltet --confirm=chat auf einen zweistufigen Chat-Flow um: Beim ersten Aufruf führt der Server nichts aus, sondern liefert eine Vorschau samt Einmal-Token (5 Minuten gültig, per SHA-256 an die exakten Argumente gebunden). Erst nach deiner Bestätigung im Chat darf der Agent die Aktion mit diesem Token ausführen.</p>
+
+            <h3 data-i18n="wiki.mcpFlagsTitle">CLI-Parameter für SambaControl.exe mcp</h3>
+            <div class="wiki-table-wrap">
+              <table class="wiki-table">
+                <thead>
+                  <tr>
+                    <th data-i18n="wiki.mcpColFlag">Parameter</th>
+                    <th data-i18n="wiki.mcpColDefault">Standard</th>
+                    <th data-i18n="wiki.mcpColEffect">Wirkung</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><code>--allow-write</code></td>
+                    <td><code>false</code></td>
+                    <td data-i18n="wiki.mcpF1Effect">Schaltet Stufe-1- und Stufe-2-Schreibtools frei.</td>
+                  </tr>
+                  <tr>
+                    <td><code>--confirm=dialog|chat</code></td>
+                    <td><code>dialog</code></td>
+                    <td data-i18n="wiki.mcpF2Effect">Bestätigungsmodus für Stufe 2: nativer Windows-Dialog oder Chat-Token.</td>
+                  </tr>
+                  <tr>
+                    <td><code>--idle-timeout &lt;dur&gt;</code></td>
+                    <td><code>30m</code></td>
+                    <td data-i18n="wiki.mcpF3Effect">Trennt ungenutzte MCP-SSH-Sitzungen automatisch (1m bis 24h).</td>
+                  </tr>
+                  <tr>
+                    <td><code>--data-dir &lt;path&gt;</code></td>
+                    <td><code>AppData</code></td>
+                    <td data-i18n="wiki.mcpF4Effect">Überschreibt das Datenverzeichnis für Profile/Einstellungen.</td>
+                  </tr>
+                  <tr>
+                    <td><code>-h / -v</code></td>
+                    <td>—</td>
+                    <td data-i18n="wiki.mcpF5Effect">Zeigt CLI-Hilfe oder Version in der Konsole an.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <h3 data-i18n="wiki.mcpEnvTitle">Erlaubte Umgebungsvariablen (SAMBACONTROL_*)</h3>
+            <div class="wiki-table-wrap">
+              <table class="wiki-table">
+                <thead>
+                  <tr>
+                    <th data-i18n="wiki.mcpColEnv">Variable</th>
+                    <th data-i18n="wiki.mcpColPurpose">Verwendung</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><code>SAMBACONTROL_SSH_PASSWORD</code></td>
+                    <td data-i18n="wiki.mcpE1Purpose">SSH-Passwort für passwortbasierte Anmeldung.</td>
+                  </tr>
+                  <tr>
+                    <td><code>SAMBACONTROL_SSH_KEY_PASSPHRASE</code></td>
+                    <td data-i18n="wiki.mcpE2Purpose">Passphrase für verschlüsselte private SSH-Schlüssel.</td>
+                  </tr>
+                  <tr>
+                    <td><code>SAMBACONTROL_SUDO_PASSWORD</code></td>
+                    <td data-i18n="wiki.mcpE3Purpose">Sudo-Passwort für Nicht-Root-Administration (nur im RAM).</td>
+                  </tr>
+                  <tr>
+                    <td><code>SAMBACONTROL_*</code></td>
+                    <td data-i18n="wiki.mcpE4Purpose">Beliebige eigene Variable mit Präfix SAMBACONTROL_* (strikte Allowlist).</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <h3 data-i18n="wiki.mcpClientTitle">Beispiel-Konfiguration für Claude Desktop, Cursor &amp; Antigravity</h3>
+            <p data-i18n="wiki.mcpClientP1">Trage den eingebetteten MCP-Server in die JSON-Konfiguration deines Clients ein (Pfade ggf. auf deinen Installationsordner unter %LOCALAPPDATA%\Programs\Samba Control\SambaControl.exe anpassen):</p>
+            <div class="code-block">
+              <div class="code-block-header">
+                <span>mcp_config.json / claude_desktop_config.json</span>
+                <button type="button" class="copy-btn" data-copy-target="cmd-mcp-json" data-i18n="wiki.copy">Kopieren</button>
+              </div>
+              <pre role="region" aria-label="MCP Client JSON configuration" tabindex="0"><code id="cmd-mcp-json">{
+  "mcpServers": {
+    "sambacontrol-readonly": {
+      "command": "C:\\Users\\&lt;USER&gt;\\AppData\\Local\\Programs\\Samba Control\\SambaControl.exe",
+      "args": ["mcp"]
+    },
+    "sambacontrol": {
+      "command": "C:\\Users\\&lt;USER&gt;\\AppData\\Local\\Programs\\Samba Control\\SambaControl.exe",
+      "args": ["mcp", "--allow-write", "--confirm=dialog"]
+    }
+  }
+}</code></pre>
+            </div>
+
+            <button type="button" class="shot-button" style="margin-top: 14px;" data-lightbox data-title-i18n="wiki.mcpShotTitle">
+              <img
+                src="./assets/v1.2.0/app_settings_mcp_de.png"
+                data-img-de="./assets/v1.2.0/app_settings_mcp_de.png"
+                data-img-en="./assets/v1.2.0/app_settings_mcp_en.png"
+                data-alt-i18n="wiki.mcpShotAlt"
+                alt="App-Einstellungen Tab KI-Agenten (MCP) im Dark Mode"
+                width="1416"
+                height="918"
+                loading="lazy"
+              >
+            </button>
+          </div>
+        </article>
+
+        <!-- 10. App-Einstellungen & Datenablage -->
+        <article id="app-settings" class="wiki-article">
+          <h2 data-i18n="wiki.asTitle">App-Einstellungen, Dark Mode &amp; lokale Datenablage</h2>
+          <p data-i18n="wiki.asLead">Die globalen App-Einstellungen sind ab v1.2.0 in vier übersichtliche Tabs gegliedert und werden lokal pro Windows-Benutzer gespeichert.</p>
+
+          <h3 data-i18n="wiki.asTabsTitle">Die vier Bereiche im Überblick</h3>
+          <ul>
+            <li data-i18n="wiki.asTab1">Allgemein: Anzeigesprache (Deutsch/Englisch), Farbschema (System / Hell / Dunkel), Speicher-Einheiten, Sonderfreigaben sowie System-Tray &amp; Autostart.</li>
+            <li data-i18n="wiki.asTab2">KI-Agenten (MCP): Manueller Opt-In-Schalter für den MCP-Server sowie Übersicht zu CLI-Aufruf und Sicherheitsmodell.</li>
+            <li data-i18n="wiki.asTab3">Backup &amp; Updates: JSON-Export/Import über den Windows Explorer, aktuelle App-Version, automatische GitHub-Update-Prüfung und manueller Update-Check.</li>
+            <li data-i18n="wiki.asTab4">Logs: Lokales, zweisprachiges Audit-Protokoll aller App- und MCP-Aktionen einsehen, aktualisieren oder leeren.</li>
+          </ul>
+
+          <h3 data-i18n="wiki.asUnitsTitle">Speicher-Einheiten für Freigaben</h3>
+          <div class="wiki-table-wrap">
+            <table class="wiki-table">
+              <thead>
+                <tr>
+                  <th data-i18n="wiki.asColSystem">System</th>
+                  <th data-i18n="wiki.asColBase">Basis</th>
+                  <th data-i18n="wiki.asColUnits">Einheiten</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td data-i18n="wiki.asU1Name">Binär (IEC)</td>
+                  <td>1024</td>
+                  <td data-i18n="wiki.asU1Units">KiB, MiB, GiB, TiB (automatisch oder fix skalierbar)</td>
+                </tr>
+                <tr>
+                  <td data-i18n="wiki.asU2Name">Dezimal (SI)</td>
+                  <td>1000</td>
+                  <td data-i18n="wiki.asU2Units">KB, MB, GB, TB (automatisch oder fix skalierbar)</td>
+                </tr>
+                <tr>
+                  <td data-i18n="wiki.asU3Name">Klassisch (Windows)</td>
+                  <td>1024</td>
+                  <td data-i18n="wiki.asU3Units">KB, MB, GB, TB (vertraute Windows-Explorer-Darstellung)</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3 data-i18n="wiki.asFilesTitle">Welche Dateien werden lokal gespeichert?</h3>
+          <div class="wiki-table-wrap">
+            <table class="wiki-table">
+              <thead>
+                <tr>
+                  <th data-i18n="wiki.asColFile">Datei</th>
+                  <th data-i18n="wiki.asColContent">Inhalt</th>
+                  <th data-i18n="wiki.asColSecret">Geheimnisse?</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>profiles.json</code></td>
+                  <td data-i18n="wiki.asFile1Content">Serverprofile (Name, Host, Port, SSH-Benutzer, Key-Pfad, SSH-Agent-Flag)</td>
+                  <td data-i18n="wiki.asFile1Secret">Nein — niemals Passwörter</td>
+                </tr>
+                <tr>
+                  <td><code>settings.json</code></td>
+                  <td data-i18n="wiki.asFile2Content">Server-Einstellungen (Log-Zeilen, Backup-Aufbewahrung, Komfort-Standards)</td>
+                  <td data-i18n="wiki.asFile2Secret">Nein</td>
+                </tr>
+                <tr>
+                  <td><code>app-settings.json</code></td>
+                  <td data-i18n="wiki.asFile3Content">App-Einstellungen (Sprache, Dark Mode, Einheiten, Tray, Autostart, mcpEnabled)</td>
+                  <td data-i18n="wiki.asFile3Secret">Nein</td>
+                </tr>
+                <tr>
+                  <td><code>quick-mount.json</code></td>
+                  <td data-i18n="wiki.asFile4Content">Quick-Mount-Historie (Server-ID, Freigabe, Laufwerksbuchstabe)</td>
+                  <td data-i18n="wiki.asFile4Secret">Nein — niemals Passwörter</td>
+                </tr>
+                <tr>
+                  <td><code>credentials.bin</code></td>
+                  <td data-i18n="wiki.asFile5Content">Optional gespeicherte Server-Passwörter</td>
+                  <td data-i18n="wiki.asFile5Secret">Ja — Windows-DPAPI-verschlüsselt</td>
+                </tr>
+                <tr>
+                  <td><code>logs/*.jsonl</code></td>
+                  <td data-i18n="wiki.asFile6Content">Rotierendes JSONL-Audit-Log (1 MB / max. 20 Dateien)</td>
+                  <td data-i18n="wiki.asFile6Secret">Nein — Ausgaben bereinigt</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <button type="button" class="shot-button" style="margin-top: 14px;" data-min-version="1.2" data-lightbox data-title-i18n="wiki.asShot1Title">
+            <img
+              src="./assets/v1.2.0/app_settings_de.png"
+              data-img-de="./assets/v1.2.0/app_settings_de.png"
+              data-img-en="./assets/v1.2.0/app_settings_en.png"
+              data-alt-i18n="wiki.asShot1Alt"
+              alt="App-Einstellungen Tab Allgemein im Dark Mode"
+              width="1416"
+              height="918"
+              loading="lazy"
+            >
+          </button>
+          <button type="button" class="shot-button" style="margin-top: 14px;" data-min-version="1.2" data-lightbox data-title-i18n="wiki.asShot2Title">
+            <img
+              src="./assets/v1.2.0/app_settings_backup_de.png"
+              data-img-de="./assets/v1.2.0/app_settings_backup_de.png"
+              data-img-en="./assets/v1.2.0/app_settings_backup_en.png"
+              data-alt-i18n="wiki.asShot2Alt"
+              alt="App-Einstellungen Tab Backup &amp; Updates mit Version 1.2.0"
+              width="1416"
+              height="918"
+              loading="lazy"
+            >
+          </button>
+        </article>
+
+        <!-- 11. SmartScreen, SHA-256 & Backups -->
         <article id="updates-backups" class="wiki-article">
           <h2 data-i18n="wiki.a6Title">Installation, SmartScreen, SHA-256 &amp; Backups</h2>
           <p data-i18n="wiki.a6P1">Jedes Release liefert neben dem Installer eine checksums.txt mit dem SHA-256-Hash. So prüfst du die heruntergeladene Datei in PowerShell:</p>
@@ -564,7 +1244,7 @@ net use \\SERVERNAME\IPC$ /delete</code></pre>
               <span>PowerShell SHA-256 Check</span>
               <button type="button" class="copy-btn" data-copy-target="cmd-sha" data-i18n="wiki.copy">Kopieren</button>
             </div>
-            <pre role="region" aria-label="SHA-256 verification" tabindex="0"><code id="cmd-sha" data-sha-cmd="true">Get-FileHash .\SambaControl-1.0.0-setup.exe -Algorithm SHA256</code></pre>
+            <pre role="region" aria-label="SHA-256 verification" tabindex="0"><code id="cmd-sha" data-sha-cmd="true">Get-FileHash .\SambaControl-1.2.0-setup.exe -Algorithm SHA256</code></pre>
           </div>
           <p data-i18n="wiki.a6P2">Über Einstellungen → Export / Import kannst du Serverprofile und Einstellungen als JSON-Datei sichern (ohne gespeicherte Passwörter).</p>
           <section data-min-version="1.2">
@@ -576,72 +1256,112 @@ net use \\SERVERNAME\IPC$ /delete</code></pre>
           </section>
         </article>
 
+        <!-- 12. Häufige Fragen (FAQ) — 20 Fragen in 5 Kategorien -->
         <article id="faq" class="wiki-article">
           <h2 data-i18n="wiki.a7Title">Häufige Fragen (FAQ)</h2>
-          <section class="accordion" aria-label="FAQ">
+
+          <h3 class="faq-group-title" data-i18n="wiki.faqCat1">Samba, Freigaben &amp; Server</h3>
+          <section class="accordion" aria-label="FAQ Samba & Server">
             <details>
               <summary data-i18n="wiki.q1">Werden meine Dateien gelöscht, wenn ich eine Freigabe entferne?</summary>
-              <div class="faq-body">
-                <p data-i18n="wiki.a1">Nein. Beim Löschen einer Freigabe wird ausschließlich die Samba-Konfiguration dieser Freigabe entfernt. Der Ordner und alle darin liegenden Daten bleiben auf dem Server unverändert erhalten.</p>
-              </div>
+              <div class="faq-body"><p data-i18n="wiki.a1">Nein. Beim Löschen einer Freigabe wird ausschließlich die Samba-Konfiguration dieser Freigabe entfernt. Der Ordner und alle darin liegenden Daten bleiben auf dem Server unverändert erhalten.</p></div>
             </details>
             <details>
               <summary data-i18n="wiki.q2">Bleiben Linux-Konten beim Löschen eines Samba-Benutzers bestehen?</summary>
-              <div class="faq-body">
-                <p data-i18n="wiki.a2">Ja. Samba Control entfernt nur den Samba-SAM-Eintrag (pdbedit), das darunterliegende Linux-Benutzerkonto bleibt unangetastet.</p>
-              </div>
+              <div class="faq-body"><p data-i18n="wiki.a2">Ab v1.2.0 werden Samba-verwaltete Linux-Konten ohne Login-Shell (nologin/false) sowie verwaiste leere Privatgruppen beim Löschen des Samba-Benutzers sauber mitentfernt. Interaktive Linux-Konten (z. B. mit /bin/bash), Systemkonten (UID &lt; 1000) und geteilte Gruppen bleiben unberührt.</p></div>
             </details>
             <details>
               <summary data-i18n="wiki.q3">Läuft auf meinem Linux-Server ein Hintergrunddienst von Samba Control?</summary>
-              <div class="faq-body">
-                <p data-i18n="wiki.a3">Nein. Samba Control arbeitet vollständig agentenlos über Standard-SSH und nutzt vorhandene Systemwerkzeuge wie testparm, smbcontrol, smbstatus, pdbedit und getent.</p>
-              </div>
+              <div class="faq-body"><p data-i18n="wiki.a3">Nein. Samba Control arbeitet vollständig agentenlos über Standard-SSH und nutzt vorhandene Systemwerkzeuge wie testparm, smbcontrol, smbstatus, pdbedit und getent.</p></div>
             </details>
             <details>
               <summary data-i18n="wiki.q4">Kann ich bestehende Server mit vorhandener smb.conf einbinden?</summary>
-              <div class="faq-body">
-                <p data-i18n="wiki.a4">Ja. Bestehende Konfigurationen werden erkannt, gesichert und schrittweise um die Include-Struktur erweitert, ohne bestehende globale Optionen still zu überschreiben.</p>
-              </div>
+              <div class="faq-body"><p data-i18n="wiki.a4">Ja. Bestehende Konfigurationen werden erkannt, gesichert und schrittweise um die Include-Struktur erweitert, ohne bestehende globale Optionen still zu überschreiben.</p></div>
+            </details>
+            <details>
+              <summary data-i18n="wiki.faqQ11">Welche Linux-Distributionen werden unterstützt?</summary>
+              <div class="faq-body"><p data-i18n="wiki.faqA11">Getestet und unterstützt sind Debian/Ubuntu (apt, ufw), RHEL/Rocky/AlmaLinux/Fedora (dnf, firewalld, SELinux) sowie openSUSE/SLES (zypper). Die Paketnamen und Dienste (smbd vs. smb) erkennt die Host-Prüfung automatisch.</p></div>
+            </details>
+            <details>
+              <summary data-i18n="wiki.faqQ12">Was passiert bei einer fehlerhaften Samba-Konfiguration (testparm-Fehler)?</summary>
+              <div class="faq-body"><p data-i18n="wiki.faqA12">Jede Änderung läuft transaktional: Erst Backup in /etc/samba/backups, dann testparm -s, dann Samba-Reload. Schlägt testparm -s oder der Reload fehl, stellt Samba Control sofort den vorherigen gültigen Stand wieder her.</p></div>
+            </details>
+          </section>
+
+          <h3 class="faq-group-title" data-i18n="wiki.faqCat2">SSH, Rechte &amp; Sicherheit</h3>
+          <section class="accordion" aria-label="FAQ SSH & Security">
+            <details data-min-version="1.1">
+              <summary><span data-i18n="wiki.faqQ9">Brauche ich auf dem Linux-Server root-SSH-Zugang oder geht auch ein normaler Benutzer mit sudo?</span><span class="version-pill">v1.1.x</span></summary>
+              <div class="faq-body"><p data-i18n="wiki.faqA9">Ein eigener Nicht-Root-Benutzer mit sudo-Rechten ist ausdrücklich empfohlen (ab v1.1.0). Samba Control erkennt passwortloses sudo oder fragt das sudo-Passwort einmal pro Sitzung ab und hält es ausschließlich im Arbeitsspeicher.</p></div>
+            </details>
+            <details data-min-version="1.1">
+              <summary><span data-i18n="wiki.faqQ10">Warum erscheint beim Verbinden als root ein rotes Sicherheitsbanner?</span><span class="version-pill">v1.1.x</span></summary>
+              <div class="faq-body"><p data-i18n="wiki.faqA10">Direkte root-SSH-Logins sind ein unnötiges Sicherheitsrisiko. Das Banner erinnert daran, besser auf einen dedizierten Admin-Benutzer mit sudo umzusteigen und PermitRootLogin auf dem Server abzuschalten.</p></div>
             </details>
             <details data-min-version="1.2">
-              <summary>
-                <span data-i18n="wiki.v12Q5">Wie beende ich Samba Control vollständig, wenn „Beim Schließen in den System-Tray minimieren“ aktiv ist?</span>
-                <span class="version-pill">v1.2.x</span>
-              </summary>
-              <div class="faq-body">
-                <p data-i18n="wiki.v12A5">Per Rechtsklick auf das Samba-Control-Symbol im Windows-System-Tray und Klick auf „Beenden“. Beim Windows-Herunterfahren sowie bei App-Updates beendet sich die Anwendung ebenfalls sauber automatisch.</p>
-              </div>
+              <summary><span data-i18n="wiki.v12Q7">Muss ich PuTTY / Pageant installieren, um den SSH-Agent zu nutzen?</span><span class="version-pill">v1.2.x</span></summary>
+              <div class="faq-body"><p data-i18n="wiki.v12A7">Nein. Windows 10 und 11 bringen den OpenSSH-Agent bereits eingebaut mit. Samba Control nutzt diesen (und kompatible Passwortmanager wie 1Password oder KeePassXC) bevorzugt; PuTTY Pageant ist lediglich ein optionaler Fallback.</p></div>
             </details>
             <details data-min-version="1.2">
-              <summary>
-                <span data-i18n="wiki.v12Q6">Speichert Quick-Mount meine SMB- oder SSH-Passwörter im Klartext?</span>
-                <span class="version-pill">v1.2.x</span>
-              </summary>
-              <div class="faq-body">
-                <p data-i18n="wiki.v12A6">Nein. quick-mount.json speichert ausschließlich nicht-geheime Verlaufsdaten (Server-ID, Freigabename, Laufwerksbuchstabe). Gespeicherte SSH-Passwörter liegen weiterhin separat DPAPI-verschlüsselt vor; SMB-Zugangsdaten werden nur bei explizitem Opt-in direkt an Windows übergeben.</p>
-              </div>
+              <summary><span data-i18n="wiki.v12Q8">Was ist der Unterschied zwischen „Privater SSH-Schlüssel“ und „SSH-Agent“?</span><span class="version-pill">v1.2.x</span></summary>
+              <div class="faq-body"><p data-i18n="wiki.v12A8">Bei „Privater SSH-Schlüssel“ liest Samba Control die angegebene Key-Datei direkt und fragt eine gesetzte Passphrase pro Sitzung neu ab. Beim „SSH-Agent“ bleibt der Schlüssel isoliert im Agent (oder Passwortmanager), sodass Quick-Connect und Tray-Quick-Mount ohne erneute Passphrase-Eingabe funktionieren.</p></div>
+            </details>
+          </section>
+
+          <h3 class="faq-group-title" data-i18n="wiki.faqCat3">Windows, Netzlaufwerke &amp; System-Tray</h3>
+          <section class="accordion" aria-label="FAQ Windows & Tray">
+            <details>
+              <summary data-i18n="wiki.faqQ13">Warum zeigt Windows beim Verbinden eines Netzlaufwerks manchmal Fehler 1219?</summary>
+              <div class="faq-body"><p data-i18n="wiki.faqA13">Windows erlaubt pro Servernamen nur eine Anmelde-Identität gleichzeitig. Existiert noch eine alte IPC$- oder Laufwerksverbindung zu demselben Server unter anderem Benutzernamen, blockiert Windows. Samba Control bereinigt hängende Sitzungen pro Server gezielt per 1-Klick-Bereinigung (ohne andere Server zu trennen).</p></div>
             </details>
             <details data-min-version="1.2">
-              <summary>
-                <span data-i18n="wiki.v12Q7">Muss ich PuTTY / Pageant installieren, um den SSH-Agent zu nutzen?</span>
-                <span class="version-pill">v1.2.x</span>
-              </summary>
-              <div class="faq-body">
-                <p data-i18n="wiki.v12A7">Nein. Windows 10 und 11 bringen den OpenSSH-Agent bereits eingebaut mit. Samba Control nutzt diesen (und kompatible Passwortmanager wie 1Password oder KeePassXC) bevorzugt; PuTTY Pageant ist lediglich ein optionaler Fallback.</p>
-              </div>
+              <summary><span data-i18n="wiki.v12Q5">Wie beende ich Samba Control vollständig, wenn „Beim Schließen in den System-Tray minimieren“ aktiv ist?</span><span class="version-pill">v1.2.x</span></summary>
+              <div class="faq-body"><p data-i18n="wiki.v12A5">Per Rechtsklick auf das Samba-Control-Symbol im Windows-System-Tray und Klick auf „Beenden“. Beim Windows-Herunterfahren sowie bei App-Updates beendet sich die Anwendung ebenfalls sauber automatisch.</p></div>
             </details>
             <details data-min-version="1.2">
-              <summary>
-                <span data-i18n="wiki.v12Q8">Was ist der Unterschied zwischen „Privater SSH-Schlüssel“ und „SSH-Agent“?</span>
-                <span class="version-pill">v1.2.x</span>
-              </summary>
-              <div class="faq-body">
-                <p data-i18n="wiki.v12A8">Bei „Privater SSH-Schlüssel“ liest Samba Control die angegebene Key-Datei direkt und fragt eine gesetzte Passphrase pro Sitzung neu ab. Beim „SSH-Agent“ bleibt der Schlüssel isoliert im Agent (oder Passwortmanager), sodass Quick-Connect und Tray-Quick-Mount ohne erneute Passphrase-Eingabe funktionieren.</p>
-              </div>
+              <summary><span data-i18n="wiki.v12Q6">Speichert Quick-Mount meine SMB- oder SSH-Passwörter im Klartext?</span><span class="version-pill">v1.2.x</span></summary>
+              <div class="faq-body"><p data-i18n="wiki.v12A6">Nein. quick-mount.json speichert ausschließlich nicht-geheime Verlaufsdaten (Server-ID, Freigabename, Laufwerksbuchstabe). Gespeicherte SSH-Passwörter liegen weiterhin separat DPAPI-verschlüsselt vor; SMB-Zugangsdaten werden nur bei explizitem Opt-in direkt an Windows übergeben.</p></div>
+            </details>
+          </section>
+
+          <h3 class="faq-group-title" data-min-version="1.2" data-i18n="wiki.faqCat4">KI-Agenten &amp; MCP-Server (v1.2.x)</h3>
+          <section class="accordion" data-min-version="1.2" aria-label="FAQ MCP Server">
+            <details>
+              <summary><span data-i18n="wiki.faqQ14">Was bedeutet „MCP aktiv“ oben rechts und muss ich den MCP-Server einschalten?</span><span class="version-pill">v1.2.x</span></summary>
+              <div class="faq-body"><p data-i18n="wiki.faqA14">Nein. Der MCP-Server ist strikt Opt-In und standardmäßig deaktiviert. Sobald du ihn unter App-Einstellungen → KI-Agenten (MCP) aktivierst und ein MCP-Client (SambaControl.exe mcp) läuft, erscheint oben rechts „MCP aktiv“ — auch wenn noch kein Server verbunden ist. Das „MCP“-Badge am Serverprofil selbst erscheint erst, wenn der Agent aktiv per SSH mit diesem Server verbunden ist.</p></div>
+            </details>
+            <details>
+              <summary><span data-i18n="wiki.faqQ15">Kann ein KI-Agent den MCP-Server selbst einschalten oder meine Passwörter auslesen?</span><span class="version-pill">v1.2.x</span></summary>
+              <div class="faq-body"><p data-i18n="wiki.faqA15">Nein. Der Schalter „MCP-Server aktivieren“ ist für Agenten komplett gesperrt — selbst über save_app_settings wird jeder Änderungsversuch abgelehnt. Auch DPAPI-Passwörter, SSH-Keys oder Klartext-Passwörter werden niemals an Agenten zurückgegeben.</p></div>
+            </details>
+            <details>
+              <summary><span data-i18n="wiki.faqQ16">Was passiert, wenn ich MCP deaktiviere, während ein KI-Agent verbunden ist?</span><span class="version-pill">v1.2.x</span></summary>
+              <div class="faq-body"><p data-i18n="wiki.faqA16">Samba Control führt einen echten Hard-Kill aus: Alle offenen MCP-SSH-Verbindungen und persistenten sudo-Shells werden spätestens nach 3 Sekunden (oder sofort beim nächsten Aufruf) geschlossen, im RAM gecachte sudo-Passwörter gelöscht und die Badges aus der UI entfernt.</p></div>
+            </details>
+            <details>
+              <summary><span data-i18n="wiki.faqQ17">Warum werden ungenutzte MCP-Verbindungen nach 30 Minuten getrennt?</span><span class="version-pill">v1.2.x</span></summary>
+              <div class="faq-body"><p data-i18n="wiki.faqA17">Als zusätzlicher Schutz trennt der MCP-Server offene SSH-Sitzungen automatisch nach 30 Minuten ohne Tool-Aufruf (konfigurierbar über --idle-timeout), damit keine vergessenen Admin- oder sudo-Sitzungen dauerhaft offen bleiben.</p></div>
+            </details>
+            <details>
+              <summary><span data-i18n="wiki.faqQ18">Soll ich --confirm=dialog oder --confirm=chat verwenden?</span><span class="version-pill">v1.2.x</span></summary>
+              <div class="faq-body"><p data-i18n="wiki.faqA18">Für den Alltag ist --confirm=dialog klar empfohlen: Selbst wenn ein MCP-Client auf „Immer zulassen“ steht, erzwingt der native Windows-Dialog bei jeder kritischen Aktion eine echte Desktop-Bestätigung („Nein“ vorausgewählt). --confirm=chat eignet sich für Headless-Umgebungen oder CLI-Workflows.</p></div>
+            </details>
+          </section>
+
+          <h3 class="faq-group-title" data-i18n="wiki.faqCat5">Plattformen, Updates &amp; Daten</h3>
+          <section class="accordion" aria-label="FAQ Platforms & Updates">
+            <details>
+              <summary data-i18n="wiki.faqQ19">Wo liegen meine Profile und Einstellungen unter Windows, und werden sie bei Updates behalten?</summary>
+              <div class="faq-body"><p data-i18n="wiki.faqA19">Die Dateien liegen benutzerbezogen im Windows-AppData-Ordner (bzw. bei portabler Nutzung im App-Verzeichnis) und bleiben bei App-Updates vollständig erhalten. Über Backup &amp; Updates kannst du Profile und Einstellungen jederzeit zusätzlich als JSON sichern.</p></div>
+            </details>
+            <details>
+              <summary data-i18n="wiki.faqQ20">Wann kommen macOS- und Linux-Versionen von Samba Control?</summary>
+              <div class="faq-body"><p><span data-i18n="wiki.faqA20Pre">Nativer Support für macOS (arm64) und Linux (amd64/arm64 als .deb, .rpm, .tar.gz/.AppImage) ist fest für v1.4.0 geplant (</span><a href="https://github.com/Nexus633/SambaControl/issues/1" target="_blank" rel="noreferrer" data-i18n="wiki.faqA20Link">GitHub Issue #1</a><span data-i18n="wiki.faqA20Post">), gefolgt von Cross-Platform-Tray, Autostart und Wails v3 in v1.5.0.</span></p></div>
             </details>
           </section>
         </article>
 
+        <!-- 13. Mitwirken & Richtlinien -->
         <article id="community" class="wiki-article">
           <h2 data-i18n="wiki.commTitle">Mitwirken, Fehler melden &amp; Richtlinien</h2>
           <p data-i18n="wiki.commLead">Samba Control lebt von Feedback aus der Praxis. Egal ob Bug-Report, Feature-Wunsch, Übersetzung oder Pull Request — Beiträge auf Deutsch und Englisch sind gleichermaßen willkommen.</p>
@@ -717,7 +1437,7 @@ net use \\SERVERNAME\IPC$ /delete</code></pre>
       <button id="lightbox-close" type="button" class="secondary-button header-cta" data-i18n="lightbox.close">Schließen</button>
     </div>
     <div class="lightbox-body">
-      <img id="lightbox-img" src="./assets/connect_server_de.png" alt="">
+      <img id="lightbox-img" src="./assets/v1.2.0/system_darkmode_with_mcp_de.png" alt="">
     </div>
   </dialog>
 </body>

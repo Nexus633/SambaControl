@@ -214,11 +214,11 @@ func parseGroups(output string) []Group {
 		if len(parts) < 3 {
 			continue
 		}
-		if parts[0] == "nogroup" {
+		if parts[0] == "nogroup" || parts[0] == "nobody" || parts[0] == "nfsnobody" {
 			continue
 		}
 		gid, err := strconv.Atoi(parts[2])
-		if err != nil || gid < 1000 {
+		if err != nil || gid < 1000 || gid == 65534 {
 			continue
 		}
 		group := Group{Name: parts[0], GID: parts[2], Members: []string{}}

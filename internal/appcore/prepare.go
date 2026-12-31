@@ -180,6 +180,15 @@ func PrepareHost(ctx context.Context, runner PrepareRunner, retentionDays int, p
 	}
 	send("probe", "done", "", "")
 
+	if facts.PrivilegeMode == hostprobe.PrivilegeSudoUnavailable || facts.PrivilegeMode == hostprobe.PrivilegeSudoPasswordRequired {
+		msg := "sudo ist auf diesem Server nicht verfügbar oder erfordert ein Passwort"
+		send("packages", "error", msg, "")
+		if logs != nil {
+			logs.Error("log.serverPrepareFailed", profileID+": "+msg)
+		}
+		return facts, fmt.Errorf("%s", msg)
+	}
+
 	cleanupBackups := func() {
 		if err := sambashares.CleanupBackups(ctx, runner, retentionDays); err != nil && logs != nil {
 			logs.Error("log.backupsCleanupFailed", profileID+": "+err.Error())

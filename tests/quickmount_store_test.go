@@ -100,8 +100,8 @@ func TestBuildTrayQuickMountItemsExcludesActiveMounts(t *testing.T) {
 	if len(items) != 2 {
 		t.Fatalf("len(items) = %d, want 2 (backup + docs); got %+v", len(items), items)
 	}
-	if items[0].ShareName != "backup" || items[0].Label != "NAS Home — backup (Y:)" {
-		t.Fatalf("items[0] = %+v, want backup with updated profile name", items[0])
+	if items[0].ShareName != "backup" || items[0].Label != "NAS Home — backup" || items[0].DriveLetter != "Y:" {
+		t.Fatalf("items[0] = %+v, want backup with updated profile name and Y: prefill hint", items[0])
 	}
 	if items[1].ShareName != "docs" || items[1].Label != "NAS Home — docs" {
 		t.Fatalf("items[1] = %+v, want docs", items[1])

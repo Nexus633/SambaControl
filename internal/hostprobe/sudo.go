@@ -26,6 +26,19 @@ type ExecuteRunner interface {
 	Execute(ctx context.Context, command, stdin string) (string, error)
 }
 
+// PrivilegeModeProvider optionally exposes the detected privilege mode of a runner.
+type PrivilegeModeProvider interface {
+	PrivilegeMode() string
+}
+
+// PrivilegeMode returns the privilege mode detected for this SSH runner.
+func (r *SSHRunner) PrivilegeMode() string {
+	if r == nil {
+		return ""
+	}
+	return r.privilegeMode
+}
+
 // ShellQuote wraps value in POSIX single quotes for safe shell interpolation.
 func ShellQuote(value string) string {
 	return "'" + strings.ReplaceAll(value, "'", "'\\''") + "'"

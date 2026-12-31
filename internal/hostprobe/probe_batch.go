@@ -19,7 +19,7 @@ uname -s 2>/dev/null || true
 printf '\n===SC_SECTION:PID1===\n'
 cat /proc/1/comm 2>/dev/null || true
 printf '\n===SC_SECTION:BINARIES===\n'
-for b in smbd nmbd smbcontrol smbstatus pdbedit smbpasswd testparm samba setfacl getfacl getent id groupadd useradd usermod gpasswd groupdel find semanage restorecon; do
+for b in smbd nmbd smbcontrol smbstatus pdbedit smbpasswd testparm samba setfacl getfacl getent id groupadd useradd usermod gpasswd groupdel find semanage restorecon sudo; do
   p=$(command -v "$b" 2>/dev/null || true)
   if [ -z "$p" ]; then
     if [ -x "/usr/sbin/$b" ]; then p="/usr/sbin/$b"
@@ -107,7 +107,9 @@ func probeWithBatchRunner(ctx context.Context, runner BatchProbeRunner) (Facts, 
 	if err != nil && strings.TrimSpace(output) == "" {
 		return emptyFacts(), err
 	}
-	return ParseBatchProbeOutput(output), nil
+	facts := ParseBatchProbeOutput(output)
+	applyRunnerPrivilegeMode(&facts, runner)
+	return facts, nil
 }
 
 func emptyFacts() Facts {

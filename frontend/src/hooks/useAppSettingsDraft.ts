@@ -18,6 +18,7 @@ export function useAppSettingsDraft(
     | 'storageUnitScale'
     | 'startWithWindows'
     | 'minimizeToTrayOnClose'
+    | 'mcpEnabled'
     | 'saveAllPreferences'
   >,
   onRegisterUnsavedGuard?: (guard: UnsavedGuardHandle | null) => void,
@@ -32,6 +33,7 @@ export function useAppSettingsDraft(
   const [draftStorageUnitScale, setDraftStorageUnitScale] = useState<StorageUnitScale>(preferences.storageUnitScale);
   const [draftStartWithWindows, setDraftStartWithWindows] = useState(preferences.startWithWindows);
   const [draftMinimizeToTrayOnClose, setDraftMinimizeToTrayOnClose] = useState(preferences.minimizeToTrayOnClose);
+  const [draftMcpEnabled, setDraftMcpEnabled] = useState(preferences.mcpEnabled);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -46,6 +48,7 @@ export function useAppSettingsDraft(
     setDraftStorageUnitScale(preferences.storageUnitScale);
     setDraftStartWithWindows(preferences.startWithWindows);
     setDraftMinimizeToTrayOnClose(preferences.minimizeToTrayOnClose);
+    setDraftMcpEnabled(preferences.mcpEnabled);
   }, [
     preferences.theme,
     preferences.showSpecialShares,
@@ -54,6 +57,7 @@ export function useAppSettingsDraft(
     preferences.storageUnitScale,
     preferences.startWithWindows,
     preferences.minimizeToTrayOnClose,
+    preferences.mcpEnabled,
   ]);
 
   const hasUnsavedChanges =
@@ -64,7 +68,8 @@ export function useAppSettingsDraft(
     draftStorageUnitSystem !== preferences.storageUnitSystem ||
     draftStorageUnitScale !== preferences.storageUnitScale ||
     draftStartWithWindows !== preferences.startWithWindows ||
-    draftMinimizeToTrayOnClose !== preferences.minimizeToTrayOnClose;
+    draftMinimizeToTrayOnClose !== preferences.minimizeToTrayOnClose ||
+    draftMcpEnabled !== preferences.mcpEnabled;
 
   const saveAll = useCallback(async (): Promise<boolean> => {
     if (saving) return false;
@@ -79,6 +84,7 @@ export function useAppSettingsDraft(
         storageUnitScale: draftStorageUnitScale,
         startWithWindows: draftStartWithWindows,
         minimizeToTrayOnClose: draftMinimizeToTrayOnClose,
+        mcpEnabled: draftMcpEnabled,
       });
       if (!ok) {
         notify(formatBackendError(null, t, t('app.appSettingsSaveError')), 'error');
@@ -103,6 +109,7 @@ export function useAppSettingsDraft(
     draftStorageUnitScale,
     draftStartWithWindows,
     draftMinimizeToTrayOnClose,
+    draftMcpEnabled,
     language,
     setLanguage,
     notify,
@@ -119,6 +126,7 @@ export function useAppSettingsDraft(
     setDraftStorageUnitScale(preferences.storageUnitScale);
     setDraftStartWithWindows(preferences.startWithWindows);
     setDraftMinimizeToTrayOnClose(preferences.minimizeToTrayOnClose);
+    setDraftMcpEnabled(preferences.mcpEnabled);
   }, [
     language,
     preferences.theme,
@@ -128,6 +136,7 @@ export function useAppSettingsDraft(
     preferences.storageUnitScale,
     preferences.startWithWindows,
     preferences.minimizeToTrayOnClose,
+    preferences.mcpEnabled,
   ]);
 
   const updateDraftTheme = useCallback((next: ThemePreference) => {
@@ -163,6 +172,8 @@ export function useAppSettingsDraft(
     setDraftStartWithWindows,
     draftMinimizeToTrayOnClose,
     setDraftMinimizeToTrayOnClose,
+    draftMcpEnabled,
+    setDraftMcpEnabled,
     saving,
     hasUnsavedChanges,
     saveAll,

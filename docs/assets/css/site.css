@@ -325,14 +325,16 @@ a:hover { color: var(--accent-hover); text-decoration: underline; }
   font-weight: 650;
 }
 
-.lang-switch {
+.lang-switch,
+.shot-theme-switch {
   display: inline-flex;
   border: 1px solid var(--border-strong);
   border-radius: 4px;
   overflow: hidden;
   background: var(--surface);
 }
-.lang-switch button {
+.lang-switch button,
+.shot-theme-switch button {
   border: 0;
   background: transparent;
   color: var(--text-muted);
@@ -341,10 +343,24 @@ a:hover { color: var(--accent-hover); text-decoration: underline; }
   font-weight: 650;
   cursor: pointer;
 }
-.lang-switch button + button { border-left: 1px solid var(--border); }
-.lang-switch button[aria-pressed="true"] {
+.lang-switch button + button,
+.shot-theme-switch button + button { border-left: 1px solid var(--border); }
+.lang-switch button[aria-pressed="true"],
+.shot-theme-switch button[aria-pressed="true"] {
   background: var(--surface-tint);
   color: var(--accent);
+}
+.shot-theme-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.shot-theme-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
 }
 
 /* App-style Buttons */
@@ -580,6 +596,22 @@ h2 {
 }
 
 /* View Tabs & App Tour */
+.tour-controls-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 18px;
+}
+.tour-controls-row .view-tabs {
+  border-bottom: 0;
+  margin-bottom: 0;
+}
+.tour-controls-row .shot-theme-bar {
+  margin-bottom: 4px;
+}
 .view-tabs {
   display: flex;
   flex-wrap: wrap;
@@ -1073,6 +1105,26 @@ h2 {
   font-size: 13px;
 }
 .accordion .faq-body p { margin: 0; }
+.faq-group-title {
+  margin: 22px 0 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+}
+.faq-group-title:first-of-type { margin-top: 8px; }
+.wiki-callout-warn {
+  margin: 14px 0;
+  padding: 12px 14px;
+  border: 1px solid #d97706;
+  border-left: 4px solid #d97706;
+  border-radius: 4px;
+  background: rgba(217, 119, 6, 0.08);
+  font-size: 13px;
+  color: var(--text);
+}
+.wiki-callout-warn strong { display: block; margin-bottom: 4px; }
 
 @media (prefers-reduced-motion: no-preference) {
   .accordion summary::before { transition: transform 0.2s ease; }

@@ -4,6 +4,26 @@
 
 ---
 
+## v1.2.0 — Dark Mode, Embedded MCP Server, SSH Agent & App Settings
+
+| Dark Mode & Active MCP Badges | Dark Mode Shares & Mounted Drives |
+| :---: | :---: |
+| ![Dark mode & MCP](assets/v1.2.0/system_darkmode_with_mcp_en.png)<br>*System & Status in Dark Mode with active `MCP active` and per-profile `MCP` badges* | ![Shares Dark Mode](assets/v1.2.0/shares_en.png)<br>*Shares overview in Dark Mode with disk usage and mounted drive `Z:`* |
+
+| SSH Agent Integration | AI Agents (MCP) Settings |
+| :---: | :---: |
+| ![SSH Agent](assets/v1.2.0/ssh_agent_en.png)<br>*OpenSSH Agent / Pageant selector with live loaded-key status banner* | ![MCP settings](assets/v1.2.0/app_settings_mcp_en.png)<br>*Strict Opt-In MCP toggle and CLI / security model card* |
+
+| App Settings — General | App Settings — Backup & Updates | App Settings — Audit Logs |
+| :---: | :---: | :---: |
+| ![General settings](assets/v1.2.0/app_settings_en.png)<br>*Language, Dark Mode, storage units, tray & autostart* | ![Backup & Updates](assets/v1.2.0/app_settings_backup_en.png)<br>*JSON backup export/import & GitHub release updater (`v1.2.0`)* | ![App & MCP logs](assets/v1.2.0/app_settings_logs_en.png)<br>*Localized local audit log including MCP tool & mount events* |
+
+| Windows System Tray Menu | Compact Tray Quick-Mount Dialog |
+| :---: | :---: |
+| ![System Tray Menu](assets/v1.2.0/tray_menu_en.png)<br>*Native Win32 tray menu with Quick Mount & connected drive actions* | ![Quick-Mount Dialog](assets/v1.2.0/tray_quick_connect_en.png)<br>*Fixed-size compact dialog (`580×760`) with live share & user discovery* |
+
+---
+
 ## Start, Server Profiles & SSH / `sudo` Security
 
 | Overview / Empty State | Add Server Profile |

@@ -183,7 +183,7 @@ func Probe(ctx context.Context, runner Runner) (Facts, error) {
 		facts.Warnings = append(facts.Warnings, "Init-System konnte nicht erkannt werden.")
 	}
 
-	for _, binary := range []string{"smbd", "nmbd", "smbcontrol", "smbstatus", "pdbedit", "smbpasswd", "testparm", "samba", "setfacl", "getfacl", "getent", "id", "groupadd", "useradd", "usermod", "gpasswd", "groupdel", "find"} {
+	for _, binary := range []string{"smbd", "nmbd", "smbcontrol", "smbstatus", "pdbedit", "smbpasswd", "testparm", "samba", "setfacl", "getfacl", "getent", "id", "groupadd", "useradd", "usermod", "gpasswd", "groupdel", "find", "sudo"} {
 		path, err := probeOutput(ctx, runner, "command -v "+binary)
 		if err != nil || path == "" {
 			path, err = findBinaryPath(ctx, runner, binary)
@@ -264,6 +264,7 @@ func Probe(ctx context.Context, runner Runner) (Facts, error) {
 	facts.Issues = buildIssues(facts)
 	facts.PreflightPassed = facts.OSName != "" && facts.OSVersion != "" && facts.OSFamily != "other" && facts.InitSystem != "unknown" && facts.SmbdPath != "" && facts.TestparmPath != "" && facts.SambaVersion != "" && facts.ConfigValid
 	facts.Ready = isFactsReady(facts)
+	applyRunnerPrivilegeMode(&facts, runner)
 	return facts, nil
 }
 

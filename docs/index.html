@@ -19,6 +19,7 @@
   <link rel="stylesheet" href="./assets/css/site.css">
   <script src="./assets/js/versions.js" defer></script>
   <script src="./assets/lang/i18n.js" defer></script>
+  <script src="./assets/lang/i18n-wiki-ext.js" defer></script>
   <script src="./assets/js/site.js" defer></script>
 </head>
 <body data-title-key="page.homeTitle">
@@ -77,7 +78,7 @@
           <div>
             <span class="status-pill">
               <span class="status-dot" aria-hidden="true"></span>
-              <span data-i18n="hero.badge">v1.1.0 · Open Source (MIT) · Windows 10/11</span>
+              <span data-i18n="hero.badge">v1.2.0 · Open Source (MIT) · Windows 10/11</span>
             </span>
             <h1 data-i18n="hero.title">Linux-Samba-Server sicher verwalten — ohne Terminal-Blindflug.</h1>
             <p class="hero-lead" data-i18n="hero.lead">Samba Control ist eine schlanke Windows-Desktop-App (Go / Wails + React), mit der du Freigaben, Samba-Benutzer, Gruppen, smb.conf und Windows-Netzlaufwerke zentral über SSH verwaltest — mit automatischen Backups, testparm-Prüfung und Rollback.</p>
@@ -89,17 +90,28 @@
           </div>
 
           <div>
+            <div class="shot-theme-bar">
+              <span class="shot-theme-label" data-i18n="shotTheme.label">App-Vorschau</span>
+              <div class="shot-theme-switch" role="group" data-i18n-aria="shotTheme.groupAria" aria-label="App-Vorschau Farbschema">
+                <button type="button" data-shot-theme-btn="light" aria-pressed="false" data-i18n="shotTheme.light">Hell</button>
+                <button type="button" data-shot-theme-btn="dark" aria-pressed="true" data-i18n="shotTheme.dark">Dunkel</button>
+              </div>
+            </div>
             <button type="button" class="shot-button" data-lightbox data-title-i18n="hero.shotTitle">
               <span class="shot-chrome">
-                <span data-i18n="hero.shotTitle">Samba Control — Freigaben-Übersicht</span>
+                <span data-i18n="hero.shotTitle">Samba Control — Dark Mode &amp; MCP-Status</span>
                 <span data-i18n="hero.shotHint">Klicken zum Vergrößern</span>
               </span>
               <img
-                src="./assets/v1.1.0/shares_de.png"
-                data-img-de="./assets/v1.1.0/shares_de.png"
-                data-img-en="./assets/v1.1.0/shares_en.png"
+                src="./assets/v1.2.0/system_darkmode_with_mcp_de.png"
+                data-img-de="./assets/v1.2.0/system_darkmode_with_mcp_de.png"
+                data-img-en="./assets/v1.2.0/system_darkmode_with_mcp_en.png"
+                data-img-de-light="./assets/v1.1.0/system_selinux_and_firewall_de.png"
+                data-img-en-light="./assets/v1.1.0/system_selinux_and_firewall_en.png"
+                data-img-de-dark="./assets/v1.2.0/system_darkmode_with_mcp_de.png"
+                data-img-en-dark="./assets/v1.2.0/system_darkmode_with_mcp_en.png"
                 data-alt-i18n="hero.shotAlt"
-                alt="Samba Control Freigaben-Übersicht mit Pfaden, Zugriffsrechten und Netzlaufwerken"
+                alt="Samba Control im Dark Mode mit System &amp; Status sowie aktiven MCP-Badges"
                 width="1802"
                 height="1121"
                 fetchpriority="high"
@@ -172,11 +184,21 @@
           <p class="section-subtitle" data-i18n="tour.subtitle">Klicke auf einen Reiter oder direkt auf ein Bild, um die Oberfläche im Detail zu prüfen.</p>
         </div>
 
-        <div class="view-tabs" role="tablist" aria-label="App Tour">
-          <button type="button" role="tab" id="tab-shares" aria-controls="panel-shares" aria-selected="true" data-i18n="tour.tabShares">Freigaben &amp; Laufwerke</button>
-          <button type="button" role="tab" id="tab-onboarding" aria-controls="panel-onboarding" aria-selected="false" data-i18n="tour.tabOnboarding">Server-Onboarding</button>
-          <button type="button" role="tab" id="tab-users" aria-controls="panel-users" aria-selected="false" data-i18n="tour.tabUsers">Benutzer &amp; Gruppen</button>
-          <button type="button" role="tab" id="tab-settings" aria-controls="panel-settings" aria-selected="false" data-i18n="tour.tabSettings">smb.conf &amp; Diagnose</button>
+        <div class="tour-controls-row">
+          <div class="view-tabs" role="tablist" aria-label="App Tour">
+            <button type="button" role="tab" id="tab-shares" aria-controls="panel-shares" aria-selected="true" data-i18n="tour.tabShares">Freigaben &amp; Laufwerke</button>
+            <button type="button" role="tab" id="tab-onboarding" aria-controls="panel-onboarding" aria-selected="false" data-i18n="tour.tabOnboarding">Server-Onboarding</button>
+            <button type="button" role="tab" id="tab-users" aria-controls="panel-users" aria-selected="false" data-i18n="tour.tabUsers">Benutzer &amp; Gruppen</button>
+            <button type="button" role="tab" id="tab-settings" aria-controls="panel-settings" aria-selected="false" data-i18n="tour.tabSettings">smb.conf &amp; Diagnose</button>
+            <button type="button" role="tab" id="tab-mcp" aria-controls="panel-mcp" aria-selected="false" data-i18n="tour.tabMcp">KI-Agenten (MCP) &amp; SSH-Agent</button>
+          </div>
+          <div class="shot-theme-bar">
+            <span class="shot-theme-label" data-i18n="shotTheme.label">App-Vorschau</span>
+            <div class="shot-theme-switch" role="group" data-i18n-aria="shotTheme.groupAria" aria-label="App-Vorschau Farbschema">
+              <button type="button" data-shot-theme-btn="light" aria-pressed="false" data-i18n="shotTheme.light">Hell</button>
+              <button type="button" data-shot-theme-btn="dark" aria-pressed="true" data-i18n="shotTheme.dark">Dunkel</button>
+            </div>
+          </div>
         </div>
 
         <div id="panel-shares" class="tour-panel" role="tabpanel" aria-labelledby="tab-shares">
@@ -184,11 +206,15 @@
             <div class="tour-gallery">
               <button type="button" class="shot-button" data-lightbox data-title-i18n="tour.sharesTitle">
                 <img
-                  src="./assets/v1.1.0/shares_add_expanded_de.png"
-                  data-img-de="./assets/v1.1.0/shares_add_expanded_de.png"
-                  data-img-en="./assets/v1.1.0/shares_add_expanded_en.png"
+                  src="./assets/v1.2.0/shares_de.png"
+                  data-img-de="./assets/v1.2.0/shares_de.png"
+                  data-img-en="./assets/v1.2.0/shares_en.png"
+                  data-img-de-light="./assets/v1.1.0/shares_de.png"
+                  data-img-en-light="./assets/v1.1.0/shares_en.png"
+                  data-img-de-dark="./assets/v1.2.0/shares_de.png"
+                  data-img-en-dark="./assets/v1.2.0/shares_en.png"
                   data-alt-i18n="tour.sharesTitle"
-                  alt="Freigabe-Komfortfunktionen"
+                  alt="Freigaben im Dark Mode mit Netzlaufwerken"
                   width="1555"
                   height="1161"
                   loading="lazy"
@@ -196,13 +222,17 @@
               </button>
               <button type="button" class="shot-button" data-lightbox data-title-i18n="tour.sharesTitle">
                 <img
-                  src="./assets/add_drive_de.png"
-                  data-img-de="./assets/add_drive_de.png"
-                  data-img-en="./assets/add_drive_en.png"
+                  src="./assets/v1.2.0/tray_quick_connect_de.png"
+                  data-img-de="./assets/v1.2.0/tray_quick_connect_de.png"
+                  data-img-en="./assets/v1.2.0/tray_quick_connect_en.png"
+                  data-img-de-light="./assets/v1.2.0/tray_quick_connect_light_de.png"
+                  data-img-en-light="./assets/v1.2.0/tray_quick_connect_light_en.png"
+                  data-img-de-dark="./assets/v1.2.0/tray_quick_connect_de.png"
+                  data-img-en-dark="./assets/v1.2.0/tray_quick_connect_en.png"
                   data-alt-i18n="tour.sharesTitle"
-                  alt="Freigaben &amp; Windows-Netzlaufwerke"
-                  width="1555"
-                  height="1161"
+                  alt="Kompakter Tray-Quick-Mount-Dialog"
+                  width="580"
+                  height="760"
                   loading="lazy"
                 >
               </button>
@@ -228,6 +258,10 @@
                   src="./assets/v1.1.0/system_selinux_and_firewall_de.png"
                   data-img-de="./assets/v1.1.0/system_selinux_and_firewall_de.png"
                   data-img-en="./assets/v1.1.0/system_selinux_and_firewall_en.png"
+                  data-img-de-light="./assets/v1.1.0/system_selinux_and_firewall_de.png"
+                  data-img-en-light="./assets/v1.1.0/system_selinux_and_firewall_en.png"
+                  data-img-de-dark="./assets/v1.2.0/system_darkmode_with_mcp_de.png"
+                  data-img-en-dark="./assets/v1.2.0/system_darkmode_with_mcp_en.png"
                   data-alt-i18n="tour.onboardingTitle"
                   alt="System &amp; Status mit SELinux und Opt-In-Firewall"
                   width="1416"
@@ -320,6 +354,10 @@
                   src="./assets/v1.1.0/server_settings_logs_clients_de.png"
                   data-img-de="./assets/v1.1.0/server_settings_logs_clients_de.png"
                   data-img-en="./assets/v1.1.0/server_settings_logs_clients_en.png"
+                  data-img-de-light="./assets/v1.1.0/server_settings_logs_clients_de.png"
+                  data-img-en-light="./assets/v1.1.0/server_settings_logs_clients_en.png"
+                  data-img-de-dark="./assets/v1.2.0/app_settings_logs_de.png"
+                  data-img-en-dark="./assets/v1.2.0/app_settings_logs_en.png"
                   data-alt-i18n="tour.settingsTitle"
                   alt="Samba-Server- und Client-Logs"
                   width="1555"
@@ -335,6 +373,46 @@
                 <li data-i18n="tour.settings1">Validierung via testparm -s vor jedem Samba-Reload</li>
                 <li data-i18n="tour.settings2">Automatische Backups unter /etc/samba/backups mit konfigurierbarer Aufbewahrung</li>
                 <li data-i18n="tour.settings3">Live-Einsicht in Samba-Protokolle und aktive SMB-Sitzungen</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div id="panel-mcp" class="tour-panel" role="tabpanel" aria-labelledby="tab-mcp" hidden>
+          <div class="tour-layout">
+            <div class="tour-gallery">
+              <button type="button" class="shot-button" data-lightbox data-title-i18n="tour.mcpTitle">
+                <img
+                  src="./assets/v1.2.0/app_settings_mcp_de.png"
+                  data-img-de="./assets/v1.2.0/app_settings_mcp_de.png"
+                  data-img-en="./assets/v1.2.0/app_settings_mcp_en.png"
+                  data-alt-i18n="tour.mcpTitle"
+                  alt="KI-Agenten (MCP) Einstellungen"
+                  width="1555"
+                  height="1161"
+                  loading="lazy"
+                >
+              </button>
+              <button type="button" class="shot-button" data-lightbox data-title-i18n="tour.mcpTitle">
+                <img
+                  src="./assets/v1.2.0/ssh_agent_de.png"
+                  data-img-de="./assets/v1.2.0/ssh_agent_de.png"
+                  data-img-en="./assets/v1.2.0/ssh_agent_en.png"
+                  data-alt-i18n="tour.mcpTitle"
+                  alt="SSH-Agent Statusbanner"
+                  width="1555"
+                  height="1161"
+                  loading="lazy"
+                >
+              </button>
+            </div>
+            <div class="tour-copy">
+              <h3 data-i18n="tour.mcpTitle">KI-Agenten (MCP), SSH-Agent &amp; Dark Mode</h3>
+              <p data-i18n="tour.mcpDesc">Verbinde lokale KI-Clients (Claude Desktop, Cursor, Antigravity) per striktem Opt-In über SambaControl.exe mcp — geschützt durch 3-Stufen-Sicherheit, Hard-Kill und 30-Minuten-Timeout.</p>
+              <ul>
+                <li data-i18n="tour.mcp1">51 MCP-Tools mit lokalisiertem Bestätigungsdialog (--confirm=dialog) oder Chat-Token (--confirm=chat)</li>
+                <li data-i18n="tour.mcp2">SSH-Agent-Integration (Windows OpenSSH / Pageant) ohne wiederholte Passphrase-Eingabe</li>
+                <li data-i18n="tour.mcp3">Nativer Dark Mode, Windows-System-Tray &amp; kompakter Quick-Mount-Dialog</li>
               </ul>
             </div>
           </div>
@@ -374,6 +452,18 @@
           <article class="feature-card">
             <h3 data-i18n="feat.6Title">Backups, Updates &amp; Sprache</h3>
             <p data-i18n="feat.6Desc">JSON-Backup Export/Import für Profile und Einstellungen, SHA-256-geprüfte App-Updates sowie komplett zweisprachige UI (DE / EN).</p>
+          </article>
+          <article class="feature-card">
+            <h3 data-i18n="feat.7Title">Eingebetteter MCP-Server</h3>
+            <p data-i18n="feat.7Desc">Strikter Opt-In-MCP-Server für KI-Agenten (51 Tools) mit sofortigem Hard-Kill, 30-Minuten-Timeout und Bestätigungsdialogen.</p>
+          </article>
+          <article class="feature-card">
+            <h3 data-i18n="feat.8Title">Dark Mode, Tray &amp; SSH-Agent</h3>
+            <p data-i18n="feat.8Desc">System/Hell/Dunkel-Theme, Windows-System-Tray mit Quick-Mount-Menü sowie OpenSSH-Agent- und Pageant-Unterstützung.</p>
+          </article>
+          <article class="feature-card">
+            <h3 data-i18n="feat.9Title">SELinux, Firewall &amp; Diagnose</h3>
+            <p data-i18n="feat.9Desc">Automatischer SELinux-Kontext (samba_share_t), Opt-In-Firewall (firewalld/ufw), auswählbare Samba-/Client-Logs (%m) und Live-Verbindungen.</p>
           </article>
         </div>
       </div>
@@ -479,7 +569,7 @@
       <button id="lightbox-close" type="button" class="secondary-button header-cta" data-i18n="lightbox.close">Schließen</button>
     </div>
     <div class="lightbox-body">
-      <img id="lightbox-img" src="./assets/v1.1.0/shares_de.png" alt="">
+      <img id="lightbox-img" src="./assets/v1.2.0/system_darkmode_with_mcp_de.png" alt="">
     </div>
   </dialog>
 </body>

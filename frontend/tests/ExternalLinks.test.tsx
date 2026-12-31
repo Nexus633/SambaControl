@@ -59,6 +59,8 @@ describe('external link handling', () => {
       </LanguageProvider>,
     );
 
+    fireEvent.click(screen.getByRole('tab', { name: 'Backup & Updates' }));
+
     const repoLink = await screen.findByRole('link', { name: REPOSITORY_URL });
     const repoClick = fireEvent.click(repoLink);
     expect(repoClick).toBe(false);

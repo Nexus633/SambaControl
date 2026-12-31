@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useState, type FormEvent } from 'react';
+import { useMCPRefresh } from '../hooks/useMCPBridge';
 import ConfirmDialog from './ConfirmDialog';
 import TablePagination, { usePagination } from './TablePagination';
 import {
@@ -70,6 +71,8 @@ export default function GroupsSection({ profileID, active }: Props) {
     }
     void load();
   }, [active, profileID, load]);
+
+  useMCPRefresh(profileID, active, ['groups', 'users', 'all'], () => void load());
 
   async function run(action: () => Promise<void>) {
     setBusy(true);

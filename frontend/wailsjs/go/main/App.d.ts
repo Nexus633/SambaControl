@@ -16,6 +16,8 @@ import {sambagroups} from '../models';
 import {sambausers} from '../models';
 import {options} from '../models';
 
+export function ActiveConnectedProfileIDs():Promise<Array<string>>;
+
 export function AddNetworkDrive(arg1:string,arg2:string,arg3:string,arg4:string,arg5:string,arg6:boolean):Promise<void>;
 
 export function AddSambaGroupMember(arg1:string,arg2:string,arg3:string):Promise<void>;
@@ -58,6 +60,8 @@ export function CreateServerProfile(arg1:serverprofile.Profile):Promise<serverpr
 
 export function CurrentTheme():Promise<string>;
 
+export function DataDir():Promise<string>;
+
 export function DeleteSambaBackups(arg1:string,arg2:Array<string>):Promise<void>;
 
 export function DeleteSambaGroup(arg1:string,arg2:string):Promise<void>;
@@ -69,6 +73,8 @@ export function DeleteSambaUser(arg1:string,arg2:string):Promise<void>;
 export function DeleteServerPassword(arg1:string):Promise<void>;
 
 export function DeleteServerProfile(arg1:string):Promise<void>;
+
+export function DisconnectAllServers():Promise<number>;
 
 export function DisconnectServer(arg1:string):Promise<void>;
 
@@ -102,11 +108,15 @@ export function GetServerPassword(arg1:string):Promise<string>;
 
 export function GetServerSettings(arg1:string):Promise<serversettings.Settings>;
 
+export function HasSavedPassword(arg1:string):Promise<boolean>;
+
 export function HideToTray():Promise<void>;
 
 export function ImportBackup(arg1:string,arg2:string):Promise<string>;
 
 export function InstallUpdateAndRestart():Promise<void>;
+
+export function IsMCPEnabled():Promise<boolean>;
 
 export function ListNetworkDriveLetters():Promise<Array<string>>;
 
@@ -142,6 +152,10 @@ export function RecordAppEvent(arg1:string,arg2:string,arg3:string):Promise<void
 
 export function RecordAppEventWithParams(arg1:string,arg2:string,arg3:string,arg4:Record<string, string>):Promise<void>;
 
+export function RecordMCPEvent(arg1:string,arg2:string,arg3:Record<string, string>,arg4:string):Promise<void>;
+
+export function ReloadStores():Promise<void>;
+
 export function RemoveNetworkDrive(arg1:string):Promise<void>;
 
 export function RemoveQuickMountEntry(arg1:string,arg2:string):Promise<void>;
@@ -153,6 +167,8 @@ export function RemoveSambaGroupMember(arg1:string,arg2:string,arg3:string):Prom
 export function ReplaceServerHostKey(arg1:serverprofile.Profile,arg2:string):Promise<void>;
 
 export function RequestQuitFromTray():Promise<void>;
+
+export function ResolveLanguage():Promise<string>;
 
 export function RestoreSambaBackup(arg1:string,arg2:string):Promise<sambashares.BackupEntry>;
 

@@ -22,6 +22,9 @@ func missingCommands(facts Facts) []string {
 	if facts.SELinuxMode == SELinuxEnforcing {
 		required = append(required, "semanage", "restorecon")
 	}
+	if facts.PrivilegeMode == PrivilegeRoot {
+		required = append(required, "sudo")
+	}
 	missing := make([]string, 0)
 	seen := make(map[string]bool)
 	for _, command := range required {
@@ -71,6 +74,8 @@ func packageForCommand(command, family string) string {
 		return "policycoreutils-python-utils"
 	case "restorecon":
 		return "policycoreutils"
+	case "sudo":
+		return "sudo"
 	}
 	return ""
 }
@@ -139,14 +144,27 @@ func checkACLSupport(ctx context.Context, runner Runner, facts Facts) string {
 	return "ok"
 }
 
-// ApplyPrivilegeMode updates PrivilegeMode, Issues, and Ready on facts.
+// ApplyPrivilegeMode updates PrivilegeMode, missing packages/commands, Issues, and Ready on facts.
 func ApplyPrivilegeMode(facts *Facts, mode string) {
 	if facts == nil {
 		return
 	}
 	facts.PrivilegeMode = mode
+	facts.MissingCommands = missingCommands(*facts)
+	facts.MissingPackages = missingPackages(*facts, facts.MissingCommands)
+	facts.InstallCommands = buildInstallCommands(*facts)
 	facts.Issues = buildIssues(*facts)
 	facts.Ready = isFactsReady(*facts)
+}
+
+func applyRunnerPrivilegeMode(facts *Facts, runner any) {
+	provider, ok := runner.(PrivilegeModeProvider)
+	if !ok {
+		return
+	}
+	if mode := provider.PrivilegeMode(); mode != "" {
+		ApplyPrivilegeMode(facts, mode)
+	}
 }
 
 func isFactsReady(facts Facts) bool {

@@ -210,6 +210,7 @@ export namespace appsettings {
 	    storageUnitScale?: string;
 	    startWithWindows: boolean;
 	    minimizeToTrayOnClose: boolean;
+	    mcpEnabled: boolean;
 	    // Go type: time
 	    updatedAt: any;
 	
@@ -227,6 +228,7 @@ export namespace appsettings {
 	        this.storageUnitScale = source["storageUnitScale"];
 	        this.startWithWindows = source["startWithWindows"];
 	        this.minimizeToTrayOnClose = source["minimizeToTrayOnClose"];
+	        this.mcpEnabled = source["mcpEnabled"];
 	        this.updatedAt = this.convertValues(source["updatedAt"], null);
 	    }
 	

@@ -22,6 +22,11 @@ func (s *Store) Get(string) (string, error) {
 	return "", fmt.Errorf("encrypted passwords require Windows")
 }
 
+// Reload is a no-op on non-Windows platforms.
+func (s *Store) Reload() error {
+	return nil
+}
+
 // Delete is unsupported on non-Windows platforms.
 func (s *Store) Delete(string) error {
 	return fmt.Errorf("encrypted passwords require Windows")

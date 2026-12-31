@@ -141,6 +141,7 @@ func (s *Store) UpdateProfileShares(profileID string, shares []CachedShare) erro
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.data.SharesByProfile[profileID] = cleaned
+	s.pruneRecentForProfileLocked(profileID, validShareNameSet(cleaned))
 	return s.write()
 }
 
@@ -217,7 +218,7 @@ func (s *Store) RemoveRecentMount(host, shareName string) error {
 	return s.write()
 }
 
-// DeleteProfile removes cached shares belonging to profileID.
+// DeleteProfile removes cached shares and recent mounts belonging to profileID.
 func (s *Store) DeleteProfile(profileID string) error {
 	profileID = strings.TrimSpace(profileID)
 	if profileID == "" {
@@ -225,14 +226,16 @@ func (s *Store) DeleteProfile(profileID string) error {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if _, ok := s.data.SharesByProfile[profileID]; !ok {
+	_, hasShares := s.data.SharesByProfile[profileID]
+	delete(s.data.SharesByProfile, profileID)
+	removedRecent := s.pruneRecentForProfileLocked(profileID, nil)
+	if !hasShares && !removedRecent {
 		return nil
 	}
-	delete(s.data.SharesByProfile, profileID)
 	return s.write()
 }
 
-// Prune removes cached share entries whose profile ID is no longer present.
+// Prune removes cached share and recent-mount entries whose profile ID is no longer present.
 func (s *Store) Prune(validProfileIDs map[string]struct{}) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -242,6 +245,9 @@ func (s *Store) Prune(validProfileIDs map[string]struct{}) error {
 			delete(s.data.SharesByProfile, profileID)
 			removed = true
 		}
+	}
+	if s.pruneRecentByValidProfilesLocked(validProfileIDs) {
+		removed = true
 	}
 	if !removed {
 		return nil
@@ -293,9 +299,6 @@ func BuildTrayQuickMountItems(
 			displayName = recent.Host
 		}
 		label := fmt.Sprintf("%s — %s", displayName, recent.ShareName)
-		if recent.DriveLetter != "" {
-			label = fmt.Sprintf("%s (%s)", label, recent.DriveLetter)
-		}
 		items = append(items, TrayQuickMountItem{
 			ProfileID:   recent.ProfileID,
 			ProfileName: displayName,
@@ -338,33 +341,6 @@ func BuildTrayQuickMountItems(
 	}
 
 	return items
-}
-
-func mountKey(host, share string) string {
-	return strings.ToLower(strings.TrimSpace(host)) + "\x00" + strings.ToLower(strings.TrimSpace(share))
-}
-
-func parseUNCShare(unc string) (string, string) {
-	normalized := strings.ReplaceAll(strings.TrimSpace(unc), "/", uncSeparator)
-	if !strings.HasPrefix(normalized, `\\`) {
-		return "", ""
-	}
-	parts := strings.SplitN(strings.TrimPrefix(normalized, `\\`), uncSeparator, 3)
-	if len(parts) < 2 {
-		return "", ""
-	}
-	return strings.TrimSpace(parts[0]), strings.TrimSpace(parts[1])
-}
-
-func normalizeDriveLetter(raw string) string {
-	cleaned := strings.ToUpper(strings.TrimSpace(raw))
-	if len(cleaned) == 1 && cleaned[0] >= 'A' && cleaned[0] <= 'Z' {
-		return cleaned + ":"
-	}
-	if len(cleaned) == 2 && cleaned[1] == ':' && cleaned[0] >= 'A' && cleaned[0] <= 'Z' {
-		return cleaned
-	}
-	return ""
 }
 
 func (s *Store) write() error {

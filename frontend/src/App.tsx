@@ -15,18 +15,19 @@ import ErrorBoundary from './components/ErrorBoundary';
 import type { ShareForm } from './components/ShareEditDialog';
 import { useAppPreferences } from './hooks/useAppPreferences';
 import { useAppUpdater } from './hooks/useAppUpdater';
+import { useMCPBridge } from './hooks/useMCPBridge';
 import { useProfileActions } from './hooks/useProfileActions';
 import { useServerWorkspace } from './hooks/useServerWorkspace';
 import { useUnsavedChangesGuard } from './hooks/useUnsavedChangesGuard';
 import { AuditLogProvider, useAuditLog } from './components/AuditLogProvider';
 import AppDialogs, { type ConfirmationAction } from './components/AppDialogs';
 import AppSettingsPanel from './components/AppSettingsPanel';
+import AppTopbar from './components/AppTopbar';
 import ServerSidebar from './components/ServerSidebar';
 import ServerWorkspaceView from './components/ServerWorkspaceView';
 import { ToastProvider, useToast } from './components/Toast';
 import TrayOverlayHost from './components/TrayOverlayHost';
 import UpdateBanner from './components/UpdateBanner';
-import appIcon from './assets/images/app-icon.png';
 import type { ServerProfile } from './models/serverProfile';
 import './App.css';
 
@@ -107,6 +108,10 @@ function AppWorkspace() {
   });
 
   const selectedConnected = Boolean(selectedProfile && connectedIDs.includes(selectedProfile.id));
+  const mcpStatus = useMCPBridge({ selectedProfileId: selectedProfile?.id ?? null, selectedConnected, refreshProfiles, refreshShares: workspace.runSharesList, refreshProbe: workspace.refreshHostProbe, refreshAppSettings: preferences.reloadPreferences });
+  const mcpConnectedNames = profiles
+    .filter((profile) => mcpStatus.mcpConnectedIDs.includes(profile.id))
+    .map((profile) => profile.name || profile.host);
   const confirmationProfile = confirmation
     ? profiles.find((profile) => profile.id === confirmation.profileID) ?? null
     : null;
@@ -223,23 +228,11 @@ function AppWorkspace() {
 
   return (
     <div className="app-shell">
-      <header className="topbar">
-        <div className="brand-block">
-          <div className="brand-mark" aria-hidden="true">
-            <img src={appIcon} alt="" width={34} height={34} />
-          </div>
-          <div>
-            <div className="brand-name">Samba Control</div>
-            <div className="brand-caption">{t('app.caption')}</div>
-          </div>
-        </div>
-        <div className="topbar-right">
-          <span className="environment-label">{t('app.sshConnection')}</span>
-          <span className={`connection-state${selectedConnected ? ' is-connected' : ''}`}>
-            <span className="status-dot" />{selectedConnected ? t('app.connected') : t('app.disconnected')}
-          </span>
-        </div>
-      </header>
+      <AppTopbar
+        selectedConnected={selectedConnected}
+        mcpActive={Boolean(preferences.mcpEnabled && mcpStatus.mcpActive)}
+        mcpConnectedNames={preferences.mcpEnabled ? mcpConnectedNames : []}
+      />
 
       <div className="workspace">
         <ServerSidebar
@@ -248,6 +241,7 @@ function AppWorkspace() {
           profilesLoading={profilesLoading}
           profilesError={profilesError}
           connectedIDs={connectedIDs}
+          mcpConnectedIDs={preferences.mcpEnabled ? mcpStatus.mcpConnectedIDs : []}
           credentialsById={credentialsById}
           onAddServer={() => setProfileDialog({ mode: 'create' })}
           onRetryProfiles={() => void refreshProfiles()}

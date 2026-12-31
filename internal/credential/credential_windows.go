@@ -135,6 +135,13 @@ func (s *Store) Get(profileID string) (string, error) {
 	return string(plain), nil
 }
 
+// Reload refreshes the encrypted credential map from disk.
+func (s *Store) Reload() error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.load()
+}
+
 // Delete removes any saved password for profileID.
 func (s *Store) Delete(profileID string) error {
 	s.mu.Lock()

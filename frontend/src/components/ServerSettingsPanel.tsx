@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useMCPRefresh } from '../hooks/useMCPBridge';
 import type { SambaLogResult, ServerSettings } from '../models/serverProfile';
 import type { UnsavedGuardHandle } from '../hooks/useUnsavedChangesGuard';
 import {
@@ -43,6 +44,7 @@ export default function ServerSettingsPanel({
   const [loading, setLoading] = useState(true);
   const [configLoading, setConfigLoading] = useState(true);
   const [configSaving, setConfigSaving] = useState(false);
+  const [backupsTick, setBackupsTick] = useState(0);
   const [error, setError] = useState('');
   const [configError, setConfigError] = useState('');
 
@@ -95,6 +97,14 @@ export default function ServerSettingsPanel({
       ? buildSambaConfig(savedConfig, configValues) !== buildSambaConfig(savedConfig, parseSambaConfig(savedConfig))
       : config !== savedConfig
   );
+
+  useMCPRefresh(profileID, true, ['serverSettings', 'shares', 'all'], () => {
+    void load();
+    setBackupsTick((n) => n + 1);
+    if (!isConfigDirty) {
+      void reloadConfig();
+    }
+  });
 
   function switchConfigMode(nextMode: 'structured' | 'text') {
     if (nextMode === configMode) return;
@@ -347,6 +357,7 @@ export default function ServerSettingsPanel({
             hidden={tab !== 'backups'}
           >
             <ServerBackupsPanel
+              key={`${profileID}-${backupsTick}`}
               profileID={profileID}
               retentionDays={settings.backupRetentionDays}
               loading={loading}

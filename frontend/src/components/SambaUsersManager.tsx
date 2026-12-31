@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useMCPRefresh } from '../hooks/useMCPBridge';
 import SambaUsersSection from './SambaUsersSection';
 import {
   changeSambaUserPassword,
@@ -42,6 +43,8 @@ export default function SambaUsersManager({ profileID, active }: Props) {
     }
     void runList();
   }, [active, profileID, runList]);
+
+  useMCPRefresh(profileID, active, ['users', 'all'], () => void runList());
 
   async function create(username: string, password: string, description: string) {
     await createSambaUser(profileID, username, password, description);

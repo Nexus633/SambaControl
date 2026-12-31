@@ -4,6 +4,26 @@
 
 ---
 
+## v1.2.0 — Dark Mode, Eingebetteter MCP-Server, SSH-Agent & App-Einstellungen
+
+| Dark Mode & Aktive MCP-Badges | Freigaben & Netzlaufwerke im Dark Mode |
+| :---: | :---: |
+| ![Dark Mode & MCP](../assets/v1.2.0/system_darkmode_with_mcp_de.png)<br>*System & Status im Dark Mode mit aktivem `MCP aktiv`- und Profil-`MCP`-Badge* | ![Freigaben Dark Mode](../assets/v1.2.0/shares_de.png)<br>*Freigaben-Übersicht im Dark Mode mit Speicherbalken und verbundenem Laufwerk `Z:`* |
+
+| SSH-Agent-Integration | KI-Agenten (MCP) Einstellungen |
+| :---: | :---: |
+| ![SSH-Agent](../assets/v1.2.0/ssh_agent_de.png)<br>*OpenSSH-Agent / Pageant mit Live-Statusbanner geladener Schlüssel* | ![MCP-Einstellungen](../assets/v1.2.0/app_settings_mcp_de.png)<br>*Strikter Opt-In-Schalter & CLI-/Sicherheitsmodell-Übersicht* |
+
+| App-Einstellungen — Allgemein | App-Einstellungen — Backup & Updates | App-Einstellungen — Logs |
+| :---: | :---: | :---: |
+| ![Allgemeine Einstellungen](../assets/v1.2.0/app_settings_de.png)<br>*Sprache, Dark Mode, Speicher-Einheiten, Tray & Autostart* | ![Backup & Updates](../assets/v1.2.0/app_settings_backup_de.png)<br>*JSON-Backup Export/Import & GitHub-Updater (`v1.2.0`)* | ![App- & MCP-Logs](../assets/v1.2.0/app_settings_logs_de.png)<br>*Lokalisiertes Audit-Protokoll inkl. MCP-Tool- und Laufwerksereignissen* |
+
+| Windows-System-Tray-Menü | Kompakter Quick-Mount-Dialog |
+| :---: | :---: |
+| ![System-Tray-Menü](../assets/v1.2.0/tray_menu_de.png)<br>*Natives Win32-Tray-Menü mit „Schnell verbinden“ & Laufwerksaktionen* | ![Quick-Mount-Dialog](../assets/v1.2.0/tray_quick_connect_de.png)<br>*Kompakter Dialog (`580×760`) mit automatischem Freigabe- & Benutzer-Laden* |
+
+---
+
 ## Start, Serverprofile & SSH- / `sudo`-Sicherheit
 
 | Hauptansicht | Serverprofil anlegen |

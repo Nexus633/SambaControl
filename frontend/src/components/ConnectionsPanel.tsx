@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useMCPRefresh } from '../hooks/useMCPBridge';
 import type { SambaConnection } from '../sshApi';
 import { getSambaConnections } from '../sshApi';
 import { useLanguage } from '../i18n';
@@ -29,6 +30,8 @@ export default function ConnectionsPanel({ profileID }: Props) {
   useEffect(() => {
     void load();
   }, [load]);
+
+  useMCPRefresh(profileID, true, ['mounts', 'shares', 'users', 'all'], () => void load());
 
   return (
     <div className="settings-stack">

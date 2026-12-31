@@ -6,8 +6,33 @@
   var VERSION_STORAGE_KEY = "sambacontrol-docs-version";
   var RELEASE_CACHE_KEY = "sambacontrol-latest-release";
 
+  var effectiveSiteTheme = "light";
+  var previewThemeOverride = null;
+
   function systemSiteTheme() {
     return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  }
+
+  function activeShotTheme() {
+    return previewThemeOverride || effectiveSiteTheme;
+  }
+
+  function applyLocalizedImages() {
+    var d = dict(currentLang);
+    var shotTheme = activeShotTheme();
+    document.querySelectorAll("img[data-img-de][data-img-en]").forEach(function (img) {
+      var themedAttr = currentLang === "en"
+        ? (shotTheme === "dark" ? img.dataset.imgEnDark : img.dataset.imgEnLight)
+        : (shotTheme === "dark" ? img.dataset.imgDeDark : img.dataset.imgDeLight);
+      var fallbackAttr = currentLang === "en" ? img.dataset.imgEn : img.dataset.imgDe;
+      var nextSrc = themedAttr || fallbackAttr;
+      if (nextSrc && img.getAttribute("src") !== nextSrc) img.setAttribute("src", nextSrc);
+      var altKey = img.dataset.altI18n;
+      if (altKey && d[altKey] !== undefined) img.setAttribute("alt", d[altKey]);
+    });
+    document.querySelectorAll("[data-shot-theme-btn]").forEach(function (btn) {
+      btn.setAttribute("aria-pressed", btn.dataset.shotThemeBtn === shotTheme ? "true" : "false");
+    });
   }
 
   function applySiteTheme(stored) {
@@ -19,15 +44,16 @@
       if (meta) meta.content = "light dark";
       delete document.documentElement.dataset.theme;
     }
-    var effective = (stored === "light" || stored === "dark") ? stored : systemSiteTheme();
+    effectiveSiteTheme = (stored === "light" || stored === "dark") ? stored : systemSiteTheme();
     var d = dict(currentLang);
-    var label = effective === "dark"
+    var label = effectiveSiteTheme === "dark"
       ? (d["theme.switchToLight"] || "Switch to light mode")
       : (d["theme.switchToDark"] || "Switch to dark mode");
     document.querySelectorAll("[data-theme-toggle]").forEach(function (btn) {
       btn.setAttribute("aria-label", label);
       btn.setAttribute("title", label);
     });
+    applyLocalizedImages();
   }
 
   function initThemeToggle() {
@@ -47,6 +73,7 @@
         var rendered = currentStored || systemSiteTheme();
         var target = rendered === "dark" ? "light" : "dark";
         var nextStored = target === systemSiteTheme() ? null : target;
+        previewThemeOverride = null;
         try {
           if (nextStored) localStorage.setItem(THEME_STORAGE_KEY, nextStored);
           else localStorage.removeItem(THEME_STORAGE_KEY);
@@ -57,9 +84,22 @@
 
     window.addEventListener("storage", function (event) {
       if (event.key === THEME_STORAGE_KEY) {
+        previewThemeOverride = null;
         applySiteTheme(readStored());
       }
     });
+  }
+
+  function initShotThemeSwitch() {
+    document.querySelectorAll("[data-shot-theme-btn]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var mode = btn.dataset.shotThemeBtn;
+        if (mode !== "light" && mode !== "dark") return;
+        previewThemeOverride = mode;
+        applyLocalizedImages();
+      });
+    });
+    applyLocalizedImages();
   }
 
   function detectInitialLang() {
@@ -122,12 +162,7 @@
       if (d[key] !== undefined) el.setAttribute("aria-label", d[key]);
     });
 
-    document.querySelectorAll("img[data-img-de][data-img-en]").forEach(function (img) {
-      var nextSrc = currentLang === "en" ? img.dataset.imgEn : img.dataset.imgDe;
-      if (nextSrc && img.getAttribute("src") !== nextSrc) img.setAttribute("src", nextSrc);
-      var altKey = img.dataset.altI18n;
-      if (altKey && d[altKey] !== undefined) img.setAttribute("alt", d[altKey]);
-    });
+    applyLocalizedImages();
 
     document.querySelectorAll("a[data-href-de][data-href-en]").forEach(function (link) {
       var nextHref = currentLang === "en" ? link.dataset.hrefEn : link.dataset.hrefDe;
@@ -669,6 +704,7 @@
   document.addEventListener("DOMContentLoaded", function () {
     initLanguageSwitch();
     initThemeToggle();
+    initShotThemeSwitch();
     initNavbar();
     initTabs();
     initLightbox();

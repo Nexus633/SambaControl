@@ -7,11 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-31
+
 ### Added
+- **Embedded MCP Server (`SambaControl.exe mcp`) for AI Agents:** Embedded a headless stdio JSON-RPC 2.0 MCP server directly into `SambaControl.exe` (zero Wails/WebView2 dependencies in `internal/mcpserver` and `internal/mcpipc`), exposing **51 tools**, **3 resources** (`sambacontrol://profiles`, `sambacontrol://status`, `sambacontrol://logs/app`), and **3 prompts** (`server_health_check`, `create_share_wizard`, `diagnose_access_issue`).
+  - **Strict Opt-In & Hard-Kill:** Disabled by default (`mcpEnabled: false`); toggling MCP off in App Settings immediately terminates all open MCP SSH sessions, persistent `sudo` shells, and in-memory `sudo` passwords within ≤ 3 seconds (or immediately on any rejected call) and removes GUI badges.
+  - **30-Minute Idle Auto-Disconnect:** Automatically disconnects idle MCP SSH sessions after 30 minutes of inactivity (configurable via `--idle-timeout <dur>` from `1m` to `24h`).
+  - **3-Tier Security Model:** Tier 0 read-only tools are always available; Tier 1 write/control tools require `--allow-write`; Tier 2 security-critical actions always require explicit user approval — either via localized DE/EN native Windows confirmation dialogs showing human-readable server/share/user names (`--confirm=dialog`, recommended) or 2-step preview + single-use SHA-256-bound tokens (`--confirm=chat`).
+  - **App Settings & Secret Guardrails:** Added `get_app_settings` and `save_app_settings` (with `mcpEnabled` strictly read-only for agents), direct-`root` login security warnings, cryptographic 24-character one-time Samba passwords passed via `stdin`, strict `SAMBACONTROL_*` env-var allowlisting, and blocked host-key auto-trust / plaintext password arguments.
+  - **Live-Refresh IPC & Desktop Notifications:** Added cross-process Named Pipe notifications (`internal/mcpipc`) so open desktop windows update silently without stealing focus, display `MCP active` topbar and per-profile `MCP` badges, and trigger localized Windows desktop notifications on MCP mount/unmount (with `go-toast/v2` fallback when the GUI is closed).
+- **4-Tab App Settings Reorganization:** Reorganized App Settings into balanced *General*, *AI Agents (MCP)*, *Backup & Updates*, and *Logs* tabs (`MCPSettingsCard`, `MCPUsageCard`, `UpdatesSettingsCard`).
+- **Expanded v1.2.0 Wiki, FAQ & Screenshots:** Expanded the GitHub Pages Wiki (`docs/wiki.html`) to 13 structured chapters across 5 groups and 20 categorized FAQs (DE & EN), and added 20 Dark/Light-Mode v1.2.0 screenshots under `docs/assets/v1.2.0/`.
+- **Automatic `sudo` Check & Install During `root` Onboarding:** Host probing and guided onboarding now check for `sudo` and automatically include the `sudo` package when connected as `root`, while guarding non-root onboarding with an immediate missing-`sudo` error.
 - **SSH Agent Integration (Windows OpenSSH Agent & PuTTY Pageant):** Added `ssh-agent` authentication (`internal/sshclient`) supporting the Windows OpenSSH Agent named pipe (`\\.\pipe\openssh-ssh-agent`), PuTTY Pageant (`WM_COPYDATA` / shared memory), and Unix `SSH_AUTH_SOCK` while keeping strict `known_hosts` verification before authentication; added profile sign-in selection (`useSshAgent`), a live `SSHAgentStatusBanner` in profile and connection dialogs, sidebar Quick Connect, Tray Quick-Mount support, and localized agent error codes (`ssh-agent-unavailable`, `ssh-agent-no-keys`).
 - **Security Wiki Section & GitHub Community Documentation:** Added a dedicated *Security* Wiki section (`#ssh-auth` & `#ssh-security`) comparing all sign-in methods, explaining SSH Agent benefits, and providing step-by-step PowerShell/Linux guides for creating, deploying, loading, and revoking SSH keys; added a *Contributing & Policies* Wiki section (`#community`), GitHub Issue/PR templates (`.github/ISSUE_TEMPLATE/`, `PULL_REQUEST_TEMPLATE.md`), `CONTRIBUTING.md`, `SECURITY.md` (with `docs/de/` mirrors and language switchers), and `CODE_OF_CONDUCT.md`.
 - **Dark Mode (`System / Light / Dark`):** Added a CSS-token-based light/dark color scheme across the React UI (`frontend/src/style.css`, `App.css`), persistent `theme` preference in `app-settings.json` with a *Language & appearance* selector, native Wails Windows titlebar & startup background synchronization (`WindowSetDarkTheme` / `WindowSetLightTheme` / `WindowSetSystemDefaultTheme` with zero white flash), and a matching theme toggle with FOUC prevention on the GitHub Pages site (`docs/`).
 - **Windows System Tray, Autostart & Quick-Mount Menu:** Added a native Win32 system tray icon (`internal/tray`) with an upward-opening context menu (`TPM_BOTTOMALIGN`), live active-drive status (`WNetOpenEnumW`), *Open in Explorer*, and *Disconnect* (with compact force-detach confirmation for open files); non-secret share/mount history (`quick-mount.json`) and a fixed-size compact Quick-Mount dialog (`580×760`, resize/maximize disabled) supporting automatic and inline SSH/sudo share & user discovery, guest mode, and Error 1219 session cleanup; user-scoped Windows startup registration (`HKCU\...\Run`, launching minimized in the tray and synced live with App Settings); an opt-in installer autostart task and automatic **Samba Control Updater** mode that skips setup tasks on upgrade; graceful shutdown signaling (`SambaControl_RequestShutdown` / `WM_ENDSESSION`) so updates and uninstalls close tray-minimized instances cleanly; single-instance window activation; and *Minimize to system tray on close* with unsaved-changes confirmation.
+
+### Fixed
+- **Clean Up Orphaned Samba-Managed Linux Accounts & Private Groups:** `DeleteSambaUser` now safely removes Samba-managed `nologin`/`false` Linux accounts (`UID >= 1000`, excluding `root` and `65534`, without deleting home directories) and deletes empty private `<username>` groups while preserving interactive Linux users and shared groups.
+- **Hide System `nobody` Group:** Filtered `nobody`, `nfsnobody`, `nogroup`, and GID `65534` from the Linux groups list.
+- **MCP Status Badge Gating:** Ensured topbar `MCP active` and per-profile `MCP` badges are hidden immediately when `mcpEnabled` is false.
 
 ## [1.1.0] - 2026-12-29
 
@@ -53,6 +69,7 @@ Initial public release of **Samba Control** — a native Windows desktop applica
 - Credentials, passphrases, and private keys are never written to plaintext logs, backups, profiles, or command-line arguments (`pdbedit`/`smbpasswd` receive passwords exclusively via `stdin`).
 - Strict input validation and POSIX `shellQuote` escaping for all remote commands, path traversal and `%` variable-expansion guards, and HTTPS-only verified update downloads.
 
-[Unreleased]: https://github.com/Nexus633/SambaControl/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/Nexus633/SambaControl/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/Nexus633/SambaControl/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/Nexus633/SambaControl/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/Nexus633/SambaControl/releases/tag/v1.0.0

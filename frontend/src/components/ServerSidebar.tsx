@@ -40,6 +40,7 @@ type Props = {
   profilesLoading: boolean;
   profilesError: string;
   connectedIDs: string[];
+  mcpConnectedIDs?: string[];
   credentialsById: Record<string, { hasPassword: boolean; hasKey: boolean; hasAgent?: boolean }>;
   onAddServer: () => void;
   onRetryProfiles: () => void;
@@ -57,6 +58,7 @@ export default function ServerSidebar({
   profilesLoading,
   profilesError,
   connectedIDs,
+  mcpConnectedIDs = [],
   credentialsById,
   onAddServer,
   onRetryProfiles,
@@ -88,6 +90,7 @@ export default function ServerSidebar({
         <div className="server-list">
           {profiles.map((profile) => {
             const isConnected = connectedIDs.includes(profile.id);
+            const isMcpConnected = mcpConnectedIDs.includes(profile.id);
             const isSelected = selectedId === profile.id;
             return (
             <div className={`server-row${isSelected ? ' is-selected' : ''}`} key={profile.id}>
@@ -101,7 +104,14 @@ export default function ServerSidebar({
                   {isConnected && <span className="status-dot is-connected" aria-hidden="true" />}
                   <span className="server-item-name" title={profile.name}>{profile.name}</span>
                 </span>
-                <span className="server-item-host" title={profile.host}>{profile.host}</span>
+                <span className="server-item-host-row">
+                  <span className="server-item-host" title={profile.host}>{profile.host}</span>
+                  {isMcpConnected && (
+                    <span className="mcp-profile-badge" title={t('app.mcpProfileConnected')}>
+                      MCP
+                    </span>
+                  )}
+                </span>
               </button>
               <div className="server-actions">
                 {isConnected ? (

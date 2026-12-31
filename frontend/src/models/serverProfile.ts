@@ -41,6 +41,7 @@ export type AppSettings = {
   storageUnitScale?: StorageUnitScale;
   startWithWindows?: boolean;
   minimizeToTrayOnClose?: boolean;
+  mcpEnabled?: boolean;
   updatedAt?: string;
 };
 

@@ -22,15 +22,15 @@
 
 **Samba Control** is a lightweight Windows desktop application (Go / Wails + React) for managing Samba users, groups, shares, and Windows network drives on Linux servers over SSH—without manually editing `smb.conf` in a terminal.
 
-![Samba Control Shares Overview](docs/assets/v1.1.0/shares_en.png)
+![Samba Control Dark Mode & MCP Overview](docs/assets/v1.2.0/system_darkmode_with_mcp_en.png)
 
-| System & Status (SELinux & Firewall) | Share Convenience Options |
+| Dark Mode Shares & Network Drives | Embedded MCP Server (AI Agents) |
 | :---: | :---: |
-| ![System & Status](docs/assets/v1.1.0/system_selinux_and_firewall_en.png)<br>*Host check, automatic SELinux `samba_share_t` status, and opt-in `firewalld` / `ufw` controls* | ![Share Convenience Options](docs/assets/v1.1.0/shares_add_expanded_en.png)<br>*Recycle Bin, macOS / Time Machine, dot files, clutter blocking, and guest access* |
+| ![Shares Overview](docs/assets/v1.2.0/shares_en.png)<br>*Active shares with disk usage, convenience badges, and live MCP mount status* | ![MCP Settings](docs/assets/v1.2.0/app_settings_mcp_en.png)<br>*Strict opt-in MCP server (`SambaControl.exe mcp`) with 3-tier security & CLI usage* |
 
-| Backup History & Diff Rollback | Samba Server & Client Logs |
+| SSH Agent Integration | 4-Tab App Settings & Dark Mode |
 | :---: | :---: |
-| ![Backup Diff](docs/assets/v1.1.0/server_settings_backup_compare_en.png)<br>*Transaction-grouped snapshots, green/red diff view, and 1-click atomic rollback* | ![Client Logs](docs/assets/v1.1.0/server_settings_logs_clients_en.png)<br>*Selectable log sources, per-client `%m` files, live search, and severity filters* |
+| ![SSH Agent](docs/assets/v1.2.0/ssh_agent_en.png)<br>*Passwordless login via Windows OpenSSH Agent / PuTTY Pageant* | ![App Settings](docs/assets/v1.2.0/app_settings_en.png)<br>*Language, Dark/Light/System theme, storage units, autostart & system tray* |
 
 > **[View full screenshot gallery →](docs/screenshots.md)**
 
@@ -47,14 +47,16 @@
 
 | Area | Description |
 | :--- | :--- |
-| **Server Profiles & Quick Connect** | Store multiple server profiles locally (name, host, port, SSH user). Authenticate via **password** or **private SSH key**, supporting both `root` and non-root SSH users with automatic `sudo` elevation (passwordless or session-only `sudo` password) and an optional direct-`root` login warning. Unknown or changed host keys require explicit fingerprint verification before any credentials are sent. |
+| **Server Profiles, SSH Agent & Quick Connect** | Store multiple server profiles locally (name, host, port, SSH user). Authenticate via **password**, **private SSH key**, or **SSH Agent** (Windows OpenSSH Agent / PuTTY Pageant), supporting both `root` and non-root SSH users with automatic `sudo` elevation and a direct-`root` login security warning. Unknown or changed host keys require explicit fingerprint verification before any credentials are sent. |
 | **Encrypted Passwords** | Optionally saved passwords are encrypted via **Windows DPAPI**, bound to your current Windows user account, and stored separately from the server profile. Removing a profile automatically cleans up its settings and saved password. |
 | **Server Check & Guided Setup** | Read-only inspection covering OS, Samba version, configuration, services, and required commands. Missing components produce a **reviewable command plan** before any package is installed or service started. |
-| **User Management** | List, create, delete, edit optional descriptions, and change passwords for Samba users. Missing Linux accounts are automatically created without an interactive SSH shell (and remain intact when deleting the Samba account). Active SMB sessions are closed before destructive updates. |
-| **Group Management** | List regular groups and members, create new groups, manage optional local descriptions, add/remove users, and delete empty groups (provided they are not a user's primary group). |
+| **User Management** | List, create, delete, edit optional descriptions, and change passwords for Samba users. Missing Linux accounts are created without an interactive shell, and Samba-managed `nologin` accounts plus empty private groups are automatically cleaned up on deletion while preserving interactive Linux users and shared groups. Active SMB sessions are closed before destructive updates. |
+| **Group Management** | List regular groups and members, create new groups, manage optional local descriptions, add/remove users, and delete empty groups (system `nobody`/`nogroup` entries are filtered out). |
 | **Share Management & Network Drives** | Create, edit and delete shares using a built-in **folder browser**, disk-usage bars (`df -kP`), automatic **SELinux `samba_share_t`** management, and plain-language **convenience toggles** (Recycle Bin, macOS / Time Machine, hidden shares, dot files, OS clutter blocking, read-only guest access). Map shares directly to Windows drive letters (with a 4s port-445 precheck, Error 1219 cleanup, and confirmed force-detach). |
+| **Windows System Tray, Autostart & Quick-Mount** | Native Win32 system tray icon with upward-opening menu, live mounted drive actions (*Open in Explorer*, *Disconnect*), non-secret Quick-Mount history & compact dialog (`580×760`), optional user-scoped Windows autostart (`HKCU\...\Run`), *Minimize to tray on close* with unsaved-changes prompt, and automatic updater shutdown signaling. |
+| **Embedded MCP Server (AI Agents)** | Built-in headless stdio JSON-RPC 2.0 server (`SambaControl.exe mcp`, 51 tools, 3 resources, 3 prompts) for Claude Desktop, Cursor, and Antigravity. Strict **opt-in** switch in App Settings with instant **Hard-Kill** on disable, **30-minute idle auto-disconnect** (`--idle-timeout`), 3-tier access control (`--allow-write`, localized `--confirm=dialog` or 2-step `--confirm=chat`), live-refresh IPC + badges, and `SAMBACONTROL_*` env secrets (never plaintext password args). |
 | **Safe Config Handling, Backups & Logs** | Structured global `smb.conf` editor (including `log level`) + raw view, transaction-grouped **backup history** with green/red diff previews, SHA-256 deduplication, `testparm -s` validation, and **1-click atomic rollback**—plus selectable Samba/client `%m` logs with live filters and active SMB connections. |
-| **Updates, Backup & Localization** | Optional automatic GitHub Release update check & installer download with one-click restart, native Windows Explorer JSON backup export/import, localized local app logs, and **English / German** UI. |
+| **Dark Mode, Updates, Backup & Localization** | **System / Light / Dark** theme across UI and Windows titlebar, optional automatic GitHub Release update check & installer download with one-click restart, native Explorer JSON backup export/import, localized local app logs, and **English / German** UI. |
 
 ### Non-Goals
 - Not a replacement for Samba itself or Windows Explorer.
@@ -77,7 +79,7 @@
 | Component | Requirement |
 | :--- | :--- |
 | **Client** | Windows 10 (version 1809+) or Windows 11 (64-bit) |
-| **Server** | Linux server with SSH and Samba installed |
+| **Server** | Linux server with SSH access (Samba can already be installed or set up automatically via guided onboarding) |
 | **SSH Rights (Users/Groups)** | `root` or a non-root SSH user with `sudo` privileges to run `pdbedit`, `smbpasswd`, `groupadd`, `usermod`, `gpasswd`, and `groupdel` |
 | **SSH Rights (Shares)** | `root` or `sudo` write access to Samba configuration, permission to reload Samba, and writable target directories |
 
@@ -94,8 +96,11 @@
 
 ## Settings
 
-- **General:** Language selection (EN/DE), storage unit system & scaling (`KiB/MiB/GiB` vs. `KB/MB/GB`), special-share visibility, automatic or manual GitHub release updates, and native Explorer profile/settings backup export and import.
-- **Logs:** Inspect, refresh, and clear localized local application log files.
+App Settings are organized into four tabs:
+- **General:** Language selection (EN/DE), Dark Mode (`System / Light / Dark`), storage unit system & scaling (`KiB/MiB/GiB` vs. `KB/MB/GB`), special-share visibility, and Windows System Tray / Autostart options.
+- **AI Agents (MCP):** Opt-in MCP server toggle (disabled by default, with instant Hard-Kill) plus CLI usage and security overview.
+- **Backup & Updates:** Native Explorer profile/settings JSON backup export/import and automatic or manual GitHub release updates.
+- **Logs:** Inspect, refresh, and clear localized local application and MCP audit log files.
 
 ---
 
@@ -110,7 +115,7 @@ Built with **Wails** (Go backend, React/TypeScript frontend).
 wails dev
 
 # Production build (tests, stripped Wails binary, Inno Setup installer, checksums.txt)
-.\Build.ps1 -Version 1.1.0
+.\Build.ps1 -Version 1.2.0
 
 # Build Windows executable only
 wails build

@@ -34,6 +34,7 @@ type Settings struct {
 	StorageUnitScale      string    `json:"storageUnitScale,omitempty"`
 	StartWithWindows      bool      `json:"startWithWindows"`
 	MinimizeToTrayOnClose bool      `json:"minimizeToTrayOnClose"`
+	MCPEnabled            bool      `json:"mcpEnabled"`
 	UpdatedAt             time.Time `json:"updatedAt"`
 }
 
@@ -79,6 +80,34 @@ func NewStore(path string) (*Store, error) {
 		store.data = loaded
 	}
 	return store, nil
+}
+
+// Reload refreshes the in-memory application settings from disk.
+func (s *Store) Reload() error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	content, err := os.ReadFile(s.path)
+	if err != nil {
+		if os.IsNotExist(err) {
+			s.data = Default()
+			return nil
+		}
+		return err
+	}
+	if len(content) == 0 {
+		s.data = Default()
+		return nil
+	}
+	var loaded Settings
+	if err := json.Unmarshal(content, &loaded); err != nil {
+		return fmt.Errorf("parse app settings: %w", err)
+	}
+	loaded.Language = sanitizeLanguage(loaded.Language)
+	loaded.Theme = sanitizeTheme(loaded.Theme)
+	loaded.StorageUnitSystem = sanitizeStorageUnitSystem(loaded.StorageUnitSystem)
+	loaded.StorageUnitScale = sanitizeStorageUnitScale(loaded.StorageUnitScale)
+	s.data = loaded
+	return nil
 }
 
 // Get returns a copy of the persisted application settings.

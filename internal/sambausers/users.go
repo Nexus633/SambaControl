@@ -159,7 +159,8 @@ func ChangePassword(ctx context.Context, runner Runner, username, newPassword st
 	return nil
 }
 
-// Delete removes the Samba account. The corresponding Linux account is left untouched.
+// Delete removes the Samba account and safely cleans up Samba-managed
+// nologin Linux accounts (UID >= 1000) and their empty private group.
 func Delete(ctx context.Context, runner Runner, username string) error {
 	username, err := validateUsername(username)
 	if err != nil {
@@ -187,6 +188,7 @@ func Delete(ctx context.Context, runner Runner, username string) error {
 			return fmt.Errorf("Samba-Benutzer gelöscht, aber bestehende SMB-Sessions konnten nicht geschlossen werden: %w", err)
 		}
 	}
+	cleanupManagedLinuxAccount(ctx, runner, username)
 	return nil
 }
 

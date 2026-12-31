@@ -240,6 +240,7 @@ func TestDeleteSambaUserDisconnectsSessionsBeforeDeletion(t *testing.T) {
 		"smbstatus -j",
 		"pdbedit -x -u 'alice'",
 		"smbstatus -j",
+		"getent passwd 'alice'",
 	}
 	if !reflect.DeepEqual(runner.commands, wantCommands) {
 		t.Fatalf("commands = %v, want %v", runner.commands, wantCommands)
@@ -365,7 +366,7 @@ func TestDeleteSambaUserRunsPdBeditDelete(t *testing.T) {
 	if err := sambausers.Delete(context.Background(), runner, "alice"); err != nil {
 		t.Fatalf("Delete() error = %v", err)
 	}
-	wantCommands := []string{"id -un", "id -u", "smbstatus -j", "pdbedit -x -u 'alice'", "smbstatus -j"}
+	wantCommands := []string{"id -un", "id -u", "smbstatus -j", "pdbedit -x -u 'alice'", "smbstatus -j", "getent passwd 'alice'"}
 	if !reflect.DeepEqual(runner.commands, wantCommands) {
 		t.Fatalf("commands = %v, want %v", runner.commands, wantCommands)
 	}

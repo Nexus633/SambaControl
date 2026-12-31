@@ -82,6 +82,7 @@ describe('app and server settings', () => {
     });
     await renderWithProfile();
     fireEvent.click(screen.getByRole('button', { name: /App-Einstellungen/ }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Backup & Updates' }));
 
     expect(screen.queryByRole('textbox', { name: 'GitHub-Seite' })).toBeNull();
     expect(screen.getByRole('link', { name: 'https://github.com/Nexus633/SambaControl' })).toBeTruthy();
@@ -117,7 +118,7 @@ describe('app and server settings', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
 
     expect(await screen.findByRole('heading', { name: 'App settings' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'https://github.com/Nexus633/SambaControl' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'General' })).toBeTruthy();
   });
 
   it('translates log.* app log entries dynamically when switching language', async () => {
@@ -147,6 +148,7 @@ describe('app and server settings', () => {
     const backend = installBackend();
     await renderWithProfile();
     fireEvent.click(screen.getByRole('button', { name: /App-Einstellungen/ }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Backup & Updates' }));
 
     expect(document.querySelector('input[type="file"]')).toBeNull();
 
@@ -166,6 +168,7 @@ describe('app and server settings', () => {
     const backend = installBackend();
     await renderWithProfile();
     fireEvent.click(screen.getByRole('button', { name: /App-Einstellungen/ }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Backup & Updates' }));
 
     backend.ExportBackup.mockResolvedValueOnce('');
     fireEvent.click(screen.getByRole('button', { name: 'Backup exportieren' }));

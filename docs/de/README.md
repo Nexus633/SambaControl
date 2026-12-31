@@ -22,15 +22,15 @@
 
 **Samba Control** ist eine schlanke Windows-Desktop-App (Go / Wails + React), mit der sich Samba-Benutzer, -Gruppen, -Freigaben und Windows-Netzlaufwerke auf Linux-Servern direkt über SSH verwalten lassen – ohne ständiges Editieren der `smb.conf` im Terminal.
 
-![Samba Control Freigaben-Übersicht](../assets/v1.1.0/shares_de.png)
+![Samba Control Dark Mode & MCP Übersicht](../assets/v1.2.0/system_darkmode_with_mcp_de.png)
 
-| System & Status (SELinux & Firewall) | Freigabe-Komfortfunktionen |
+| Freigaben im Dark Mode & Netzlaufwerke | Eingebetteter MCP-Server (KI-Agenten) |
 | :---: | :---: |
-| ![System & Status](../assets/v1.1.0/system_selinux_and_firewall_de.png)<br>*Host-Prüfung, automatischer SELinux-`samba_share_t`-Status & Opt-In-Firewall (`firewalld` / `ufw`)* | ![Komfortfunktionen](../assets/v1.1.0/shares_add_expanded_de.png)<br>*Papierkorb, macOS / Time Machine, Punktdateien, System-Mülldateien & Gastzugriff* |
+| ![Freigaben-Übersicht](../assets/v1.2.0/shares_de.png)<br>*Aktive Freigaben mit Speicherbalken, Komfort-Badges & Live-MCP-Mount-Status* | ![MCP-Einstellungen](../assets/v1.2.0/app_settings_mcp_de.png)<br>*Strikter Opt-In-MCP-Server (`SambaControl.exe mcp`) mit 3-Stufen-Sicherheit* |
 
-| Backup-Historie & Diff-Rollback | Samba-Server- & Client-Logs |
+| SSH-Agent-Integration | 4-Tab-App-Einstellungen & Dark Mode |
 | :---: | :---: |
-| ![Backup-Vergleich](../assets/v1.1.0/server_settings_backup_compare_de.png)<br>*Gruppierte Snapshots, Grün/Rot-Diff-Ansicht & atomares 1-Klick-Rollback* | ![Client-Logs](../assets/v1.1.0/server_settings_logs_clients_de.png)<br>*Auswählbare Log-Quellen, Client-`%m`-Dateien, Live-Suche & Schweregradfilter* |
+| ![SSH-Agent](../assets/v1.2.0/ssh_agent_de.png)<br>*Passwortloser Login über Windows OpenSSH-Agent / PuTTY Pageant* | ![App-Einstellungen](../assets/v1.2.0/app_settings_de.png)<br>*Sprache, Dark/Light/System-Theme, Speicher-Einheiten, Autostart & System-Tray* |
 
 > **[Zur vollständigen Screenshot-Galerie →](screenshots.md)**
 
@@ -47,14 +47,16 @@
 
 | Bereich | Beschreibung |
 | :--- | :--- |
-| **Serverprofile & Quick Connect** | Lokale Verwaltung beliebig vieler Server (Name, Host, Port, SSH-Benutzer). Login wahlweise per **Passwort** oder **privatem SSH-Schlüssel** – sowohl für `root` als auch für Nicht-Root-SSH-Benutzer mit automatischer `sudo`-Erhöhung (passwortlos oder per Session-Passwort) inklusive Hinweis bei direktem `root`-Login. Unbekannte oder geänderte Host-Keys müssen vor dem Senden von Zugangsdaten explizit per Fingerabdruck bestätigt werden. |
+| **Serverprofile, SSH-Agent & Quick Connect** | Lokale Verwaltung beliebig vieler Server (Name, Host, Port, SSH-Benutzer). Login per **Passwort**, **privatem SSH-Schlüssel** oder **SSH-Agent** (Windows OpenSSH-Agent / PuTTY Pageant) – sowohl für `root` als auch für Nicht-Root-SSH-Benutzer mit automatischer `sudo`-Erhöhung inklusive Hinweis bei direktem `root`-Login. Unbekannte oder geänderte Host-Keys müssen explizit per Fingerabdruck bestätigt werden. |
 | **Verschlüsselte Passwörter** | Optional gespeicherte Passwörter werden via **Windows DPAPI** verschlüsselt, an das aktuelle Windows-Benutzerkonto gebunden und getrennt vom Serverprofil abgelegt. Beim Löschen eines Profils werden Einstellungen und Passwort automatisch mit entfernt. |
 | **Serverprüfung & Vorbereitung** | Lesende Systemprüfung (OS, Samba-Version, Konfiguration, Dienste, benötigte Befehle). Bei fehlenden Komponenten erstellt die App einen **prüfbaren Befehlsplan** und installiert/startet erst nach expliziter Bestätigung. |
-| **Benutzerverwaltung** | Samba-Konten auflisten, anlegen, optionale Beschreibungen pflegen, Passwörter ändern und löschen. Fehlende Linux-Systemkonten werden automatisch ohne interaktive SSH-Shell angelegt (bleiben beim Löschen des Samba-Kontos erhalten). Aktive SMB-Sitzungen werden bei Änderungen sauber getrennt. |
-| **Gruppenverwaltung** | Reguläre Gruppen inkl. Mitgliedern anzeigen, neue Gruppen anlegen, optionale lokale Beschreibungen pflegen, Benutzer zuweisen/entfernen sowie leere Gruppen (sofern keine primäre Gruppe) löschen. |
+| **Benutzerverwaltung** | Samba-Konten auflisten, anlegen, optionale Beschreibungen pflegen, Passwörter ändern und löschen. Fehlende Linux-Konten werden ohne interaktive SSH-Shell angelegt und beim Löschen (sofern Samba-verwaltet mit `nologin`/`false`) inklusive leerer Privatgruppe sauber aufgeräumt; interaktive Linux-Konten und geteilte Gruppen bleiben erhalten. Aktive SMB-Sitzungen werden vor Änderungen getrennt. |
+| **Gruppenverwaltung** | Reguläre Gruppen inkl. Mitgliedern anzeigen, neue Gruppen anlegen, optionale lokale Beschreibungen pflegen, Benutzer zuweisen/entfernen sowie leere Gruppen löschen (`nobody`/`nogroup` wird ausgeblendet). |
 | **Freigaben & Netzlaufwerke** | Freigaben inklusive **Ordner-Browser**, Speicherplatz-Anzeige (`df -kP`), automatischer **SELinux-`samba_share_t`-Verwaltung** und **Komfortschaltern** (Papierkorb, macOS / Time Machine, versteckte Freigaben, Punktdateien, System-Mülldateien, Gastzugriff) verwalten. Freigaben direkt als Windows-Netzlaufwerk verbinden (inkl. 4s-Port-445-Check, Fehler-1219-Bereinigung und bestätigter Zwangstrennung). |
+| **Windows-System-Tray, Autostart & Quick-Mount** | Natives Win32-Tray-Icon mit nach oben öffnendem Menü, Live-Aktionen (*Im Explorer öffnen*, *Trennen*), nicht-geheimer Quick-Mount-Historie & kompaktem Dialog (`580×760`), optionalem Windows-Autostart (`HKCU\...\Run`), *Beim Schließen ins Tray minimieren* inkl. Ungespeichert-Dialog und automatischem Updater-Shutdown. |
+| **Eingebetteter MCP-Server (KI-Agenten)** | Integrierter Headless-Stdio-JSON-RPC-Server (`SambaControl.exe mcp`, 51 Tools, 3 Resources, 3 Prompts) für Claude Desktop, Cursor und Antigravity. Strikter **Opt-In**-Schalter in den App-Einstellungen mit sofortigem **Hard-Kill** beim Deaktivieren, **30-Minuten-Inaktivitäts-Timeout** (`--idle-timeout`), 3-Stufen-Sicherheit (`--allow-write`, lokalisierter `--confirm=dialog` oder 2-stufiges `--confirm=chat`), Live-Refresh-IPC + Badges und `SAMBACONTROL_*`-ENV-Variablen. |
 | **Sicheres Config-Handling, Backups & Logs** | Strukturierter globaler `smb.conf`-Editor (inkl. `log level`) + Rohansicht, gruppierte **Backup-Historie** mit Grün/Rot-Diff, SHA-256-Deduplizierung, `testparm -s`-Validierung und **1-Klick-Rollback** – plus auswählbare Samba-/Client-`%m`-Logs mit Live-Filtern und aktiven SMB-Verbindungen. |
-| **Updates, Backup & Sprache** | Optionale automatische Update-Prüfung & Installer-Download via GitHub Releases inkl. Neustart, nativer Windows-Explorer für JSON-Backup Export/Import, lokalisierte App-Logs und **Deutsch / Englisch**. |
+| **Dark Mode, Updates, Backup & Sprache** | **System / Hell / Dunkel**-Theme für UI & Windows-Titelleiste, optionale automatische GitHub-Update-Prüfung & Installer-Download, nativer Explorer für JSON-Backup Export/Import, lokalisierte App-Logs und **Deutsch / Englisch**. |
 
 ### Abgrenzung (Was Samba Control *nicht* ist)
 - Kein Ersatz für Samba selbst oder den Windows Explorer.
@@ -77,7 +79,7 @@
 | Komponente | Voraussetzung |
 | :--- | :--- |
 | **Client** | Windows 10 (Version 1809+) oder Windows 11 (64-Bit) |
-| **Server** | Linux-Server mit installiertem SSH- und Samba-Server |
+| **Server** | Linux-Server mit SSH-Zugang (Samba kann bereits installiert sein oder automatisch über das geführte Onboarding eingerichtet werden) |
 | **SSH-Rechte (Benutzer/Gruppen)** | `root` oder ein Nicht-Root-SSH-Benutzer mit `sudo`-Rechten für `pdbedit`, `smbpasswd`, `groupadd`, `usermod`, `gpasswd`, `groupdel` |
 | **SSH-Rechte (Freigaben)** | `root`- oder `sudo`-Schreibzugriff auf die Samba-Konfiguration, Rechte zum Neuladen von Samba sowie beschreibbare Zielverzeichnisse |
 
@@ -94,8 +96,11 @@
 
 ## Einstellungen
 
-- **Allgemein:** Sprachauswahl (DE/EN), Speicher-Einheiten & Skalierung (`KiB/MiB/GiB` vs. `KB/MB/GB`), Sichtbarkeit von Sonderfreigaben, automatische oder manuelle GitHub-Update-Prüfung sowie Export/Import von Profilen und Einstellungen über den nativen Explorer.
-- **Protokolle:** Einsicht, Aktualisierung und Löschung der lokalisierten Anwendungsprotokolle.
+Die App-Einstellungen sind übersichtlich in vier Tabs gegliedert:
+- **Allgemein:** Sprachauswahl (DE/EN), Dark Mode (`System / Hell / Dunkel`), Speicher-Einheiten & Skalierung (`KiB/MiB/GiB` vs. `KB/MB/GB`), Sichtbarkeit von Sonderfreigaben sowie Windows-System-Tray & Autostart.
+- **KI-Agenten (MCP):** Opt-In-Schalter für den eingebetteten MCP-Server (standardmäßig deaktiviert, mit sofortigem Hard-Kill) sowie CLI- und Sicherheitsübersicht.
+- **Backup & Updates:** Export/Import von Profilen und Einstellungen über den nativen Explorer sowie automatische oder manuelle GitHub-Update-Prüfung.
+- **Logs:** Einsicht, Aktualisierung und Löschung der lokalisierten Anwendungs- und MCP-Audit-Protokolle.
 
 ---
 
@@ -110,7 +115,7 @@ Die Anwendung basiert auf **Wails** (Go-Backend, React/TypeScript-Frontend).
 wails dev
 
 # Production-Build (Tests, gestripptes Wails-Binary, Inno-Setup-Installer, checksums.txt)
-.\Build.ps1 -Version 1.1.0
+.\Build.ps1 -Version 1.2.0
 
 # Nur Windows-Binary erstellen
 wails build

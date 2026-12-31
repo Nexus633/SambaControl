@@ -16,6 +16,7 @@ import (
 	"SambaClient/internal/autostart"
 	"SambaClient/internal/credential"
 	"SambaClient/internal/hostprobe"
+	"SambaClient/internal/mcpipc"
 	"SambaClient/internal/networkdrive"
 	"SambaClient/internal/quickmount"
 	"SambaClient/internal/serverprofile"
@@ -48,6 +49,8 @@ type App struct {
 	autostart          autostart.Manager
 	tray               *tray.Controller
 	trayIcon           []byte
+	dataDir            string
+	mcpListener        mcpipc.Listener
 	quitFn             func()
 	emitEventFn        func(ctx context.Context, event string)
 	emitEventWithData  func(ctx context.Context, event string, data ...any)
@@ -110,13 +113,14 @@ func NewAppWithDataDir(dataDir string) *App {
 		sudoModes:     make(map[string]string),
 		runners:       make(map[string]*hostprobe.SSHRunner),
 		logs:          logger,
-		profiles:    profiles,
-		settings:    settings,
-		appSettings: appSettings,
-		credentials: credentials,
-		network:     networkdrive.NewManager(),
-		updater:     updater.NewManager(appversion.Version, filepath.Join(dataDir, "updates")),
-		quickMount:  quickMount,
+		profiles:      profiles,
+		settings:      settings,
+		appSettings:   appSettings,
+		credentials:   credentials,
+		network:       networkdrive.NewManager(),
+		updater:       updater.NewManager(appversion.Version, filepath.Join(dataDir, "updates")),
+		quickMount:    quickMount,
+		dataDir:       dataDir,
 	}
 }
 
@@ -202,6 +206,7 @@ func Startup(a *App, ctx context.Context) {
 		a.notificationsReady = true
 	}
 	a.startTray()
+	a.startMCPListener()
 	a.applyWindowTheme(a.CurrentTheme())
 }
 
@@ -245,6 +250,7 @@ func (a *App) commandContext() (context.Context, context.CancelFunc) {
 
 // Shutdown closes all active SSH sessions and stops the tray icon when the desktop application exits.
 func Shutdown(a *App, ctx context.Context) {
+	a.stopMCPListener()
 	a.stopTray()
 	if a.notificationsReady && ctx != nil {
 		wailsruntime.CleanupNotifications(ctx)
@@ -265,10 +271,14 @@ func Shutdown(a *App, ctx context.Context) {
 	a.runners = make(map[string]*hostprobe.SSHRunner)
 	a.mu.Unlock()
 	for _, runner := range runners {
-		_ = runner.Close()
+		if runner != nil {
+			_ = runner.Close()
+		}
 	}
 	for _, client := range clients {
-		_ = client.Close()
+		if client != nil {
+			_ = client.Close()
+		}
 	}
 }
 

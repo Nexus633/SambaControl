@@ -3,15 +3,15 @@ import AppLogsCard from './AppLogsCard';
 import AppearanceSettingsCard from './AppearanceSettingsCard';
 import ChangelogDialog from './ChangelogDialog';
 import ConfirmDialog from './ConfirmDialog';
+import MCPSettingsCard, { MCPUsageCard } from './MCPSettingsCard';
 import StorageUnitSettingsCard from './StorageUnitSettingsCard';
 import TraySettingsCard from './TraySettingsCard';
-import { REPOSITORY_URL, SPONSORS_URL } from '../constants';
+import UpdatesSettingsCard from './UpdatesSettingsCard';
 import { useLanguage } from '../i18n';
 import type { AppPreferences } from '../hooks/useAppPreferences';
 import { useAppSettingsDraft } from '../hooks/useAppSettingsDraft';
 import type { AppUpdaterState } from '../hooks/useAppUpdater';
 import type { UnsavedGuardHandle } from '../hooks/useUnsavedChangesGuard';
-import { handleExternalLinkClick } from '../lib/externalLinks';
 import type { AppLogEntry } from '../models/serverProfile';
 import {
   clearAppLogs,
@@ -20,7 +20,7 @@ import {
   importBackupFile,
 } from '../sshApi';
 
-type SettingsTab = 'general' | 'logs';
+type SettingsTab = 'general' | 'mcp' | 'backupUpdates' | 'logs';
 
 type PreferencesSlice = Pick<
   AppPreferences,
@@ -31,6 +31,7 @@ type PreferencesSlice = Pick<
   | 'storageUnitScale'
   | 'startWithWindows'
   | 'minimizeToTrayOnClose'
+  | 'mcpEnabled'
   | 'saveAllPreferences'
 >;
 
@@ -42,6 +43,7 @@ const DEFAULT_PREFERENCES: PreferencesSlice = {
   storageUnitScale: 'auto',
   startWithWindows: false,
   minimizeToTrayOnClose: false,
+  mcpEnabled: false,
   saveAllPreferences: async () => true,
 };
 
@@ -174,6 +176,24 @@ export default function AppSettingsPanel({
           <button
             role="tab"
             type="button"
+            aria-selected={settingsTab === 'mcp'}
+            className={settingsTab === 'mcp' ? 'is-active' : ''}
+            onClick={() => setSettingsTab('mcp')}
+          >
+            {t('app.mcpTab')}
+          </button>
+          <button
+            role="tab"
+            type="button"
+            aria-selected={settingsTab === 'backupUpdates'}
+            className={settingsTab === 'backupUpdates' ? 'is-active' : ''}
+            onClick={() => setSettingsTab('backupUpdates')}
+          >
+            {t('app.backupUpdatesTab')}
+          </button>
+          <button
+            role="tab"
+            type="button"
             aria-selected={settingsTab === 'logs'}
             className={settingsTab === 'logs' ? 'is-active' : ''}
             onClick={() => setSettingsTab('logs')}
@@ -204,19 +224,6 @@ export default function AppSettingsPanel({
               onStorageUnitSystemChange={draft.setDraftStorageUnitSystem}
               onStorageUnitScaleChange={draft.setDraftStorageUnitScale}
             />
-
-            <div className="settings-card">
-              <div className="settings-card-heading">
-                <div>
-                  <h2>{t('app.export')} / {t('app.import')}</h2>
-                  <p>{t('app.importHint')}</p>
-                </div>
-              </div>
-              <div className="settings-toolbar">
-                <button className="secondary-button" type="button" disabled={backupBusy} onClick={() => void exportBackup()}>{t('app.export')}</button>
-                <button className="secondary-button" type="button" disabled={backupBusy} onClick={() => void importBackup()}>{t('app.import')}</button>
-              </div>
-            </div>
           </div>
 
           <div className="settings-column">
@@ -244,97 +251,44 @@ export default function AppSettingsPanel({
               onStartWithWindowsChange={draft.setDraftStartWithWindows}
               onMinimizeToTrayOnCloseChange={draft.setDraftMinimizeToTrayOnClose}
             />
-
+          </div>
+        </div>
+      ) : settingsTab === 'mcp' ? (
+        <div className="settings-grid">
+          <div className="settings-column">
+            <MCPSettingsCard
+              mcpEnabled={draft.draftMcpEnabled}
+              onMcpEnabledChange={draft.setDraftMcpEnabled}
+            />
+          </div>
+          <div className="settings-column">
+            <MCPUsageCard />
+          </div>
+        </div>
+      ) : settingsTab === 'backupUpdates' ? (
+        <div className="settings-grid">
+          <div className="settings-column">
             <div className="settings-card">
               <div className="settings-card-heading">
                 <div>
-                  <h2>{t('app.updates')}</h2>
-                  <p>{t('app.updatesHint')}</p>
+                  <h2>{t('app.export')} / {t('app.import')}</h2>
+                  <p>{t('app.importHint')}</p>
                 </div>
-                <span className="settings-badge">{t('app.versionValue', { version: updater.appVersion })}</span>
               </div>
-              <div className="settings-repository">
-                <span>{t('app.repository')}</span>
-                <a
-                  className="text-link"
-                  href={REPOSITORY_URL}
-                  target="_blank"
-                  rel="noreferrer"
-                  onClick={(event) => handleExternalLinkClick(event, REPOSITORY_URL)}
-                >
-                  {REPOSITORY_URL}
-                </a>
-              </div>
-              <div className="settings-repository">
-                <span>{t('app.supportProject')}</span>
-                <a
-                  className="text-link"
-                  href={SPONSORS_URL}
-                  target="_blank"
-                  rel="noreferrer"
-                  onClick={(event) => handleExternalLinkClick(event, SPONSORS_URL)}
-                >
-                  {t('app.githubSponsors')}
-                </a>
-              </div>
-              <label className="settings-field settings-check">
-                <input
-                  type="checkbox"
-                  checked={draft.draftAutoCheckUpdates}
-                  onChange={(event) => draft.setDraftAutoCheckUpdates(event.target.checked)}
-                />
-                <span>{t('app.autoCheckUpdates')}</span>
-              </label>
-              <p className="settings-hint">{t('app.autoCheckUpdatesHint')}</p>
               <div className="settings-toolbar">
-                <button
-                  className="secondary-button"
-                  type="button"
-                  onClick={() => void updater.checkNow()}
-                  disabled={updater.checking || updater.downloading || updater.installing}
-                >
-                  {updater.checking ? t('app.updateChecking') : t('app.checkUpdates')}
-                </button>
-                {updater.status?.updateAvailable && !updater.status.downloaded && (
-                  <button
-                    className="secondary-button"
-                    type="button"
-                    onClick={() => void updater.downloadNow()}
-                    disabled={updater.downloading || updater.installing}
-                  >
-                    {updater.downloading ? t('app.updateDownloading') : t('app.updateDownload')}
-                  </button>
-                )}
-                {updater.status?.updateAvailable && changelog && (
-                  <button
-                    className="secondary-button"
-                    type="button"
-                    onClick={() => setChangelogOpen(true)}
-                  >
-                    {t('app.updateShowChangelog')}
-                  </button>
-                )}
-                {updater.status?.downloaded && (
-                  <button
-                    className="primary-button"
-                    type="button"
-                    onClick={() => void updater.installAndRestart()}
-                    disabled={updater.installing}
-                  >
-                    {t('app.updateRestartInstall')}
-                  </button>
-                )}
+                <button className="secondary-button" type="button" disabled={backupBusy} onClick={() => void exportBackup()}>{t('app.export')}</button>
+                <button className="secondary-button" type="button" disabled={backupBusy} onClick={() => void importBackup()}>{t('app.import')}</button>
               </div>
-              {updater.error ? (
-                <p className="form-error" role="alert">{updater.error}</p>
-              ) : updater.status?.downloaded && updater.status.latestVersion ? (
-                <p className="settings-hint">{t('app.updateReadyTitle', { version: updater.status.latestVersion })}</p>
-              ) : updater.status?.updateAvailable && updater.status.latestVersion ? (
-                <p className="settings-hint">{`${t('app.updatesNew')} v${updater.status.latestVersion}`}</p>
-              ) : updater.checkedUpToDate ? (
-                <p className="settings-hint">{t('app.updatesCurrent')}</p>
-              ) : null}
             </div>
+          </div>
+
+          <div className="settings-column">
+            <UpdatesSettingsCard
+              autoCheckUpdates={draft.draftAutoCheckUpdates}
+              onAutoCheckUpdatesChange={draft.setDraftAutoCheckUpdates}
+              updater={updater}
+              onOpenChangelog={() => setChangelogOpen(true)}
+            />
           </div>
         </div>
       ) : (

@@ -77,6 +77,18 @@ func (s *Store) write(profiles []Profile) error {
 	return os.Rename(tempName, s.path)
 }
 
+// Reload refreshes the in-memory profile list from disk.
+func (s *Store) Reload() error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	profiles, err := s.read()
+	if err != nil {
+		return err
+	}
+	s.profiles = profiles
+	return nil
+}
+
 // List returns a copy of all saved profiles.
 func (s *Store) List() ([]Profile, error) {
 	s.mu.RLock()

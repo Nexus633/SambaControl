@@ -19,36 +19,38 @@ export function useAppPreferences(
   const [storageUnitScale, setStorageUnitScale] = useState<StorageUnitScale>('auto');
   const [startWithWindows, setStartWithWindows] = useState(false);
   const [minimizeToTrayOnClose, setMinimizeToTrayOnClose] = useState(false);
+  const [mcpEnabled, setMcpEnabled] = useState(false);
   const pendingPatchRef = useRef<Record<string, unknown>>({});
   const saveQueueRef = useRef<Promise<void>>(Promise.resolve());
 
+  const reloadPreferences = useCallback(async () => {
+    try {
+      const saved = await getAppSettings();
+      const resolvedTheme = normalizeTheme(saved.theme);
+      setTheme(resolvedTheme);
+      applyTheme(resolvedTheme);
+      setShowSpecialShares(Boolean(saved.showSpecialShares));
+      setAutoCheckUpdates(Boolean(saved.autoCheckUpdates));
+      setStorageUnitSystem(normalizeStorageUnitSystem(saved.storageUnitSystem));
+      setStorageUnitScale(normalizeStorageUnitScale(saved.storageUnitScale));
+      setStartWithWindows(Boolean(saved.startWithWindows));
+      setMinimizeToTrayOnClose(Boolean(saved.minimizeToTrayOnClose));
+      setMcpEnabled(Boolean(saved.mcpEnabled));
+    } catch (error: unknown) {
+      const detail = error instanceof Error ? error.message : String(error);
+      addLog('error', 'log.appSettingsLoadFailed', detail);
+    }
+  }, [addLog]);
+
   useEffect(() => {
     let active = true;
-    void getAppSettings()
-      .then((saved) => {
-        if (!active) return;
-        const resolvedTheme = normalizeTheme(saved.theme);
-        setTheme(resolvedTheme);
-        applyTheme(resolvedTheme);
-        setShowSpecialShares(Boolean(saved.showSpecialShares));
-        setAutoCheckUpdates(Boolean(saved.autoCheckUpdates));
-        setStorageUnitSystem(normalizeStorageUnitSystem(saved.storageUnitSystem));
-        setStorageUnitScale(normalizeStorageUnitScale(saved.storageUnitScale));
-        setStartWithWindows(Boolean(saved.startWithWindows));
-        setMinimizeToTrayOnClose(Boolean(saved.minimizeToTrayOnClose));
-      })
-      .catch((error: unknown) => {
-        if (!active) return;
-        const detail = error instanceof Error ? error.message : String(error);
-        addLog('error', 'log.appSettingsLoadFailed', detail);
-      })
-      .finally(() => {
-        if (active) setLoaded(true);
-      });
+    void reloadPreferences().finally(() => {
+      if (active) setLoaded(true);
+    });
     return () => {
       active = false;
     };
-  }, []);
+  }, [reloadPreferences]);
 
   const persistSetting = useCallback(
     (patch: {
@@ -116,6 +118,7 @@ export function useAppPreferences(
       storageUnitScale: StorageUnitScale;
       startWithWindows?: boolean;
       minimizeToTrayOnClose?: boolean;
+      mcpEnabled?: boolean;
     }): Promise<boolean> => {
       try {
         const current = await getAppSettings();
@@ -129,6 +132,7 @@ export function useAppPreferences(
         setStorageUnitScale(normalizeStorageUnitScale(saved.storageUnitScale));
         setStartWithWindows(Boolean(saved.startWithWindows));
         setMinimizeToTrayOnClose(Boolean(saved.minimizeToTrayOnClose));
+        setMcpEnabled(Boolean(saved.mcpEnabled));
         return true;
       } catch (error: unknown) {
         const message = error instanceof Error ? error.message : String(error);
@@ -148,11 +152,13 @@ export function useAppPreferences(
     storageUnitScale,
     startWithWindows,
     minimizeToTrayOnClose,
+    mcpEnabled,
     updateShowSpecialShares,
     updateAutoCheckUpdates,
     updateStorageUnitSystem,
     updateStorageUnitScale,
     saveAllPreferences,
+    reloadPreferences,
   };
 }
 

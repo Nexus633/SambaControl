@@ -69,6 +69,31 @@ func NewStore(path string) (*Store, error) {
 	return store, nil
 }
 
+// Reload refreshes the in-memory server settings map from disk.
+func (s *Store) Reload() error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	content, err := os.ReadFile(s.path)
+	if err != nil {
+		if os.IsNotExist(err) {
+			s.data = map[string]Settings{}
+			return nil
+		}
+		return err
+	}
+	loaded := map[string]Settings{}
+	if len(content) > 0 {
+		if err := json.Unmarshal(content, &loaded); err != nil {
+			return fmt.Errorf("parse server settings: %w", err)
+		}
+		if loaded == nil {
+			loaded = map[string]Settings{}
+		}
+	}
+	s.data = loaded
+	return nil
+}
+
 // Default returns the default server settings for profileID.
 func Default(profileID string) Settings {
 	return Settings{

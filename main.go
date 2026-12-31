@@ -6,6 +6,7 @@ import (
 	"os"
 
 	"SambaClient/internal/appcore"
+	"SambaClient/internal/mcpserver"
 	"github.com/wailsapp/wails/v2"
 )
 
@@ -33,6 +34,10 @@ func (a *App) beforeClose(ctx context.Context) bool {
 }
 
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "mcp" {
+		os.Exit(mcpserver.RunCLI(os.Args[2:]))
+	}
+
 	// Create an instance of the app structure
 	app := &App{App: appcore.NewApp()}
 	appcore.SetTrayIcon(app.App, trayIcon)
