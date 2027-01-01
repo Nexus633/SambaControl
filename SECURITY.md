@@ -6,9 +6,9 @@
 
 | Version | Supported |
 | :--- | :--- |
-| `v1.1.x` (latest) | Yes |
-| `v1.2.x` (`dev` / upcoming) | Yes |
-| `< 1.1.0` | No |
+| `v1.2.x` (latest) | Yes |
+| `v1.3.x` (`dev` / upcoming) | Yes |
+| `< 1.2.0` | No |
 
 ---
 

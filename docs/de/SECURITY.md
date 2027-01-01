@@ -6,9 +6,9 @@
 
 | Version | Unterstützt |
 | :--- | :--- |
-| `v1.1.x` (aktuell) | Ja |
-| `v1.2.x` (`dev` / in Entwicklung) | Ja |
-| `< 1.1.0` | Nein |
+| `v1.2.x` (aktuell) | Ja |
+| `v1.3.x` (`dev` / in Entwicklung) | Ja |
+| `< 1.2.0` | Nein |
 
 ---
 
