@@ -8,3 +8,4 @@ installer/dist/
 Thumbs.db
 build/windows/icon.ico
 TODO.md
+.history/
